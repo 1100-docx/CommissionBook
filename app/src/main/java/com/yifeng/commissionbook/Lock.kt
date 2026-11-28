@@ -1,7 +1,6 @@
 package com.yifeng.commissionbook
 
 import android.content.Context
-import android.os.Build
 import android.view.WindowManager
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -22,19 +21,38 @@ import androidx.fragment.app.FragmentActivity
 object BioLock {
 
     /**
-     * 允许的验证方式。
+     * 允许的验证方式 —— **所有 API 级别都是「生物识别 + 设备密码」这一组**。
      *
-     * ⚠️ 「生物识别 + 设备密码」这个组合**安卓 11（API 30）才支持**。
-     * 安卓 10 及以下只给 BIOMETRIC_WEAK，不然 `PromptInfo` 会直接抛异常。
-     * （这台朋友的手机是安卓 11，正好卡在分界线上 —— 不分支就会有人装不上/一点就崩。）
+     * ❗ 2026-11-28（3.9.40）修一个**必然崩**的 bug，起因就是这里按版本分支：
+     *    老代码在**安卓 11（API 30）以下**只给 `BIOMETRIC_WEAK`，本意是
+     *    「API 30 才支持这个组合」。**这是错的**，而且崩得很硬：
+     *
+     *    `androidx.biometric`（1.1.0）`PromptInfo.Builder.build()` 里是这样判的：
+     *      · `mAllowedAuthenticators != 0`（我们传了 BIOMETRIC_WEAK，非 0）→
+     *        **只认这个位域**，`setDeviceCredentialAllowed()` 那个老 API **被完全忽略**；
+     *      · 于是 `isDeviceCredentialAllowed == false`；
+     *      · 接着 `if (负按钮文案为空 && !isDeviceCredentialAllowed) throw
+     *        IllegalArgumentException("Negative text must be set and non-empty.")`
+     *        —— 我们**从来没设过** `setNegativeButtonText()` ⇒ **必抛**。
+     *
+     *    ⇒ 结果是：**API < 30 的机器，一点「解锁」就 `IllegalArgumentException` 闪退**；
+     *      而 API ≥ 30（开发机、我跟逸风的手机都是安卓 14/15）走的是另一条分支，**永远复现不出来**。
+     *      **报障机型：华为 / 鸿蒙 3**，用户一开「保护」就闪退 —— 鸿蒙 3 有相当一批机器
+     *      SDK_INT 报的是 29（安卓 10 底），正好撞在这条线上。跟 3.7.3 那次
+     *      `SortedSet.reversed()`（Java 21 API 泄漏）是同一类死法：**编译期看得见、老系统没有**。
+     *
+     * ✅ 正确写法：`BIOMETRIC_WEAK or DEVICE_CREDENTIAL` 这组
+     *    `AuthenticatorUtils.isSupportedCombination()` **对所有 API 都返回 true**（源码第 107 行
+     *    是无条件 `return true`，不判版本），androidx 自己会按版本降级：
+     *      · API ≥ 30 → 原生 `setAllowedAuthenticators()`
+     *      · API 29   → 用老的 `setDeviceCredentialAllowed(true)` 模拟
+     *      · API < 29 → 自己接管那个负按钮（`isManagingDeviceCredentialButton()`，
+     *                   文案换成「使用密码」，点了走 Keyguard 确认身份）
+     *    ⇒ **不分支反而全版本都对**，而且没指纹的人照样能用锁屏密码进来。
      */
     private fun allowed(): Int =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            BiometricManager.Authenticators.BIOMETRIC_WEAK or
-                BiometricManager.Authenticators.DEVICE_CREDENTIAL
-        } else {
-            BiometricManager.Authenticators.BIOMETRIC_WEAK
-        }
+        BiometricManager.Authenticators.BIOMETRIC_WEAK or
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
     /** 这台手机能不能用（能不能弹得出来） */
     fun available(context: Context): Boolean {
@@ -87,13 +105,23 @@ object BioLock {
             )
             .setAllowedAuthenticators(allowed())
 
-        // 安卓 10 及以下：单独告诉它「认不出也可以用锁屏密码」，不然没指纹的人会被锁在外面
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            @Suppress("DEPRECATION")
-            builder.setDeviceCredentialAllowed(true)
-        }
+        // ⚠️ 2026-11-28（3.9.40）：这里原来还有一段
+        //    `if (SDK_INT < R) builder.setDeviceCredentialAllowed(true)` —— **删了**。
+        //    因为上面 `setAllowedAuthenticators()` 一调（非 0），
+        //    `PromptInfo.build()` 就**只认位域里的 DEVICE_CREDENTIAL**，这个老 API 完全被忽略，
+        //    留着只会让人以为「密码兜底是靠它生效的」（而且它自己就是 <30 那次崩的烟雾弹）。
+        //    「药」现在只有一味：`allowed()` 里那个组合。
 
-        prompt.authenticate(builder.build())
+        // 3.9.40：兜住一切异常。
+        //  biometric 在魔改 ROM（鸿蒙 / MIUI / 各家）上抛什么都有可能，
+        //  而这条路径**在启动链上**：一崩 → 下次启动又锁着 → 又崩 → 人彻底进不去 App，
+        //  连「崩溃记录」都发不出来。所以宁可少验一次，也不能把人锁在门外
+        //  （跟 `available()` 那个 catch 同口径）。
+        try {
+            prompt.authenticate(builder.build())
+        } catch (e: Exception) {
+            onOk()
+        }
     }
 }
 

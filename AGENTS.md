@@ -18,15 +18,26 @@
 ## 二、工程事实
 
 - 包名 `com.yifeng.commissionbook`；minSdk 26 / targetSdk 36 / compileSdk 36
-- 构建环境：`JAVA_HOME=/opt/homebrew/opt/openjdk@21`、`ANDROID_HOME=$HOME/Library/Android/sdk`
+- 构建环境（2026-11-28 更新：**没有 Homebrew 了**）：JDK 21 在
+  `~/Library/Java/jdk-21.0.13.1+2/Contents/Home`（`build_release.sh` 会自动找），
+  `ANDROID_HOME=$HOME/Library/Android/sdk`（cmdline-tools + platform 36 + build-tools 36）
 - ⛔ 打正式包走 **`tools/build_release.sh`**，别绕过。它会：
   1. 编译前扫 7 个危险方法名 —— `.reversed .getFirst .getLast .addFirst .addLast .removeFirst .removeLast`
   2. 编译后**拆 dex 再扫一遍**
   **原因**：华为 nova 3（Android 9 / HUAWEI PAR-AL00 / kirin970）上就因为
   `SortedSet.reversed()` 报 `NoSuchMethodError` 崩过 —— 这是真用户报的闪退。
 - 产物：`app/build/outputs/apk/release/app-release.apk`（另 `compat/` 给老机型）
-- ⚠️ **签名用的是 debug 证书（`CN=Android Debug`）**，老用户装的也是这个。
-  **绝对不要改签名配置** —— 换了 key 老用户就装不上新版（签名不一致）。
+- ⚠️ **签名（2026-11-28 起已变更，旧规矩作废）**：
+  3.9.39 及以前用的是 debug 证书（`CN=Android Debug`，`~/.android/debug.keystore`）。
+  **2026-11-28 整机恢复出厂，那个文件随旧账户一起消失**，全盘 `find` 无任何 keystore，
+  ⇒ 再也编不出同签名包（新 debug key 是 `066a2028…`，线上包是 `51057c20…`）。
+  ⇒ 从 **3.9.40/128** 起改用**专用 release key**：
+  `~/Developer/keys/commissionbook-release.jks`，密码在工程根 `keystore.properties`（gitignore）。
+  指纹核对：`keytool -list -v -keystore ~/Developer/keys/commissionbook-release.jks -alias commissionbook`。
+  ⛔ **这个 jks + 密码必须三重备份**（iCloud / 手机 / 另一台机器）——见 `~/Developer/keys/密钥备份说明.txt`。
+  ⛔ 再换一次签名 = 全体用户必须「导出备份 → 卸载 → 重装 → 导入」，**绝不允许**。
+  📌 有 `keystore.properties` 就用 release key，没有就退回 debug（保证别人 clone 下来能编）。
+  ⚠️ 因为这次是被迫换签名，**3.9.40 推给老用户前必须先让他们导出备份**，别直接推。
 - 版本线：`code100`(3.9.12，已推) → **`code101`(3.9.13，通道最新，已推 10-11 深夜)**；
   本地未推测试包：`code102`(3.9.14)、`code103`(3.9.15，画师页排序) → **下次真发版从 104 起**
 - ⛔ **推通道前必须 `shasum` 比一次「待发文件」和「已验文件」** —— 不一致先查货源，别硬推。

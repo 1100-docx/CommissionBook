@@ -4,9 +4,47 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// 3.9.40：读 keystore.properties 用。
+// ⚠️ 必须 import，不能在 android{} 里写 `java.util.Properties()` ——
+//    那儿的 `java` 会被 Project 的 `java` 扩展抢走，编译报 `Unresolved reference: util`。
+import java.util.Properties
+
 android {
     namespace = "com.yifeng.commissionbook"
     compileSdk = 36
+
+    // 🔑 2026-11-28（3.9.40）：签名从「借用 debug key」改成**专用 release key**。
+    //
+    //   老做法：release 用 `signingConfigs.getByName("debug")` = `~/.android/debug.keystore`。
+    //   debug key 是**跟着机器走**的，抹机 / 换账户就没了 —— 2026-11-28 就是这么丢的
+    //   （整机恢复出厂，旧账户连同 `~/.android` 一起消失，全盘 find 无任何 keystore）。
+    //   后果不是「重编一下」那么简单：**新 key 的证书指纹跟线上包不一致，老用户装不上新版**，
+    //   而那位开「保护」就闪退的鸿蒙用户，唯一的解法恰恰是装新版 —— 所以这次是硬伤。
+    //
+    //   ⇒ 现在：RSA 2048 / 36500 天 / alias `commissionbook`，密码放 `keystore.properties`
+    //     （已进 .gitignore，**不进仓库**）。有 properties 就用它，没有就退回 debug，
+    //     这样别人 clone 下来照样能编，Codex 那边也不至于卡住。
+    //
+    //   ⛔ **这个 jks + 密码必须三重备份**（iCloud / 手机 / 另一台机器）。
+    //      再丢一次，就又是一次「全体用户卸载重装、本地数据全没」。
+    val keystorePropsFile = rootProject.file("keystore.properties")
+    val keystoreProps = Properties().apply {
+        if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }
+    }
+
+    signingConfigs {
+        create("release") {
+            if (keystorePropsFile.exists()) {
+                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
 
     defaultConfig {
         applicationId = "com.yifeng.commissionbook"
@@ -166,8 +204,8 @@ android {
         //        所以按 3.9.33 装上去白卡片显得偏大（占图 69% > iOS 的 53.7%）。
         //        这次把内容缩到画布的 51.8%，让显示出来正好等于 iOS 那张的比例。
         // 3.9.35（2026-11-09）：图标尺寸按他挑的 ③ 定稿（卡片占显示区 60%，他桌面实际显示画布的 51.8%）
-        versionCode = 127
-        versionName = "3.9.39"
+        versionCode = 128
+        versionName = "3.9.40"
         // ⚠️ 2026-10-03 多语言：这行原来是 `listOf("zh")` ——
         //    意思是「只打包中文资源，其它语言全砍掉」。
         //    留着它的话，values-en / values-zh-rTW 会被 aapt 直接剔出包，
@@ -193,7 +231,14 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = signingConfigs.getByName("debug")
+            // 3.9.40：有 keystore.properties 就用专用 release key，没有就退回 debug
+            //  （旧规矩「绝对不要改签名配置」已失效——旧 debug keystore 随抹机丢了，
+            //    见文件上方那段注释。发给用户前必须核对证书指纹。）
+            signingConfig = if (keystorePropsFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             // 通用版：所有兼容开关都关着
             buildConfigField("boolean", "LEGACY_COMPAT", "false")
         }

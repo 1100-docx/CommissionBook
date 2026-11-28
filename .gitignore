@@ -10,6 +10,14 @@ captures/
 # 本机路径配置（含本机用户名，换台电脑要自己写）
 local.properties
 
+# 🔑 签名（2026-11-28 加）——**绝对不能进仓库**。
+#    commissionbook-release.jks 是发版签名的唯一凭据，进了公开仓库
+#    任何人都能签出「看起来是我们发的」更新包。
+#    密码在 keystore.properties，jks 在 ~/Developer/keys/ 下，两样都要单独备份。
+keystore.properties
+*.jks
+*.keystore
+
 # IDE
 .idea/
 *.iml

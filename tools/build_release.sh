@@ -18,8 +18,22 @@ set -e
 set -o pipefail
 cd "$(dirname "$0")/.."          # 工程根目录
 
-export JAVA_HOME=/opt/homebrew/opt/openjdk@21
-export ANDROID_HOME="$HOME/Library/Android/sdk"
+# ⚠️ 2026-11-28：整机抹过、**Homebrew 没了**，原来写死的
+#    `/opt/homebrew/opt/openjdk@21` 不存在 → 脚本第一步就挂。
+#    改成「按顺序找，找到就用」，并把实际用的是哪个打印出来（免得又编半天才发现用错 JDK）。
+if [ -z "$JAVA_HOME" ] || [ ! -x "$JAVA_HOME/bin/javac" ]; then
+  for cand in \
+    /opt/homebrew/opt/openjdk@21 \
+    "$HOME"/Library/Java/JavaVirtualMachines/*/Contents/Home \
+    "$HOME"/Library/Java/jdk-*/Contents/Home \
+    /Library/Java/JavaVirtualMachines/*/Contents/Home ; do
+    if [ -x "$cand/bin/javac" ]; then JAVA_HOME="$cand"; break; fi
+  done
+fi
+[ -x "$JAVA_HOME/bin/javac" ] || { echo "!! 找不到 JDK 21，先装 JDK（见 AGENTS.md 环境一节）"; exit 1; }
+export JAVA_HOME
+echo "   JDK: $JAVA_HOME"
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 
 # ⚠️ 别把工程放回 ~/Desktop / ~/Documents —— 那两个目录开着 iCloud 同步。
 #    现象：构建过程中 iCloud 会到处生成「文件名 + 空格 + 2」的副本
