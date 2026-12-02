@@ -1,0 +1,2412 @@
+/* (No Comment) */
+"\n本 App 是个人做的小工具，免费分享，不盈利，不为商业目的收集任何数据。" = "\nThis app is a small personal tool, shared for free, non-profit, and collects no data for commercial purposes.";
+
+/* (No Comment) */
+"、" = "、";
+
+/* (No Comment) */
+"·" = "·";
+
+/* (No Comment) */
+"· 「复制邮箱」会把地址放进剪贴板 —— 粘到微信 / QQ 发给作者本人也行\n· 或者去 GitHub 提 Issue：github.com/1100-docx/CommissionBook/issues" = "· \"Copy email\" puts the address on your clipboard — paste it into WeChat / QQ and send it to the author directly\n· Or file an Issue on GitHub: github.com/1100-docx/CommissionBook/issues";
+
+/* (No Comment) */
+"· **2026-11-17 起：手动导出的备份会被加密**（AES-256-GCM，密钥由你设的密码经 PBKDF2-SHA256 派生 20 万次得到）。密码只在你脑子里，我们这边没有、也找不回" = "· **From 17 Nov 2026: manually exported backups are encrypted** (AES-256-GCM; the key is derived from your password with PBKDF2-SHA256, 200,000 rounds). Only you know the password — we don’t have it and can’t recover it";
+
+/* (No Comment) */
+"· **崩溃记录（2026-10-07 新加）**：App 万一崩了，它会往**这台手机里**写一条记录（崩溃原因、机型、系统版本、最后停在哪个页面）—— 只写本机、**不自动发送**。想发给作者的时候，你自己去「设置 → 关于 → 崩溃记录」点「发到邮箱」。这条记录里**没有你的账本内容**：画师名、金额、稿件名一概不碰。（崩溃记录本身不联网、也不要权限；App 唯一要相机权限的地方，是你自己点「二维码传输 → 扫码」那一刻。）" = "· **Crash records (added 2026-10-07)**: if the app ever crashes it writes one record to **this phone** (crash reason, device model, system version, which screen you were last on) — stored locally, **never sent automatically**. To send it to the author, open “Settings → About → Crash log” and tap “Send by email” yourself. The record contains **none of your ledger data**: no artist names, amounts or commission titles. (The crash log itself uses no network and asks for no permissions; the only place the app touches the camera is when you tap “QR transfer → Scan”.)";
+
+/* (No Comment) */
+"· **参考图（2026-10-03 新加）**：你给某条约稿配的图，也只存在这台手机里（App 自己的目录，其他 App 读不到）。选图走的是系统自带的图片选择器 —— App **不申请相册权限**，也看不到你没选的那些图。" = "· **Reference images (added October 3, 2026)**: any image you attach to a commission stays on this phone, inside the app private folder — other apps cannot read it. Picking goes through the system photo picker, so the app **asks for no photo permission** and cannot see the images you did not choose.";
+
+/* (No Comment) */
+"· **二维码传输（2026-10-08 新加）**：换手机时把整份备份搬到另一台手机。**只在两台手机连同一个 Wi-Fi 时才能用** —— 数据从这台手机直接传到那台手机，不出网、不经服务器，App 里也没有任何服务器地址。因为要扫码，所以**第一次申请了相机权限**；那张码 **5 分钟**后失效，而且**只能扫一次**。" = "· **QR transfer (added 2026-10-08)**: moves the whole backup to another phone when you change devices. **It only works when both phones are on the same Wi-Fi** — the data goes straight from one phone to the other, never over the internet, never through a server, and the app contains no server address at all. Because it scans a code, it asks for **camera access for the first time**; the code expires after **5 minutes** and can be used **only once**.";
+
+/* (No Comment) */
+"· **密码千万别忘**：忘了它，这份备份就永久打不开 —— 这是加密必然的代价，不是 bug" = "· **Never forget the password**: without it the backup can never be opened again — that’s the cost of encryption, not a bug";
+
+/* (No Comment) */
+"· **密码太短是有可能被暴力猜出来的**：对方拿到文件后可以一个个试。至少 6 位、越长越好，别用生日和手机号" = "· **A short password can be brute-forced**: whoever gets the file can keep guessing. Use 6+ characters, longer is better, and avoid birthdays and phone numbers";
+
+/* (No Comment) */
+"· **卸载 App 会连同数据一起删除**，删了就找不回来" = "· **Uninstalling the app deletes its data too** — once gone, it can't be recovered";
+
+/* (No Comment) */
+"· 备份是你主动导出的一个 JSON 文件，存到哪、发给谁，完全由你决定" = "· A backup is a JSON file you export yourself — where it's stored and who you send it to is entirely up to you";
+
+/* (No Comment) */
+"· 不采集设备标识、不采集使用行为、不采集位置" = "· No device identifiers, no usage behavior, no location collected";
+
+/* (No Comment) */
+"· 导出备份的时候，参考图会以文字形式（base64）一起打包进备份文件 —— 所以**备份从此会大一些**（一张图约 150–400KB，换来的是换手机、iOS 和安卓互导都不丢图）。" = "· When you export a backup, reference images are packed into the file as text (base64) — so **a backup grows from here on** (roughly 150–400KB per image; in exchange images survive a phone change and move between iOS and Android).";
+
+/* (No Comment) */
+"· 定金 50%，出草稿确认后付尾款" = "· Deposit 50%, remaining balance due after the draft is confirmed";
+
+/* (No Comment) */
+"· 含 2 次小修改，大改另算" = "· Includes 2 minor revisions; major changes are billed separately";
+
+/* (No Comment) */
+"· 没有服务器 —— 我们这边根本不存在一份你的数据" = "· No servers — there simply isn't a copy of your data on our end";
+
+/* (No Comment) */
+"· 没有广告，没有第三方统计 / 分析 SDK" = "· No ads, no third-party analytics / tracking SDKs";
+
+/* (No Comment) */
+"· 没有账号系统，不需要手机号、邮箱、实名认证" = "· No account system — no phone number, email, or identity verification needed";
+
+/* (No Comment) */
+"· 确认后大概 7 天内出草稿" = "· Draft in about 7 days after confirmation";
+
+/* (No Comment) */
+"· 我们这边没有副本可以删，因为我们从来没拿到过你的数据" = "· We have no copy to delete on our end, because we never had your data";
+
+/* (No Comment) */
+"· 想留着就自己导出备份：设置 → 备份与恢复 → 立即备份一份，文件在「文件」App → 我的 iPhone → 约稿账本" = "· Want to keep it? Export a backup yourself: Settings → Backup & Restore → Back up now. The file is in the Files app → On My iPhone → Commission Ledger";
+
+/* (No Comment) */
+"· 卸载 App = 删除全部数据" = "· Uninstalling the app = deleting all data";
+
+/* (No Comment) */
+"· 一旦你把它发给别人（微信、QQ、网盘等），那份文件就不再受本 App 保护了 —— 里面含画师联系方式，请自己收好" = "· Once you send it to someone (WeChat, QQ, cloud storage, etc.), that file is no longer protected by this app — it contains artist contact info, so keep it safe";
+
+/* (No Comment) */
+"· 一旦你把文件发给别人（微信、QQ、网盘等），那份文件和它的密码就不再受本 App 保护了 —— 请自己收好" = "· Once you send the file to someone else (WeChat, QQ, cloud drive…), that file and its password are no longer protected by this app — look after them yourself";
+
+/* (No Comment) */
+"· 邮箱：error1100@icloud.com（在「反馈与建议」里点一下，会替你写好邮件）" = "· Email: error1100@icloud.com (tap in Feedback & Suggestions and it'll draft the email for you)";
+
+/* (No Comment) */
+"· 约稿记录（画师、内容、总价、已付、进度、截止日、备注）和画师联系方式，都存在这台手机上 App 自己的沙盒里" = "· Commission records (artist, content, total, paid, status, due date, note) and artist contact info are all stored in the app's own sandbox on this phone.";
+
+/* (No Comment) */
+"· 在 App 里逐条删除，或者归档" = "· Delete items one by one in the app, or archive them";
+
+/* (No Comment) */
+"· 只有本 App 能读，其他 App 读不到（手机越狱的情况除外）" = "· Only this app can read it; other apps can't (unless your phone is jailbroken)";
+
+/* (No Comment) */
+"（没写画师）" = "(No artist)";
+
+/* (No Comment) */
+"（没写客户）" = "(No client)";
+
+/* (No Comment) */
+"（没写名字）" = "(No name)";
+
+/* (No Comment) */
+"（没写内容）" = "(No content)";
+
+/* No comment provided by engineer. */
+"（没写文字）" = "(no text)";
+
+/* (No Comment) */
+"（已算进总价）" = "(Included in total)";
+
+/* (No Comment) */
+"（这个 App 没有服务器、没有账号，反馈需要你自己发一下 —— 点按钮打开的是你手机上的邮件 App，不是本 App 在联网。）" = "(This app has no server and no account, so you'll need to send the feedback yourself — the button opens the Mail app on your phone, not this app connecting to the internet.)";
+
+/* (No Comment) */
+"「%@」——打开 App、或从后台切回来时解锁" = "“%@” — unlocks when you open the app or come back from the background";
+
+/* (No Comment) */
+"「%@」读不出来 —— 可能不是本 App 的备份" = "Couldn't read \"%@\" — it may not be a backup from this app.";
+
+/* No comment provided by engineer. */
+"「%@」还有 %lld 天截止（%@）" = "“%@” is due in %lld days (%@)";
+
+/* (No Comment) */
+"「%@」删掉之后，写单的时候就不能一键插入了。" = "Once removed, “%@” will no longer be one tap away when you write a commission.";
+
+/* (No Comment) */
+"「%@」是加密备份 —— 请到「设置 → 备份与恢复 → 从「我的 iPhone」文件夹恢复」，那里会让你输密码。" = "“%@” is an encrypted backup — go to Settings → Backup & Restore → Restore from “On My iPhone” folder, where you’ll be asked for the password.";
+
+/* (No Comment) */
+"「跟随系统」= 手机切深色，App 跟着深色；选「浅色 / 暗色」就固定不变。\n\n桌面上的图标也会跟着走：系统深色时，自动换成深蓝那一版。" = "Follow System = when your phone switches to dark, the app follows; choose Light / Dark to keep it fixed.\n\nThe Home Screen icon follows too: when the system is dark, it automatically switches to the dark blue version.";
+
+/* (No Comment) */
+"「文件」App → 浏览 → 位置 → 我的 iPhone → 约稿账本，把备份文件拖进去，再回到这里。" = "Files app → Browse → Locations → On My iPhone → Commission Ledger, drag the backup file in, then come back here.";
+
+/* (No Comment) */
+"「用 Face ID 保护」——打开 App、或从后台切回来时解锁" = "Protect with Face ID — unlock when opening the app or returning from the background";
+
+/* (No Comment) */
+"【报价】%@ %@ × %lld 张" = "[Quote] %@ %@ × %lld";
+
+/* No comment provided by engineer. */
+"【未结清单】还没结清 %lld 单，合计 %@" = "[Unsettled] %lld commission(s) still open, %@ total";
+
+/* No comment provided by engineer. */
+"%" = "%";
+
+/* (No Comment) */
+"%@\n\n两边的记录是分开的两摞，切过去只看那一摞。改模式不会动任何一条数据 —— 老记录都归「买家」。" = "%@\n\nRecords on each side are kept in separate stacks. Switch over to see only that stack. Changing modes won't touch any data — old records all go under \"Buyer\".";
+
+/* No comment provided by engineer. */
+"%@ · %@" = "%@ · %@";
+
+/* (No Comment) */
+"%@ · %@ %lld 单" = "%@ · %@ %lld orders";
+
+/* (No Comment) */
+"%@ %@" = "%@ %@";
+
+/* (No Comment) */
+"%@ %@ / %@ %@" = "%@ %@ / %@ %@";
+
+/* (No Comment) */
+"%@ ¥%.0f" = "%@ ¥%.0f";
+
+/* (No Comment) */
+"%@ ¥%lld" = "%@ ¥%lld";
+
+/* (No Comment) */
+"%@ ¥%lld  ·  %@ ¥%lld" = "%@ ¥%lld  ·  %@ ¥%lld";
+
+/* (No Comment) */
+"%@ 老师好～想问问 %@ 的进度怎么样啦，%@，有空回我一下就行～" = "Hi %@～Just wondering how %@ is going, %@. Reply whenever you have time～";
+
+/* (No Comment) */
+"%@ 你好，%@ %@，想确认一下交付时间，方便的话回我一下～" = "Hi %@, %@ %@. Just checking on the delivery time — let me know when you can～";
+
+/* (No Comment) */
+"%@ 你好，%@ 已经交付，还差尾款 %@，方便这两天转一下吗？谢谢～" = "Hi %@, %@ has been delivered. The remaining balance of %@ is still due — could you transfer it in the next couple of days? Thanks～";
+
+/* (No Comment) */
+"%@ 你好～%@ 已经交稿啦，尾款 %@ 方便的时候结一下就好，不催的～" = "Hi %@～%@ has been delivered. Just settle the remaining balance of %@ whenever it's convenient, no rush～";
+
+/* (No Comment) */
+"%@，%@ %@，麻烦给我一个确切的交稿时间，谢谢。" = "%@, %@ %@. Please give me a definite delivery date, thanks.";
+
+/* (No Comment) */
+"%@，%@ 的尾款 %@ 还没到账（%@），麻烦尽快结一下哈。" = "%@, the remaining balance of %@ for %@ hasn't arrived yet (%@). Please settle it as soon as possible.";
+
+/* No comment provided by engineer. */
+"%@:%lld" = "%@:%lld";
+
+/* (No Comment) */
+"%@（%lld 单）" = "%@ (%lld orders)";
+
+/* (No Comment) */
+"%@（共 %d 单 · 还欠 %@）" = "%@ (%d commission(s), %@ still owed)";
+
+/* (No Comment) */
+"%lld" = "%lld";
+
+/* No comment provided by engineer. */
+"%lld / %lld" = "%lld / %lld";
+
+/* (No Comment) */
+"%lld 次" = "%lld times";
+
+/* (No Comment) */
+"%lld 单" = "%lld orders";
+
+/* No comment provided by engineer. */
+"%lld 点" = "%lld:00";
+
+/* (No Comment) */
+"%lld 份 · 最新 %@" = "%lld items · Latest %@";
+
+/* No comment provided by engineer. */
+"%lld 年" = "%lld";
+
+/* (No Comment) */
+"%lld 年度报告" = "%lld annual report";
+
+/* (No Comment) */
+"%lld 条" = "%lld items";
+
+/* (No Comment) */
+"%lld 条约稿" = "%lld commissions";
+
+/* (No Comment) */
+"%lld 位" = "%lld people";
+
+/* No comment provided by engineer. */
+"%lld 月" = "%lld";
+
+/* (No Comment) */
+"%lld 月（%@）" = "%lld month (%@)";
+
+/* No comment provided by engineer. */
+"%lld%%" = "%lld%%";
+
+/* No comment provided by engineer. */
+"¥" = "¥";
+
+/* (No Comment) */
+"¥%.0f" = "¥%.0f";
+
+/* (No Comment) */
+"¥%lld" = "¥%lld";
+
+/* No comment provided by engineer. */
+"0" = "0";
+
+/* No comment provided by engineer. */
+"4 位数字密码" = "4-digit passcode";
+
+/* (No Comment) */
+"30" = "30";
+
+/* (No Comment) */
+"50" = "50";
+
+/* (No Comment) */
+"2026 年 9 月" = "September 2026";
+
+/* No comment provided by engineer. */
+"按比例" = "Percentage";
+
+/* (No Comment) */
+"按比例 " = "By ratio ";
+
+/* (No Comment) */
+"按比例 %" = "By ratio %";
+
+/* (No Comment) */
+"按分类" = "By category";
+
+/* (No Comment) */
+"按进度" = "By status";
+
+/* (No Comment) */
+"按名字、内容、备注搜；上面那排胶囊按进度筛，左边的箭头换排序。" = "Search by name, content, or note; filter by status with the pills above, and tap the arrow on the left to change sorting.";
+
+/* (No Comment) */
+"按总价排的前 5 名（已归档的也算在内）" = "The top 5 by total price (archived commissions count too)";
+
+/* (No Comment) */
+"暗色" = "Dark";
+
+/* (No Comment) */
+"暗夜" = "Dark Night";
+
+/* (No Comment) */
+"八、政策变更" = "8. Policy Changes";
+
+/* (No Comment) */
+"把「战绩图」存进你的相册（只有「加」的权限，读不了你相册里已有的照片）" = "Save the stats card to your photo library (only add permission, can't read existing photos)";
+
+/* (No Comment) */
+"把这一单排成一张卡（\\(other)、内容、多少钱、走到哪一步），图片在你手机上生成，存相册或直接发出去都行。" = "Turn this commission into a card (\\\\(other), content, price, current status). The image is generated on your phone, so you can save it to your library or send it directly.";
+
+/* No comment provided by engineer. */
+"百分比" = "Percentage";
+
+/* (No Comment) */
+"版本" = "Version";
+
+/* (No Comment) */
+"半身" = "Half-Body";
+
+/* (No Comment) */
+"帮助" = "Help";
+
+/* (No Comment) */
+"薄荷" = "Mint";
+
+/* (No Comment) */
+"保存" = "Save";
+
+/* (No Comment) */
+"保存战绩图到相册" = "Save stats card to Photos";
+
+/* (No Comment) */
+"保护" = "Protect";
+
+/* (No Comment) */
+"报价计算器" = "Quote Calculator";
+
+/* (No Comment) */
+"报价计算器里「加价项」下面 → 自己定加价项" = "In the Quote Calculator, under Surcharge → set your own surcharge";
+
+/* (No Comment) */
+"报价卡片下面那行小字会写明细" = "The small text below the quote card shows the breakdown";
+
+/* (No Comment) */
+"备份 / 恢复" = "Backup / Restore";
+
+/* (No Comment) */
+"备份导出时会用 AES-256 加密，密码由你自己设。但**密码太短是有可能被暴力猜出来的** —— 该文件可能被暴力解密，请妥善保管这份文件和它的密码。" = "The backup is encrypted with AES-256 using a password you set. **A short password can be brute-forced** — the file may be cracked by brute force, so keep both the file and its password safe.";
+
+/* (No Comment) */
+"备份里是全部约稿 + 画师备注。都按时间命名（手动那份多一个「-手动」），存在这里：\n\n「文件」App → 浏览 → 位置 → 我的 iPhone → 约稿账本\n\n最多留 10 份，旧的自动清。恢复的时候把备份文件拖进上面那个文件夹，再点「从文件夹恢复」——\n它会先把文件夹里的备份列出来，你自己挑要哪一份（空的会标成橙色）。" = "Backups contain all commissions + artist notes. All are named by time (the manual one has an extra \"-manual\"), and are stored here:\n\nFiles app → Browse → Locations → On My iPhone → Commission Ledger\n\nKeeps up to 10, older ones are cleared automatically. To restore, drag the backup file into the folder above, then tap \"Restore from Folder\" —\nit will first list the backups in the folder, and you pick which one you want (empty ones are marked in orange).";
+
+/* (No Comment) */
+"备份密码" = "Backup password";
+
+/* (No Comment) */
+"备份是一份明文的 JSON 文件：里面有你的约稿记录、金额、备注、画师联系方式，参考图也在里头（base64 编码）。发给谁，就等于把这些全交给他了 —— 请妥善保管这份文件。" = "A backup is a plain-text JSON file: it contains your commission records, amounts, notes and artist contact details, plus reference images (base64 encoded). Whoever you send it to gets all of that — please keep the file safe.";
+
+/* (No Comment) */
+"备份文件夹" = "Backup Folder";
+
+/* (No Comment) */
+"备份与恢复" = "Backup & Restore";
+
+/* (No Comment) */
+"备注" = "Note";
+
+/* (No Comment) */
+"备注 / 联系方式" = "Note / Contact Info";
+
+/* (No Comment) */
+"本 App 不收集任何个人信息，因此也不存在「收集未成年人信息」的问题。未成年人使用建议在监护人知情的情况下进行。" = "This app doesn't collect any personal information, so there's no issue of collecting minors' information. Minors should use it with a guardian's knowledge.";
+
+/* (No Comment) */
+"本地生成 · 没有联网" = "Generated Locally · No Internet Connection";
+
+/* (No Comment) */
+"本机没有这张图" = "Not on this phone";
+
+/* (No Comment) */
+"本来就没申请，所以没有「拒绝」这一步。" = "It was never requested, so there is no way to refuse it.";
+
+/* (No Comment) */
+"本年" = "This Year";
+
+/* (No Comment) */
+"本月" = "This Month";
+
+/* (No Comment) */
+"本月 / 本年 稿酬" = "This Month / This Year Earnings";
+
+/* (No Comment) */
+"本月 / 本年 花销" = "This Month / This Year Expenses";
+
+/* (No Comment) */
+"崩溃记录" = "Crash log";
+
+/* (No Comment) */
+"崩溃记录只写在这台手机上 —— 里面没有你的账本内容：画师名、金额、稿件名一概不碰。只有你自己点「发到邮箱」，它才会离开这台手机。App 平时不主动联网，也不需要注册；只有你主动点「二维码传输 → 扫码」那一刻才会用到相机，出码时也只是在同一个 Wi-Fi 内跟对面那台手机通信。" = "Crash records are written to this phone only — they contain none of your ledger data: no artist names, amounts or commission titles. They leave your phone only when you tap \\\"Send by email\\\" yourself. The app never goes online on its own and needs no account; the camera is used only at the moment you tap \\\"QR transfer → Scan\\\", and showing a code only talks to the other phone over the same Wi-Fi.";
+
+/* No comment provided by engineer. */
+"比如 加急 / 商用 / 买断" = "e.g. Rush / Commercial / Full buyout";
+
+/* No comment provided by engineer. */
+"比如 仅参考 · 请勿使用" = "e.g. Reference only · Do not use";
+
+/* (No Comment) */
+"比如 米画师 ID / QQ / 喜欢画什么" = "e.g. Mihuashi ID / QQ / what they like to draw";
+
+/* (No Comment) */
+"比如：要透明背景 / 先给草稿再上色" = "e.g. Transparent background / Sketch before colour";
+
+/* (No Comment) */
+"编辑接稿" = "Edit commission";
+
+/* (No Comment) */
+"编辑约稿" = "Edit commission";
+
+/* (No Comment) */
+"标着它的画师会回到「常稿画师」。" = "Artists tagged with it go back to \"Regular artist\".";
+
+/* (No Comment) */
+"标着它的客户会回到「常约客户」。" = "Clients tagged with it go back to \"Regular client\".";
+
+/* (No Comment) */
+"别的路子也行" = "Other ways work too";
+
+/* (No Comment) */
+"别的统计" = "Other stats";
+
+/* (No Comment) */
+"别人找我画：记「谁找我、定金收没收、尾款还没收」。对方叫「客户」，钱那栏叫「已收定金 / 待收尾款」。" = "Others commission me: track who asked, whether the deposit is received, and the remaining balance not yet received. The other party is called Client, and the money fields are Deposit Received / Balance Due.";
+
+/* No comment provided by engineer. */
+"别一上来就问「画好了吗」。可以照这个说：「之前说的那份，现在还方便大概说个时间吗？我这边想排一下。」——给个台阶，对方更容易回。" = "Don't open with “is it done yet?”. Try: “About the piece we discussed — any rough idea when it'll be ready? I'm planning my schedule.” Giving them an easy out gets more replies.";
+
+/* (No Comment) */
+"冰蓝" = "Ice Blue";
+
+/* No comment provided by engineer. */
+"并进来（保留现有）" = "Merge (keep existing)";
+
+/* (No Comment) */
+"不常约客户" = "Occasional client";
+
+/* (No Comment) */
+"不给会怎样：%@" = "If you refuse: %@";
+
+/* (No Comment) */
+"不会用？都在设置里" = "Don't know how? It's all in Settings";
+
+/* (No Comment) */
+"不拍照、不存照片、不上传" = "No photos taken, none saved, nothing uploaded";
+
+/* (No Comment) */
+"不申请。给约稿配参考图走的是系统自带的图片选择器 —— 只有你亲手挑中的那张会交给 App。" = "Never requested. Adding a reference image goes through the system photo picker — only the image you tap is handed to the app.";
+
+/* (No Comment) */
+"不同意" = "Disagree";
+
+/* (No Comment) */
+"不透明度" = "Opacity";
+
+/* (No Comment) */
+"不显示功能描述" = "Hide feature descriptions";
+
+/* No comment provided by engineer. */
+"不小心删了能找回吗？" = "Can I recover something I deleted by accident?";
+
+/* (No Comment) */
+"不在同一个 Wi-Fi" = "Not on the same Wi-Fi";
+
+/* (No Comment) */
+"参考图" = "Reference images";
+
+/* (No Comment) */
+"参考图水印" = "Reference image watermark";
+
+/* (No Comment) */
+"插入常用语" = "Insert a phrase";
+
+/* (No Comment) */
+"常稿 = 平时按张约的画师；模版 = 只出模版 / 成套稿的画师。没标过的一律算常稿。" = "Regular = artists you commission piece by piece. Template = artists who only sell templates or sets. Anything untagged counts as regular.";
+
+/* (No Comment) */
+"常稿画师" = "Regular artist";
+
+/* No comment provided by engineer. */
+"常见是 30%~50%。对方要求全款的话，可以先问能不能分两次，把「画完看稿再付尾款」写清楚。" = "30–50% is typical. If they want the full amount up front, ask to split it and write down “pay the rest after you see the draft”.";
+
+/* (No Comment) */
+"常用语" = "Phrases";
+
+/* (No Comment) */
+"常约 = 经常来找你的客户；不常约 = 偶尔来的客户。没标过的一律算常约。" = "Regular = clients who come to you often. Occasional = clients who now and then. Anything untagged counts as regular.";
+
+/* (No Comment) */
+"常约客户" = "Regular client";
+
+/* (No Comment) */
+"超期 %lld 天" = "Overdue %lld days";
+
+/* (No Comment) */
+"触感" = "Haptics";
+
+/* (No Comment) */
+"触控 ID" = "Touch ID";
+
+/* (No Comment) */
+"从「我的 iPhone」文件夹恢复" = "Restore from On My iPhone Folder";
+
+/* (No Comment) */
+"从相册选二维码图片" = "Pick a QR image from photos";
+
+/* (No Comment) */
+"催交稿话术" = "Chase payment script";
+
+/* (No Comment) */
+"催尾款话术" = "Chase balance script";
+
+/* (No Comment) */
+"存不进去：%@" = "Can't save: %@";
+
+/* (No Comment) */
+"存到相册" = "Save to Photos";
+
+/* No comment provided by engineer. */
+"存了什么" = "What's stored";
+
+/* No comment provided by engineer. */
+"存在哪" = "Where";
+
+/* (No Comment) */
+"打开的是你手机上的邮件 App，不是本 App 在联网。" = "This opens the Mail app on your phone, not this app going online.";
+
+/* (No Comment) */
+"打开后进 App 要先按指纹 / 面容 / 密码，切后台回来也重新锁。" = "After opening the app, unlock with fingerprint / face / passcode, and it locks again when you return from the background.";
+
+/* No comment provided by engineer. */
+"打开相机扫码" = "Open the camera to scan";
+
+/* (No Comment) */
+"打开着，设置页只留功能名和开关，灰色的说明文字都收起来。想让说明回来，把它关掉。" = "While this is on, Settings shows only names and switches — the grey explanations stay out of the way. Turn it off to bring them back.";
+
+/* (No Comment) */
+"待报价" = "Awaiting quote";
+
+/* (No Comment) */
+"待报价 → 已付定金 → 绘制中 → 已交付。推到「已交付」那一下会弹个小动画；推错了能原路退回来。" = "Awaiting Quote → Deposit Paid → In Progress → Delivered. Advancing to “Delivered” pops a little animation; if you advance it by mistake, you can revert it back the same way.";
+
+/* (No Comment) */
+"待交付" = "Pending Delivery";
+
+/* (No Comment) */
+"待交稿" = "Pending Submission";
+
+/* (No Comment) */
+"待收尾款" = "Awaiting Remaining Balance";
+
+/* (No Comment) */
+"单笔最大" = "Max per Transaction";
+
+/* (No Comment) */
+"单价" = "Unit Price";
+
+/* No comment provided by engineer. */
+"单价 · 张数" = "Unit price · Count";
+
+/* No comment provided by engineer. */
+"导不出备份" = "Couldn't export the backup";
+
+/* No comment provided by engineer. */
+"导出好了，点上面分享出去" = "Export done — tap Share above to send it";
+
+/* No comment provided by engineer. */
+"导出时打水印" = "Watermark on export";
+
+/* (No Comment) */
+"导出一份 JSON，能存手机也能发微信；跟安卓版的备份「两边通用」。恢复时会把候选列出来让你挑。" = "Export a JSON file that can be saved to your phone or sent via WeChat; it's cross-compatible with the Android backup. When restoring, it lists the candidates for you to choose from.";
+
+/* No comment provided by engineer. */
+"导入" = "Import";
+
+/* No comment provided by engineer. */
+"导入成功，共 %lld 条" = "Imported — %lld record(s)";
+
+/* (No Comment) */
+"地址 %@（同一个 Wi-Fi 内有效）" = "Address %@ (works only on this Wi-Fi)";
+
+/* No comment provided by engineer. */
+"地址里的端口不对" = "Bad port in the address";
+
+/* No comment provided by engineer. */
+"等他扫码…" = "Waiting for the scan…";
+
+/* (No Comment) */
+"底栏 → 统计" = "Tab Bar → Stats";
+
+/* (No Comment) */
+"第一次打开自带的两条假数据（画师名写着「示例 ·」）。想留着当参考就留着，不想要点一下就清干净。" = "The first time you open it, there are two fake entries built in (artist names start with \"Sample ·\"). Keep them for reference, or tap once to clear them all.";
+
+/* (No Comment) */
+"点击按钮时震动" = "Vibrate on Button Tap";
+
+/* (No Comment) */
+"点卡片能改 · 往右滑能归档 / 催稿 · 往左滑推进进度" = "Tap a card to edit · Swipe right to archive / nudge · Swipe left to advance status";
+
+/* (No Comment) */
+"点开就能改，保存即生效；老数据一个字段都没动。" = "Open it to edit; changes take effect on save. Not a single field of old data was touched.";
+
+/* (No Comment) */
+"点哪一份就恢复哪一份。标橙色的那份是空的（0 条），别选它。" = "Whichever one you tap is the one that gets restored. The one marked orange is empty (0 items), so don't choose it.";
+
+/* (No Comment) */
+"点那张卡片任意位置" = "Tap anywhere on that card.";
+
+/* (No Comment) */
+"点一条可以改，往左滑可以删。" = "Tap one to edit, swipe left to delete.";
+
+/* No comment provided by engineer. */
+"点一项可以改名字和加价方式，左滑删除。" = "Tap an item to change its name and pricing, swipe left to delete.";
+
+/* (No Comment) */
+"点右上角的 + 加一条" = "Tap + in the top right to add one.";
+
+/* No comment provided by engineer. */
+"定金给多少合适？" = "How big should the deposit be?";
+
+/* (No Comment) */
+"东西存在哪" = "Where Data Is Stored";
+
+/* No comment provided by engineer. */
+"都结清了，没有欠着的" = "All settled — nothing outstanding";
+
+/* (No Comment) */
+"读不出来（可能不是本 App 的备份）" = "Can't read this (it may not be a backup from this app)";
+
+/* No comment provided by engineer. */
+"读不出这个文件" = "Couldn't read this file";
+
+/* No comment provided by engineer. */
+"读回来是空的" = "Came back empty";
+
+/* No comment provided by engineer. */
+"对面回的是 HTTP %lld" = "The other side returned HTTP %lld";
+
+/* No comment provided by engineer. */
+"对准旧机上的二维码" = "Point at the QR code on the old phone";
+
+/* (No Comment) */
+"二、你录入的数据存在哪" = "2. Where the data you enter is stored";
+
+/* (No Comment) */
+"二创" = "Derivative works";
+
+/* (No Comment) */
+"二维码传输" = "QR transfer";
+
+/* (No Comment) */
+"二维码画不出来，改用「分享备份」吧。" = "Couldn't draw the QR code — use \"Share backup\" instead.";
+
+/* No comment provided by engineer. */
+"二维码生成失败" = "Couldn't generate the QR code";
+
+/* No comment provided by engineer. */
+"发不出请求：%@" = "Couldn't send the request: %@";
+
+/* (No Comment) */
+"发出去" = "Send";
+
+/* (No Comment) */
+"发到邮箱" = "Send by email";
+
+/* (No Comment) */
+"发给这个邮箱" = "Send to This Email";
+
+/* (No Comment) */
+"翻篇的单子归档收起来，归档的「不算进合计」；删掉就真没了（先备份）。" = "Archive finished orders to put them away — archived ones don't count toward the total. Delete and they're gone for good (back up first).";
+
+/* (No Comment) */
+"反馈与建议" = "Feedback & Suggestions";
+
+/* (No Comment) */
+"返回" = "Back";
+
+/* No comment provided by engineer. */
+"方式" = "Type";
+
+/* (No Comment) */
+"放回去" = "Put back";
+
+/* (No Comment) */
+"非商用" = "Non-commercial";
+
+/* (No Comment) */
+"分类" = "Category";
+
+/* No comment provided by engineer. */
+"分类管理" = "Manage categories";
+
+/* (No Comment) */
+"分类名字" = "Category name";
+
+/* (No Comment) */
+"分享" = "Share";
+
+/* (No Comment) */
+"分享备份（发给自己 / 微信）" = "Share backup (send to yourself / WeChat)";
+
+/* (No Comment) */
+"分享出去" = "Share out";
+
+/* No comment provided by engineer. */
+"分享加密备份" = "Share encrypted backup";
+
+/* (No Comment) */
+"分享前先看一眼" = "One thing before you share";
+
+/* (No Comment) */
+"分享这一单" = "Share this commission";
+
+/* (No Comment) */
+"分享这张报告" = "Share this report";
+
+/* (No Comment) */
+"分享这张图" = "Share this image";
+
+/* (No Comment) */
+"否" = "No";
+
+/* (No Comment) */
+"复制" = "Copy";
+
+/* (No Comment) */
+"复制报价文本" = "Copy Quote Text";
+
+/* No comment provided by engineer. */
+"复制成纯文字" = "Copy as plain text";
+
+/* (No Comment) */
+"复制清单" = "Copy list";
+
+/* (No Comment) */
+"复制邮箱，并打开邮件 App" = "Copy Email and Open Mail App";
+
+/* (No Comment) */
+"改的是这个人名下所有条目（两个模式都算），不是只改这一条。" = "This renames every entry under this person (in both modes), not just one.";
+
+/* No comment provided by engineer. */
+"改密码" = "Change passcode";
+
+/* (No Comment) */
+"改名字" = "Rename";
+
+/* (No Comment) */
+"改一条" = "Edit one";
+
+/* (No Comment) */
+"改这一项" = "Edit this item";
+
+/* No comment provided by engineer. */
+"稿种" = "Type";
+
+/* (No Comment) */
+"个人" = "Personal";
+
+/* (No Comment) */
+"给参考图加水印" = "Watermark reference images";
+
+/* (No Comment) */
+"给这份备份设个密码" = "Set a password for this backup";
+
+/* (No Comment) */
+"跟随系统" = "Follow System";
+
+/* No comment provided by engineer. */
+"跟他" = "Artist";
+
+/* (No Comment) */
+"跟他约过的" = "Commissioned With Them";
+
+/* No comment provided by engineer. */
+"工具" = "Tools";
+
+/* (No Comment) */
+"功能会越加越多，怕你摸不着 —— 每个功能干啥用、从哪儿点进去，都写在「设置 → 帮助」里，一条就两句话。" = "More features will keep coming, and I don't want you to get lost — what each one does and where to find it are in Settings → Help, two sentences each.";
+
+/* (No Comment) */
+"共 %d 单" = "%d commission(s)";
+
+/* (No Comment) */
+"共 %d 单 · 待结 %@" = "%d commission(s) · %@ outstanding";
+
+/* No comment provided by engineer. */
+"共 %lld 单" = "%lld commission(s)";
+
+/* No comment provided by engineer. */
+"固定金额" = "Fixed amount";
+
+/* (No Comment) */
+"固定金额 " = "Fixed Amount ";
+
+/* (No Comment) */
+"固定金额 ¥" = "Fixed Amount ¥";
+
+/* (No Comment) */
+"关" = "Off";
+
+/* (No Comment) */
+"关闭" = "Close";
+
+/* (No Comment) */
+"关闭「%@」之前，要先验一次本人——免得手机在别人手上被随手关掉。\n\n打开 App、或从后台切回来时，要验证本人（面容 / 指纹 / 密码）。\n\n「切到后台时模糊」挡的是系统给 App 拍的那张后台快照——不糊的话，金额会被印在后台任务卡片上。\n\n设备没设面容 / 指纹、也没设锁屏密码的话，这项不会生效——免得把自己锁在外面。\n\n生物识别数据一直待在手机的安全芯片里，App 拿不到，只会收到一个「是 / 否」。" = "Before you turn off “%@”, you’ll be asked to verify it’s you — so it can’t be switched off while the phone is in someone else’s hands.\n\nWhen you open the app, or come back from the background, you’ll be asked to verify it’s you (face / fingerprint / passcode).\n\n“Blur in background” covers the snapshot the system takes of the app — without it, amounts show on the app switcher card.\n\nIf the device has no face / fingerprint and no passcode set, this option won’t take effect — that way you can’t lock yourself out.\n\nBiometric data stays in the phone’s Secure Enclave; the app can’t read it and only gets a yes / no.";
+
+/* (No Comment) */
+"关闭「用 Face ID 保护」之前，要先验一次本人——免得手机在别人手上被随手关掉。\n\n打开 App、或从后台切回来时，要刷脸才能看。\n\n「切到后台时模糊」挡的是系统给 App 拍的那张后台快照——不糊的话，金额会被印在后台任务卡片上。\n\n设备没设 Face ID、也没设锁屏密码的话，这项不会生效——免得把自己锁在外面。\n\n人脸数据一直待在手机的安全芯片里，App 拿不到，只会收到一个「是 / 否」。" = "Before turning off Protect with Face ID, you need to verify yourself first — so it can't be casually disabled if the phone is in someone else's hands.\n\nWhen you open the app or switch back from the background, you'll need Face ID to view.\n\nBlur in Background blocks the system snapshot taken of the app — without it, amounts would show on the background task card.\n\nIf the device has no Face ID and no passcode, this won't take effect — so you don't lock yourself out.\n\nFace data always stays in the phone's secure chip; the app can't access it and only receives a yes/no.";
+
+/* (No Comment) */
+"关于" = "About";
+
+/* (No Comment) */
+"关于面容 ID：人脸数据由手机的安全隔区保管，App 拿不到也存不下来，只会收到系统给的一个「通过 / 不通过」。\n关于通知：提醒是在你手机上本地生成的，不经过任何服务器。" = "About Face ID: face data is kept in the phone's Secure Enclave — the app can't access or store it, and only receives a pass/fail from the system.\nAbout notifications: reminders are generated locally on your phone and don't go through any server.";
+
+/* (No Comment) */
+"关于生物识别（面容 / 指纹）：这些数据由手机的安全隔区保管，App 拿不到也存不下来，只会收到系统给的一个「通过 / 不通过」。\n关于通知：提醒是在你手机上本地生成的，不经过任何服务器。" = "About biometrics (face / fingerprint): the data is kept in the phone’s Secure Enclave; the app can’t read or store it and only gets a pass / fail from the system.\nAbout notifications: reminders are generated locally on your phone and never go through any server.";
+
+/* (No Comment) */
+"关于数据" = "About Data";
+
+/* (No Comment) */
+"归档" = "Archive";
+
+/* (No Comment) */
+"归档 / 删除" = "Archive / Delete";
+
+/* (No Comment) */
+"还没划到底 —— 继续往下滑" = "Not at the bottom yet — keep scrolling";
+
+/* (No Comment) */
+"还没填内容，这张图不会加水印" = "No text yet — this image won't be watermarked";
+
+/* (No Comment) */
+"还没有%@" = "No %@ yet";
+
+/* (No Comment) */
+"还没有崩溃记录" = "No crash records";
+
+/* No comment provided by engineer. */
+"还没有参考图" = "No reference photos yet";
+
+/* (No Comment) */
+"还没有常用语 —— 点右上角「+」加一条试试" = "No phrases yet — tap + at the top right to add one";
+
+/* (No Comment) */
+"还没有归档的接稿" = "No archived commissions yet";
+
+/* (No Comment) */
+"还没有归档的约稿" = "No archived commissions yet";
+
+/* (No Comment) */
+"还没有接稿" = "No accepted commissions yet";
+
+/* (No Comment) */
+"还没有约稿" = "No commissions yet";
+
+/* (No Comment) */
+"还欠（全部加起来）" = "Still owed (all together)";
+
+/* (No Comment) */
+"还剩 %lld 天" = "%lld days left";
+
+/* No comment provided by engineer. */
+"还有 %lld 分 %lld 秒有效" = "Valid for %lld min %lld s";
+
+/* (No Comment) */
+"还有 3 天到期" = "3 days left";
+
+/* (No Comment) */
+"好" = "OK";
+
+/* (No Comment) */
+"合计" = "Total";
+
+/* (No Comment) */
+"合计 %@" = "Total %@";
+
+/* (No Comment) */
+"花得最多的画师" = "Top Spent Artist";
+
+/* (No Comment) */
+"画什么" = "What They Draw";
+
+/* (No Comment) */
+"画师" = "Artist";
+
+/* (No Comment) */
+"画师 / 客户" = "Artist / Client";
+
+/* (No Comment) */
+"画师专用" = "For Artists";
+
+/* No comment provided by engineer. */
+"话术 / 帮助" = "Phrases / Help";
+
+/* (No Comment) */
+"话术（不联网）" = "Script (Offline)";
+
+/* (No Comment) */
+"话术里的金额是从这一单的「总价 − %@」自动算的，不用自己填。" = "The amount in the script is calculated automatically from this commission's Total − %@, so you don't need to fill it in.";
+
+/* (No Comment) */
+"换个词试试" = "Try another word";
+
+/* (No Comment) */
+"换个词试试：备份、隐私、提醒、语言…" = "Try another word: backup, privacy, reminders, language…";
+
+/* (No Comment) */
+"换个分类看看，或者给画师标一个。" = "Try another category, or tag an artist with this one.";
+
+/* (No Comment) */
+"换个名字，或者搜联系方式里的字试试" = "Try another name, or a few characters from the contact info";
+
+/* (No Comment) */
+"换个头像" = "Change avatar";
+
+/* (No Comment) */
+"换个图标" = "Change icon";
+
+/* No comment provided by engineer. */
+"换手机了怎么搬数据？" = "How do I move my data to a new phone?";
+
+/* (No Comment) */
+"换用%@图标" = "Use %@ icon";
+
+/* (No Comment) */
+"恢复备份" = "Restore Backup";
+
+/* No comment provided by engineer. */
+"恢复默认" = "Reset to defaults";
+
+/* (No Comment) */
+"恢复默认那三项" = "Restore Those Three Defaults";
+
+/* (No Comment) */
+"绘制中" = "In progress";
+
+/* (No Comment) */
+"基本是真的：App 没有服务器、没有账号，平时也不主动联网。唯一会用网络的是「二维码传输」—— 两台手机在同一个 Wi-Fi 内直传备份，不出网、不经服务器。话术、报价、年度报告全是本机算的。" = "Mostly true: the app has no server and no account, and never goes online on its own. The only thing that uses the network is \"QR transfer\" — two phones passing the backup directly over the same Wi-Fi, never over the internet and never via a server. Scripts, quotes and the yearly report are all computed on your phone.";
+
+/* No comment provided by engineer. */
+"基础 ¥%@" = "Base ¥%@";
+
+/* (No Comment) */
+"急单 / 买断 / 加小人 …" = "Rush / Buyout / Extra Character …";
+
+/* (No Comment) */
+"记一笔" = "Log one";
+
+/* (No Comment) */
+"记一单：%@、内容、总价、%@、进度、截止日、备注。" = "Log an order: %@, details, total, %@, status, deadline, note.";
+
+/* (No Comment) */
+"继续分享" = "Share anyway";
+
+/* No comment provided by engineer. */
+"加" = "Add";
+
+/* (No Comment) */
+"加百分之几" = "Percentage to Add";
+
+/* (No Comment) */
+"加背景" = "Add Background";
+
+/* (No Comment) */
+"加多少钱" = "Amount to Add";
+
+/* (No Comment) */
+"加急" = "Rush";
+
+/* No comment provided by engineer. */
+"加价" = "Add-on";
+
+/* (No Comment) */
+"加价是怎么算的" = "How Surcharges Are Calculated";
+
+/* (No Comment) */
+"加价项" = "Surcharges";
+
+/* No comment provided by engineer. */
+"加价项：%@" = "Add-ons: %@";
+
+/* (No Comment) */
+"加价项自己定" = "Custom Surcharges";
+
+/* (No Comment) */
+"加了之后，写新单时在备注那一栏就能一键插入。" = "Once added, you can insert them with one tap from the notes field.";
+
+/* No comment provided by engineer. */
+"加密备份" = "Encrypted backup";
+
+/* (No Comment) */
+"加密备份（要密码）" = "Encrypted backup (needs password)";
+
+/* No comment provided by engineer. */
+"加密并导出" = "Encrypt and export";
+
+/* (No Comment) */
+"加密并分享" = "Encrypt & share";
+
+/* No comment provided by engineer. */
+"加密导出" = "Export encrypted";
+
+/* No comment provided by engineer. */
+"加密导入" = "Import encrypted";
+
+/* No comment provided by engineer. */
+"加密失败" = "Encryption failed";
+
+/* (No Comment) */
+"加密失败 —— 这份备份没写出来" = "Encryption failed — the backup wasn’t written";
+
+/* (No Comment) */
+"加图" = "Add";
+
+/* (No Comment) */
+"加一条" = "Add Entry";
+
+/* (No Comment) */
+"加一项" = "Add Item";
+
+/* (No Comment) */
+"简体中文 · 繁體中文（香港 / 台灣）· English (UK / US)\n\n点一下会跳到手机的「设置 → 约稿账本」，在那儿选语言。iOS 规定 App 不能自己改语言，只能回系统里改。" = "简体中文 · 繁體中文（香港 / 台灣）· English (UK / US)\n\nTap to open your phone's Settings → Commission Ledger and pick a language there. iOS doesn't let apps change their own language — you have to do it in system settings.";
+
+/* (No Comment) */
+"交付排期" = "Delivery Schedule";
+
+/* (No Comment) */
+"交付时段" = "Delivery time";
+
+/* (No Comment) */
+"叫什么" = "Name";
+
+/* (No Comment) */
+"叫什么、加多少、按比例还是固定金额 —— 都你自己定，改完一直留着。" = "What it's called, how much to add, percentage or fixed amount — it's all up to you, and changes stick.";
+
+/* (No Comment) */
+"叫什么、加多少、按比例还是固定金额，全自己设；随时加、改、删，也能一键恢复默认那三项。" = "Name it, set how much to add, percentage or fixed amount — it's all up to you; add, edit, or delete anytime, and restore the default three surcharges with one tap.";
+
+/* (No Comment) */
+"接单排期" = "Commission Schedule";
+
+/* (No Comment) */
+"接稿" = "Accept a Commission";
+
+/* (No Comment) */
+"接稿记录" = "Commissions taken";
+
+/* (No Comment) */
+"截止 %@" = "Due %@";
+
+/* (No Comment) */
+"截止 %@ · %@" = "Due %@ · %@";
+
+/* (No Comment) */
+"截止日期" = "Due Date";
+
+/* (No Comment) */
+"截止日前提醒我" = "Remind Me Before Due Date";
+
+/* (No Comment) */
+"截止日提醒" = "Due Date Reminder";
+
+/* (No Comment) */
+"截止日最近" = "Closest deadline";
+
+/* (No Comment) */
+"解锁并恢复" = "Unlock & restore";
+
+/* (No Comment) */
+"解锁约稿账本" = "Unlock Commission Ledger";
+
+/* (No Comment) */
+"今天到期" = "Expires Today";
+
+/* No comment provided by engineer. */
+"今天该交了" = "Due today";
+
+/* (No Comment) */
+"今天截止" = "Due Today";
+
+/* (No Comment) */
+"金额" = "Amount";
+
+/* (No Comment) */
+"金额从高到低" = "Amount: high to low";
+
+/* (No Comment) */
+"金额怎么来的" = "How the amount is calculated";
+
+/* (No Comment) */
+"仅添加照片" = "Add Photos Only";
+
+/* (No Comment) */
+"进度" = "Status";
+
+/* (No Comment) */
+"进行中" = "Ongoing";
+
+/* (No Comment) */
+"进行中 %lld" = "In Progress %lld";
+
+/* (No Comment) */
+"进行中合计" = "In-Progress Total";
+
+/* (No Comment) */
+"九、联系方式" = "9. Contact";
+
+/* No comment provided by engineer. */
+"旧机：让新机扫这个码" = "Old phone: let the new phone scan this code";
+
+/* (No Comment) */
+"旧手机（出码）" = "Old phone (show code)";
+
+/* (No Comment) */
+"旧手机出码、新手机扫一下 —— 只在同一个 Wi-Fi 内走，不出网、不经服务器。" = "Old phone shows a code, new phone scans it — same Wi-Fi only. No internet, no server.";
+
+/* (No Comment) */
+"就这三个，没有别的。" = "Just these three, nothing else.";
+
+/* No comment provided by engineer. */
+"开不了端口：%@" = "Couldn't open the port: %@";
+
+/* No comment provided by engineer. */
+"开启保护" = "Turn on protection";
+
+/* No comment provided by engineer. */
+"开始出码" = "Show the code";
+
+/* (No Comment) */
+"开头那两条示例" = "The First Two Examples";
+
+/* (No Comment) */
+"看来你真的很闲了" = "So you really are that bored.";
+
+/* (No Comment) */
+"看年度报告" = "View yearly report";
+
+/* (No Comment) */
+"看完了，点右上角的 ✓ 进入" = "Done reading? Tap ✓ in the top right to continue";
+
+/* (No Comment) */
+"客户" = "Client";
+
+/* (No Comment) */
+"客气" = "Polite";
+
+/* (No Comment) */
+"空的" = "Empty";
+
+/* No comment provided by engineer. */
+"口令" = "Passphrase";
+
+/* No comment provided by engineer. */
+"口令（自己记住）" = "Passphrase (remember it yourself)";
+
+/* No comment provided by engineer. */
+"口令不对，或者文件坏了" = "Wrong passphrase, or the file is damaged";
+
+/* No comment provided by engineer. */
+"口令丢了就再也解不开了 —— 这是加密的意义。建议存到你能记住的地方，或者跟密码管理器一起。" = "Lose the passphrase and the file can never be opened again — that's the point of encryption. Keep it somewhere you'll remember, or in your password manager.";
+
+/* (No Comment) */
+"快到期了" = "Due Soon";
+
+/* (No Comment) */
+"类型" = "Type";
+
+/* (No Comment) */
+"立即备份一份" = "Back up now";
+
+/* (No Comment) */
+"例：单价 100、3 张、加急 30%% → 100×3×(1+30%%) = %@" = "E.g.: unit price 100, 3 pieces, rush 30%% → 100×3×(1+30%%) = %@";
+
+/* (No Comment) */
+"例：固定 %@ —— 不管画几张、单价多少，都加这么多" = "E.g.: flat %@ — no matter how many pieces or the unit price, add this much";
+
+/* No comment provided by engineer. */
+"连不上：%@。两台手机先连同一个 Wi-Fi" = "Can't connect: %@. Make sure both phones are on the same Wi-Fi first";
+
+/* (No Comment) */
+"连接超时。可能是两部手机不在同一个 Wi-Fi，也可能是这个网络禁止设备互连（酒店、学校、咖啡馆的路由器常这样）。可以试试：打开旧手机的热点，让新手机连上这个热点，再扫一次。" = "Connection timed out. The two phones may not be on the same Wi-Fi — or this network may block device-to-device connections (common in hotels, schools and cafés). Try turning on the old phone's hotspot, connect the new phone to it, then scan again.";
+
+/* No comment provided by engineer. */
+"连接断了，重来一次" = "Connection dropped — try again";
+
+/* No comment provided by engineer. */
+"连上了，正在接收…" = "Connected, receiving…";
+
+/* No comment provided by engineer. */
+"两次不一样，或者不是 4 位数字" = "They don't match, or it isn't 4 digits";
+
+/* (No Comment) */
+"两次输入的密码不一样，再试一次" = "The two passwords don’t match — try again";
+
+/* No comment provided by engineer. */
+"两摞记录是分开的，字段完全一样，只是叫法不同（画师↔客户、已付↔已收定金、约稿↔接稿）。切换不会动任何数据。" = "The two stacks are stored separately with identical fields — only the wording differs (artist↔client, paid↔deposit received, commission↔job). Switching never touches your data.";
+
+/* No comment provided by engineer. */
+"两台机器要连同一个 Wi-Fi。码 5 分钟内有效，扫一次就作废。" = "Both phones must be on the same Wi-Fi. The code is valid for 5 minutes and works only once.";
+
+/* (No Comment) */
+"两台手机请连同一个 Wi-Fi。这张码 %@ 后失效，而且只能扫一次。" = "Both phones must be on the same Wi-Fi. This code expires in %@ and works only once.";
+
+/* (No Comment) */
+"两台手机要连同一个 Wi-Fi" = "Both phones must be on the same Wi-Fi";
+
+/* (No Comment) */
+"六、导出 / 分享备份的时候" = "6. When exporting / sharing a backup";
+
+/* (No Comment) */
+"码扫到了、也拉过来了，但内容解不开。可能传输中途断了，再扫一次试试。" = "The code scanned and the data arrived, but it won't open. The transfer may have been cut short — try scanning again.";
+
+/* (No Comment) */
+"买家" = "Buyer";
+
+/* (No Comment) */
+"买家 / 画师两套叫法，「两边的记录是分开的两摞」，切过去只看那一摞；改模式不动任何一条数据。" = "Buyer / artist are two sets of terms; the records on each side are separate stacks, and switching over shows only that stack; changing modes doesn't touch any data.";
+
+/* No comment provided by engineer. */
+"买家 / 画师模式有什么区别？" = "What's the difference between buyer and artist mode?";
+
+/* (No Comment) */
+"没存进去，再试一次" = "Couldn't save. Try again.";
+
+/* (No Comment) */
+"没给相册权限，去手机上开一下" = "Photo library permission is off. Turn it on in your phone's Settings.";
+
+/* (No Comment) */
+"没换成功，再点一下试试" = "Couldn't switch. Tap again to try.";
+
+/* (No Comment) */
+"没搜到「%@」" = "No results for \"%@\"";
+
+/* (No Comment) */
+"没通过验证，没有%@「%@」" = "Verification failed. No %@ \"%@\".";
+
+/* No comment provided by engineer. */
+"没有的东西" = "What it never has";
+
+/* (No Comment) */
+"没有未结清的单 —— 钱都收齐了" = "Nothing outstanding — every payment is settled";
+
+/* (No Comment) */
+"没有未结清的单 —— 账都付清了" = "Nothing outstanding — every payment is made";
+
+/* No comment provided by engineer. */
+"没有相机权限，去设置里开一下" = "No camera permission — enable it in Settings";
+
+/* No comment provided by engineer. */
+"没有账号、没有统计 SDK、没有广告、没有埋点、没有崩溃上报。" = "No accounts, no analytics SDK, no ads, no tracking, no crash reporting.";
+
+/* (No Comment) */
+"没造出码：两台手机先连上同一个 Wi-Fi 再试。" = "Couldn't make a code: connect both phones to the same Wi-Fi first.";
+
+/* (No Comment) */
+"没找到「%@」" = "No match for “%@”";
+
+/* (No Comment) */
+"每条两句话：干啥用、从哪儿进" = "Two sentences each: what it's for and where to find it.";
+
+/* No comment provided by engineer. */
+"每月" = "Monthly";
+
+/* (No Comment) */
+"每月稿酬" = "Monthly Earnings";
+
+/* (No Comment) */
+"每月约稿花销" = "Monthly Commission Expenses";
+
+/* (No Comment) */
+"密码" = "Passcode";
+
+/* (No Comment) */
+"密码（至少 6 位）" = "Password (6+ characters)";
+
+/* No comment provided by engineer. */
+"密码不对" = "Wrong passcode";
+
+/* (No Comment) */
+"密码不对，或者文件坏了 —— 这份备份没动" = "Wrong password, or the file is damaged — nothing was changed";
+
+/* No comment provided by engineer. */
+"密码不对，再试一次" = "Wrong passcode, try again";
+
+/* (No Comment) */
+"密码只有你知道，我们这边没有、也找不回。忘了它，这份备份就永久打不开 —— 记在只有自己能看到的地方。" = "Only you know this password — we don’t have it and can’t recover it. Forget it and this backup can never be opened again. Keep it somewhere only you can see.";
+
+/* (No Comment) */
+"密码至少 6 位 —— 太短容易被猜出来" = "Use at least 6 characters — short ones are easy to guess";
+
+/* (No Comment) */
+"面容 ID" = "Face ID";
+
+/* (No Comment) */
+"名字" = "Name";
+
+/* (No Comment) */
+"明天到期" = "Due tomorrow";
+
+/* (No Comment) */
+"模版画师" = "Template artist";
+
+/* (No Comment) */
+"某位画师" = "An Artist";
+
+/* (No Comment) */
+"某位客户" = "A Client";
+
+/* (No Comment) */
+"内容" = "Content";
+
+/* No comment provided by engineer. */
+"内置" = "Built-in";
+
+/* No comment provided by engineer. */
+"内置那两档是「没标过」和「分类被删了」的落点，所以只能改名不能删。点一项可以改名。" = "The two built-in entries catch untagged records and deleted categories, so they can be renamed but not removed. Tap one to rename it.";
+
+/* (No Comment) */
+"内置语言包（简体中文 / 繁體中文（香港、台灣）/ English）随安装文件一起打包，不联网下载，也不上传任何内容。" = "Built-in language packs (Simplified Chinese / Traditional Chinese (Hong Kong, Taiwan) / English) are bundled with the installer. No downloads, no uploads.";
+
+/* (No Comment) */
+"你可以自己核对：App 的「设置 → 通用 → 后台 App 刷新」里没有它，「隐私与安全性 → 分析与改进」里也查不到它的上传记录。" = "You can verify it yourself: it's not listed in Settings → General → Background App Refresh, and there's no upload record in Privacy & Security → Analytics & Improvements.";
+
+/* (No Comment) */
+"你真的很闲" = "You Really Are Bored";
+
+/* (No Comment) */
+"你主要用它做什么？\n之后可以在「设置 → 使用模式」里随时切换。" = "What will you mainly use it for?\nYou can switch anytime later in Settings → Usage Mode.";
+
+/* (No Comment) */
+"年度报告" = "Annual Report";
+
+/* No comment provided by engineer. */
+"年份" = "Year";
+
+/* (No Comment) */
+"您有一单约稿即将到期" = "You have a commission due soon";
+
+/* No comment provided by engineer. */
+"浓度" = "Opacity";
+
+/* No comment provided by engineer. */
+"浓度越高越显眼。给客户看构图的时候建议 30% 左右。" = "Higher opacity is more visible. Around 30% is recommended when showing a client a composition.";
+
+/* (No Comment) */
+"排序" = "Sort";
+
+/* (No Comment) */
+"七、未成年人" = "7. Minors";
+
+/* (No Comment) */
+"浅色" = "Light";
+
+/* No comment provided by engineer. */
+"欠着的" = "Outstanding";
+
+/* (No Comment) */
+"切到后台时模糊" = "Blur in Background";
+
+/* (No Comment) */
+"切换前后摄像头" = "Switch camera";
+
+/* (No Comment) */
+"轻" = "Light";
+
+/* (No Comment) */
+"轻触关灯" = "Tap to turn off";
+
+/* (No Comment) */
+"轻触照亮" = "Tap to light up";
+
+/* (No Comment) */
+"清单已复制，可以直接粘到微信里" = "List copied — paste it straight into a chat";
+
+/* (No Comment) */
+"清掉这 %lld 条示例？" = "Clear these %lld samples?";
+
+/* (No Comment) */
+"清空" = "Clear";
+
+/* (No Comment) */
+"清空后这些记录就找不回来了，确定吗？" = "These records can't be recovered once cleared. Sure?";
+
+/* (No Comment) */
+"清空全部记录" = "Clear all records";
+
+/* (No Comment) */
+"请输入内容" = "Enter text";
+
+/* (No Comment) */
+"取消" = "Cancel";
+
+/* (No Comment) */
+"取消归档" = "Unarchive";
+
+/* (No Comment) */
+"取消全选" = "Deselect All";
+
+/* (No Comment) */
+"去系统设置改" = "Change in system settings";
+
+/* (No Comment) */
+"圈里最容易吵的一条：写清楚了，两边都省事" = "The one thing artists and clients argue about most — write it down and both sides relax";
+
+/* (No Comment) */
+"全部" = "All";
+
+/* No comment provided by engineer. */
+"全部存在你手机本地（App 的 Documents 目录），不上传、不联网。唯一会出手机的时候是你自己点分享。" = "Everything is stored locally in the app's Documents folder — no uploads, no network. Data only leaves when you tap share.";
+
+/* (No Comment) */
+"全身" = "Full Body";
+
+/* (No Comment) */
+"全身立绘（这是示例，可以删）" = "Full-body illustration (this is a sample, you can delete it)";
+
+/* (No Comment) */
+"全选" = "Select All";
+
+/* (No Comment) */
+"全在这台手机的 App 私有目录里，别的 App 读不到。卸载 App 会连数据一起删掉。" = "It all stays in this phone's private app directory — other apps can't read it. Deleting the app deletes the data too.";
+
+/* No comment provided by engineer. */
+"确认" = "Confirm";
+
+/* No comment provided by engineer. */
+"确认是你" = "Confirm it's you";
+
+/* (No Comment) */
+"如果以后功能有变化（比如加入同步、云备份等），本政策会同步更新、改掉版本号，**App 下次启动会重新让你读一遍并同意**。目前没有服务器、没有账号，也没有把数据传到网上的任何计划。" = "If things change later (say, sync or cloud backup), this policy will be updated and its version number bumped — **the app will ask you to read and accept it again on next launch**. As it stands there is no server, no account, and no plan of any kind to send your data out to the internet.";
+
+/* (No Comment) */
+"三、数据怎么删" = "3. How to delete your data";
+
+/* (No Comment) */
+"三段语气：客气 / 正常 / 直接。每段下面都有「复制」，挑一段粘去微信就行。" = "Three tones: polite / normal / direct. Each has Copy below—pick one and paste it into WeChat.";
+
+/* (No Comment) */
+"扫对面那台手机的二维码" = "Scan the other phone's QR code";
+
+/* (No Comment) */
+"删除" = "Delete";
+
+/* (No Comment) */
+"删除这张" = "Delete this one";
+
+/* (No Comment) */
+"删掉" = "Delete";
+
+/* (No Comment) */
+"删掉这 %lld 条？" = "Delete these %lld items?";
+
+/* (No Comment) */
+"删掉这个分类？" = "Delete this category?";
+
+/* (No Comment) */
+"删掉这条常用语？" = "Delete this phrase?";
+
+/* (No Comment) */
+"删掉这张图？" = "Delete this image?";
+
+/* (No Comment) */
+"删掉之后，这张图就不在了。" = "Once deleted, this image is gone.";
+
+/* (No Comment) */
+"删了就找不回来了" = "Once deleted, it can't be recovered";
+
+/* No comment provided by engineer. */
+"删数据" = "Delete data";
+
+/* (No Comment) */
+"商用" = "Commercial";
+
+/* (No Comment) */
+"商用授权" = "Commercial License";
+
+/* (No Comment) */
+"上次崩了一次" = "It crashed last time";
+
+/* (No Comment) */
+"上一年" = "Previous Year";
+
+/* (No Comment) */
+"稍后再说" = "Maybe later";
+
+/* (No Comment) */
+"设置" = "Settings";
+
+/* (No Comment) */
+"设置 → 安全 → 保护" = "Settings → Security → Protection";
+
+/* (No Comment) */
+"设置 → 备份与恢复" = "Settings → Backup & Restore";
+
+/* (No Comment) */
+"设置 → 备份与恢复 → 二维码传输 → 新手机（扫码）" = "Settings → Backup and restore → QR transfer → New phone (scan)";
+
+/* No comment provided by engineer. */
+"设置 → 二维码传输：旧机出码、新机扫码，两台连同一个 Wi-Fi 就行。也可以走备份文件（设置 → 立即备份）。" = "Settings → QR transfer: show the code on the old phone, scan it on the new one, both on the same Wi-Fi. You can also use a backup file (Settings → Back up now).";
+
+/* (No Comment) */
+"设置 → 使用模式" = "Settings → Usage Mode";
+
+/* (No Comment) */
+"设置 → 数据存放" = "Settings → Data Storage";
+
+/* (No Comment) */
+"设置 → 提醒" = "Settings → Reminders";
+
+/* (No Comment) */
+"设置 → 小工具 → 报价计算器" = "Settings → Tools → Quote Calculator";
+
+/* (No Comment) */
+"设置 → 隐私政策" = "Settings → Privacy Policy";
+
+/* No comment provided by engineer. */
+"设置密码" = "Set passcode";
+
+/* No comment provided by engineer. */
+"设置最底下的「清空全部记录」会删掉全部账本和参考图，删了找不回来。卸载 App 也会一起删掉。" = "“Erase all records” at the bottom of Settings wipes every record and reference photo with no way back — uninstalling the app does the same.";
+
+/* No comment provided by engineer. */
+"什么时候会离开手机" = "When data leaves the phone";
+
+/* No comment provided by engineer. */
+"生成战绩图" = "Create earnings card";
+
+/* (No Comment) */
+"时间" = "Time";
+
+/* (No Comment) */
+"使用模式" = "Usage Mode";
+
+/* (No Comment) */
+"使用权" = "Usage rights";
+
+/* (No Comment) */
+"示例 · 白毛" = "Sample · Bai Mao";
+
+/* (No Comment) */
+"示例 · 小蓝" = "Sample · Xiaolan";
+
+/* (No Comment) */
+"示例已清掉（%lld 条）" = "Samples cleared (%lld items)";
+
+/* (No Comment) */
+"是" = "Yes";
+
+/* (No Comment) */
+"适用版本：iOS 版 %@（build %@）及以后" = "Applies to: iOS %@ (build %@) and later";
+
+/* (No Comment) */
+"适用版本：iOS 版 2.5（build 16）及以后" = "Applies to: iOS version 2.5 (build 16) and later";
+
+/* (No Comment) */
+"适用版本：iOS 版 3.5.14（build 39）及以后" = "Requires: iOS version 3.5.14 (build 39) or later";
+
+/* No comment provided by engineer. */
+"收到的内容不像备份" = "What came back doesn't look like a backup";
+
+/* No comment provided by engineer. */
+"收到了 %lld KB" = "Received %lld KB";
+
+/* No comment provided by engineer. */
+"收到之后" = "After receiving";
+
+/* No comment provided by engineer. */
+"手机本地 App 沙盒（Documents 目录）。不经过任何服务器。" = "The app's local sandbox (Documents folder) on your phone. No server involved.";
+
+/* (No Comment) */
+"兽装全身" = "Fursuit Full Body";
+
+/* (No Comment) */
+"输入当初导出时设的那个密码。输错解不开 —— 密码我们这边没有。" = "Enter the password you set when exporting. If it’s wrong, nothing can be opened — we don’t hold the password.";
+
+/* No comment provided by engineer. */
+"输入当前密码" = "Enter current passcode";
+
+/* No comment provided by engineer. */
+"输入口令" = "Enter passphrase";
+
+/* No comment provided by engineer. */
+"输入密码解锁" = "Enter passcode to unlock";
+
+/* No comment provided by engineer. */
+"数据存在哪？会上传吗？" = "Where is my data stored? Is it uploaded?";
+
+/* (No Comment) */
+"刷脸才能看" = "Face ID required to view";
+
+/* No comment provided by engineer. */
+"水印" = "Watermark";
+
+/* No comment provided by engineer. */
+"水印设置" = "Watermark settings";
+
+/* No comment provided by engineer. */
+"水印文字" = "Watermark text";
+
+/* (No Comment) */
+"水印颜色" = "Watermark color";
+
+/* (No Comment) */
+"水印只加在「看大图」和「分享出去」的那张上，原图一直是干净的 —— 改内容、颜色、浓淡，所有图立刻跟着变。" = "The watermark is only added to the image you view or share — the original file stays clean. Change the text, color or opacity and every image follows instantly.";
+
+/* (No Comment) */
+"说一下我想说的：\n（哪儿不对劲、想要什么功能、想夸想骂都行）\n\n\n——————————\n下面这几行是自动填的，不想发可以删掉：\n版本：约稿账本 iOS %@\n系统：%@ %@" = "Here's what I want to say:\n(anything off, features you want, praise or complaints — all welcome)\n\n\n——————————\nThese lines below are auto-filled. Delete them if you don't want to send them:\nVersion: Commission Ledger iOS %@\nSystem: %@ %@";
+
+/* (No Comment) */
+"四、用到的权限，各自干什么" = "4. Permissions Used and What Each Does";
+
+/* (No Comment) */
+"四套配色随便挑，点一下桌面上的图标就跟着换。换完系统会自己弹一句「你已更改图标」—— 那是 iOS 的提示，点掉就行。" = "Pick any of four color schemes; tap one and the icon on your home screen changes with it. After the change, iOS will pop up a message saying \"You have changed the icon\" — that's just an iOS alert, so just tap to dismiss it.";
+
+/* (No Comment) */
+"搜%@、内容或备注" = "Search %@, content, or note";
+
+/* (No Comment) */
+"搜名字 / 备注 / 联系方式" = "Search name / note / contact";
+
+/* (No Comment) */
+"搜设置项：备份、隐私、提醒…" = "Search settings: backup, privacy, reminders…";
+
+/* (No Comment) */
+"算法" = "Algorithm";
+
+/* (No Comment) */
+"算个价，复制一段报给客户" = "Get a price, copy a message for your client";
+
+/* (No Comment) */
+"算完复制一段，去微信发给客户就行。不联网。" = "Once it's calculated, copy the message and send it to your client on WeChat. No internet needed.";
+
+/* (No Comment) */
+"提醒" = "Reminder";
+
+/* (No Comment) */
+"提醒时间" = "Reminder time";
+
+/* No comment provided by engineer. */
+"添加参考图" = "Add reference photos";
+
+/* (No Comment) */
+"添加一项" = "Add Item";
+
+/* (No Comment) */
+"挑一段复制，去微信发给他就行 · 全在手机上生成，不联网" = "Pick a section to copy and send it to them on WeChat · All generated on your phone, no internet needed";
+
+/* (No Comment) */
+"通知" = "Notifications";
+
+/* (No Comment) */
+"统计" = "Stats";
+
+/* (No Comment) */
+"统计页里的「看年度报告」" = "\"View yearly report\" on the Stats page";
+
+/* (No Comment) */
+"统计页里那张报告下面 → 存相册 / 分享" = "Below the report on the Stats page → Save to Photos / Share";
+
+/* (No Comment) */
+"头像" = "Avatar";
+
+/* (No Comment) */
+"头像挂在名字上 —— 设一次，这个人的每一条约稿都带上它。换手机时头像也跟着备份走。" = "Avatars are stored against the name — set it once and every commission with this person picks it up. They travel with your backup too.";
+
+/* (No Comment) */
+"图没生成出来" = "Image didn't generate";
+
+/* (No Comment) */
+"图片" = "Images";
+
+/* (No Comment) */
+"图片在你手机上生成，不上传任何地方" = "Images are generated on your phone and never uploaded anywhere.";
+
+/* (No Comment) */
+"图片在手机上生成，不上传" = "Images are generated on your phone and never uploaded.";
+
+/* No comment provided by engineer. */
+"图找不到了" = "Photo not found";
+
+/* (No Comment) */
+"推进 / 退回一档" = "Advance / Revert one step";
+
+/* (No Comment) */
+"退回%@" = "Revert %@";
+
+/* (No Comment) */
+"外观" = "Appearance";
+
+/* (No Comment) */
+"完成" = "Done";
+
+/* (No Comment) */
+"晚上" = "Evening";
+
+/* No comment provided by engineer. */
+"忘了密码只能清空 App 数据重来，记牢。" = "If you forget it, the only way back is wiping the app's data — remember it.";
+
+/* (No Comment) */
+"为什么得你手动发一下" = "Why You Have to Send It Manually";
+
+/* (No Comment) */
+"为什么做这个" = "Why We Made This";
+
+/* (No Comment) */
+"未付" = "Unpaid";
+
+/* (No Comment) */
+"未结清单" = "Outstanding";
+
+/* (No Comment) */
+"未指定" = "Not set";
+
+/* (No Comment) */
+"文件夹里的备份（新 → 旧）" = "Backups in folder (new → old)";
+
+/* (No Comment) */
+"我出钱约别人的稿：记「约了谁、给到哪一步」。对方叫「画师」，钱那栏叫「已付 / 未付」。" = "I pay others for commissions: track who you commissioned and what step it’s at. The other party is the “artist,” and the money field is “Paid / Unpaid.”";
+
+/* (No Comment) */
+"我是画师" = "I’m the Artist";
+
+/* No comment provided by engineer. */
+"我是旧机（出码）" = "I'm the old phone (show code)";
+
+/* (No Comment) */
+"我是买家" = "I’m the Buyer";
+
+/* No comment provided by engineer. */
+"我是新机（扫码）" = "I'm the new phone (scan)";
+
+/* No comment provided by engineer. */
+"我知道了" = "Got it";
+
+/* (No Comment) */
+"五、关于 iCloud 备份（这点得说清楚）" = "5. About iCloud backups (let's be clear)";
+
+/* (No Comment) */
+"下单日期" = "Order Date";
+
+/* (No Comment) */
+"下午" = "Afternoon";
+
+/* (No Comment) */
+"下一年" = "Next Year";
+
+/* (No Comment) */
+"先按比例加成（比例加在「单价 × 张数」上），再加固定金额。例：单价 100、3 张、加急 30%、买断 ¥50 → ¥440。" = "First apply the percentage surcharge (on unit price × quantity), then add the flat amount. E.g.: unit price 100, 3 pieces, rush 30%, buyout ¥50 → ¥440.";
+
+/* (No Comment) */
+"先不用" = "Not now";
+
+/* (No Comment) */
+"显示" = "Display";
+
+/* (No Comment) */
+"现在去看" = "View Now";
+
+/* (No Comment) */
+"相册 / 照片" = "Photos";
+
+/* (No Comment) */
+"相机" = "Camera";
+
+/* No comment provided by engineer. */
+"相机和照片权限" = "Camera and photo access";
+
+/* No comment provided by engineer. */
+"相机用不了" = "Camera unavailable";
+
+/* No comment provided by engineer. */
+"相机只用来扫二维码传输的码，不录不存。相册权限只在你自己点「添加参考图」时才读你选的那几张。" = "The camera is only used to scan transfer codes — nothing is recorded or stored. Photo access only reads the images you pick when adding references.";
+
+/* (No Comment) */
+"详细内容" = "Details";
+
+/* (No Comment) */
+"向右滑卡片 → 弹出话术面板" = "Swipe right on a card → the script panel pops up";
+
+/* (No Comment) */
+"向右滑卡片 → 紫色那颗「分享」" = "Swipe right on a card → the purple Share button";
+
+/* (No Comment) */
+"向左滑卡片 → 出现「推进」和「退回」两个按钮" = "Swipe left on a card → Advance and Revert buttons appear";
+
+/* (No Comment) */
+"向左滑卡片 → 归档 / 删除" = "Swipe left on a card → Archive / Delete";
+
+/* (No Comment) */
+"小工具" = "Tools";
+
+/* (No Comment) */
+"筱樾" = "Xiaoyue";
+
+/* (No Comment) */
+"写好金额和截止日，话术会自己带上" = "Fill in the amount and due date, and the script will include them automatically";
+
+/* (No Comment) */
+"写入失败 —— 看看下面那行「备份文件夹」里有几份" = "Write failed — check how many copies are in the Backup Folder line below";
+
+/* No comment provided by engineer. */
+"写文件失败" = "Couldn't write the file";
+
+/* (No Comment) */
+"写在" = "Written in";
+
+/* (No Comment) */
+"新" = "New";
+
+/* No comment provided by engineer. */
+"新分类名字" = "New category name";
+
+/* No comment provided by engineer. */
+"新机：扫旧机上的码" = "New phone: scan the code on the old phone";
+
+/* (No Comment) */
+"新名字" = "New name";
+
+/* (No Comment) */
+"新手机（扫码）" = "New phone (scan)";
+
+/* (No Comment) */
+"新手机负责扫，旧手机负责出码。" = "The new phone scans; the old phone shows the code.";
+
+/* (No Comment) */
+"新增常用语" = "New phrase";
+
+/* (No Comment) */
+"新增分类" = "Add category";
+
+/* No comment provided by engineer. */
+"新增加价项" = "New add-on";
+
+/* (No Comment) */
+"新增接稿" = "New Commission";
+
+/* (No Comment) */
+"新增约稿" = "New Commission";
+
+/* (No Comment) */
+"修改常用语" = "Edit phrase";
+
+/* (No Comment) */
+"序号" = "No.";
+
+/* (No Comment) */
+"选「关」就完全不震；轻 / 中 / 重 管的是震多重。点 App 里任意一个按钮都会震，不用一个一个去开。" = "\"Off\" means no haptics at all; Light / Medium / Heavy set how strong the buzz is. Every button in the app buzzes—no need to enable them one by one.";
+
+/* (No Comment) */
+"选类型 → 单价（能改）→ 张数 → 勾加价项 → 出总价，再复制一段直接报给客户。" = "Select type → unit price (editable) → quantity → check surcharges → total, then copy a line to quote the client directly.";
+
+/* (No Comment) */
+"选图用的是系统自带的图片选择器，不用相册权限；图只存在这台手机里，导出备份时会一起打包进去。" = "Picking uses the system photo picker, so no photo permission is needed and the app only ever sees the images you choose. They stay on this phone, and travel inside the backup file.";
+
+/* (No Comment) */
+"选一份恢复" = "Select One to Restore";
+
+/* No comment provided by engineer. */
+"选一个加密备份导入" = "Choose an encrypted backup to import";
+
+/* (No Comment) */
+"选择使用模式" = "Choose Usage Mode";
+
+/* (No Comment) */
+"选中多条一起归档、一起删掉，不用一条条去滑。删之前会再问一句。" = "Select multiple items to archive or delete together — no need to swipe one by one. You'll be asked again before deleting.";
+
+/* No comment provided by engineer. */
+"颜色" = "Colour";
+
+/* (No Comment) */
+"验证后才能%@「%@」" = "Verify to %@ “%@”";
+
+/* (No Comment) */
+"要不要把崩溃记录发给我？里面只有崩溃原因、机型和系统版本，没有你的账本内容。" = "Send me the crash record? It only contains the crash reason, your device model and system version — none of your ledger data.";
+
+/* (No Comment) */
+"一、我们不收集任何信息" = "1. We don't collect any information";
+
+/* (No Comment) */
+"一笔没欠，全付清了" = "Nothing owed — all paid";
+
+/* (No Comment) */
+"一笔没欠，全收齐了" = "Nothing owed — all settled";
+
+/* (No Comment) */
+"一次处理多条" = "Process Multiple at Once";
+
+/* (No Comment) */
+"一单一记 · 清清楚楚" = "One commission, one record · Crystal clear";
+
+/* No comment provided by engineer. */
+"一共" = "Total";
+
+/* (No Comment) */
+"一共 %lld 单 · 已交付 %lld 单 · 平均每单 %@" = "Total %lld commissions · Delivered %lld · Avg. per commission %@";
+
+/* (No Comment) */
+"一句话" = "One sentence";
+
+/* (No Comment) */
+"一条都还没有。点下面「添加一项」写第一条。" = "No entries yet. Tap Add Item below to write your first one.";
+
+/* (No Comment) */
+"一张能存相册 / 发出去的画报：这一年花了多少、最常合作的人、单笔最大、最忙的月份。" = "A shareable image you can save to Photos or send out: how much you spent this year, who you worked with most, your largest commission, and your busiest month.";
+
+/* (No Comment) */
+"一张图看完一年" = "Your year in one image";
+
+/* (No Comment) */
+"一整本的汇总图：总共花了多少、约过多少位、单子各走到哪一步。" = "A full summary image: how much you spent in total, how many artists you've commissioned, and where each commission stands.";
+
+/* (No Comment) */
+"移除头像" = "Remove avatar";
+
+/* (No Comment) */
+"移掉这张" = "Remove this one";
+
+/* (No Comment) */
+"已超期 %lld 天" = "Overdue %lld Days";
+
+/* (No Comment) */
+"已从「%@」恢复 %lld 条约稿 ✅" = "Restored from \"%@\": %lld commissions ✅";
+
+/* (No Comment) */
+"已存 %d 条" = "%d saved";
+
+/* (No Comment) */
+"已存到文件夹 ✓ %@" = "Saved to folder ✓ %@";
+
+/* (No Comment) */
+"已存到相册 ✓" = "Saved to Photos ✓";
+
+/* (No Comment) */
+"已存进相册，去发吧" = "Saved to Photos, go share it!";
+
+/* No comment provided by engineer. */
+"已导入 %lld 条" = "Imported %lld record(s)";
+
+/* (No Comment) */
+"已放回 %lld 条" = "Put Back %lld Items";
+
+/* (No Comment) */
+"已放回 1 条" = "Put Back 1 Item";
+
+/* (No Comment) */
+"已付" = "Paid";
+
+/* (No Comment) */
+"已付定金" = "Deposit paid";
+
+/* No comment provided by engineer. */
+"已付那格填 0 就是一分没付" = "Put 0 in the paid field if nothing has been paid";
+
+/* (No Comment) */
+"已复制" = "Copied";
+
+/* (No Comment) */
+"已关（已经存好的备份不会删）" = "Off (existing backups won't be deleted)";
+
+/* (No Comment) */
+"已归档" = "Archived";
+
+/* (No Comment) */
+"已归档 %lld 条" = "Archived %lld items";
+
+/* (No Comment) */
+"已归档 1 条" = "Archived 1 item";
+
+/* (No Comment) */
+"已归档的也在这上面 —— 归档只是从列表收起来，账还记着" = "Archived ones are also shown here — archiving just removes them from the list, the record is still kept.";
+
+/* (No Comment) */
+"已恢复 %lld 条约稿 ✅（来自「%@」）" = "Restored %lld commissions ✅ (from “%@”)";
+
+/* (No Comment) */
+"已交付" = "Delivered";
+
+/* (No Comment) */
+"已交付的卡片是一整条绿" = "Delivered cards are a full green bar.";
+
+/* (No Comment) */
+"已经超期 %lld 天" = "Already Overdue by %lld Days";
+
+/* No comment provided by engineer. */
+"已经发出去了（%lld KB）" = "Sent (%lld KB)";
+
+/* (No Comment) */
+"已经扫过了，这一张不能再用。" = "Already scanned. This code can't be used again.";
+
+/* (No Comment) */
+"已开 —— 手机充电 + 锁屏的时候，系统会挑时间每周备一份" = "On — when your phone is charging and locked, the system will pick a time to back up weekly.";
+
+/* (No Comment) */
+"已删掉 %lld 条" = "Deleted %lld items";
+
+/* (No Comment) */
+"已删掉 1 条" = "Deleted 1 item";
+
+/* (No Comment) */
+"已收定金" = "Deposit Received";
+
+/* (No Comment) */
+"已选 %lld 条" = "Selected %lld Items";
+
+/* (No Comment) */
+"已隐藏" = "Hidden";
+
+/* (No Comment) */
+"以上是全部。" = "That's everything.";
+
+/* (No Comment) */
+"异常退出（没有调用栈）" = "Abnormal exit (no stack trace)";
+
+/* (No Comment) */
+"隐私" = "Privacy";
+
+/* (No Comment) */
+"隐私政策" = "Privacy Policy";
+
+/* (No Comment) */
+"樱粉" = "Sakura Pink";
+
+/* (No Comment) */
+"用 Face ID 保护" = "Protect with Face ID";
+
+/* (No Comment) */
+"用 Face ID 解锁" = "Unlock with Face ID";
+
+/* (No Comment) */
+"用触控 ID 保护" = "Protect with Touch ID";
+
+/* (No Comment) */
+"用触控 ID 解锁" = "Unlock with Touch ID";
+
+/* (No Comment) */
+"用来把「战绩图」存进你的相册。" = "Save your stats card to Photos.";
+
+/* (No Comment) */
+"用来解锁你的约稿账本，保护金额和约稿记录。" = "Unlock your commission ledger to protect amounts and commission records.";
+
+/* (No Comment) */
+"用密码解锁" = "Unlock with Passcode";
+
+/* (No Comment) */
+"用新手机扫这张码" = "Scan this with the new phone";
+
+/* No comment provided by engineer. */
+"用指纹 / 面容解锁" = "Unlock with Touch ID / Face ID";
+
+/* (No Comment) */
+"邮箱已复制，正在打开邮件 App…" = "Email copied. Opening Mail app…";
+
+/* (No Comment) */
+"邮箱已经帮你复制好了 —— 粘到微信、QQ、任何地方都行。" = "Your email has been copied for you — paste it into WeChat, QQ, or anywhere.";
+
+/* (No Comment) */
+"有 %lld 张参考图" = "Reference images: %lld";
+
+/* (No Comment) */
+"有截止日的单子，到期前 3 天 / 1 天各提醒一次（时间可在设置里改）" = "Commissions with deadlines get one reminder 3 days / 1 day before they're due (you can change the time in Settings)";
+
+/* (No Comment) */
+"有截止日的单子，到期前 3 天和 1 天各提醒一次（时间可在设置里改）。已交付的、归档的不提醒。" = "Commissions with deadlines get one reminder 3 days and 1 day before they're due (you can change the time in Settings). Delivered or archived ones won't be reminded.";
+
+/* (No Comment) */
+"有截止日期" = "Has Deadline";
+
+/* (No Comment) */
+"有截止日期的单子，会在到期前 3 天和 1 天各提醒你一次，时间由你定（默认晚上 7 点）。已经交付的、归档的不提醒。\n\n第一次打开会问你要不要允许通知。万一没收到提醒，去手机的「设置 → 通知 → 约稿账本」里看看是不是关掉了。" = "Commissions with deadlines get one reminder 3 days and 1 day before they're due, at the time you pick (7 PM by default). Delivered or archived ones won't be reminded.\n\nOn first launch, you'll be asked whether to allow notifications. If you don't get reminders, check your phone's Settings → Notifications → Commission Ledger to see if they're turned off.";
+
+/* (No Comment) */
+"语言" = "Language";
+
+/* (No Comment) */
+"原来的约稿、备注和头像都会跟着过去。" = "Their commissions, note and avatar will all move across.";
+
+/* (No Comment) */
+"约定时间快到了" = "Deadline is coming up";
+
+/* (No Comment) */
+"约稿" = "Commission";
+
+/* (No Comment) */
+"约稿次数" = "Number of commissions";
+
+/* (No Comment) */
+"约稿记录" = "Commission records";
+
+/* No comment provided by engineer. */
+"约稿记录（对方名字、内容、金额、状态、日期、备注）、你自己加的标签和常用语、参考图文件名。参考图本体也在这个 App 的目录里。" = "Commission records (name, description, amount, status, dates, notes), any labels and phrases you add, and reference photo filenames. The photos themselves also live in this app's folder.";
+
+/* No comment provided by engineer. */
+"约稿截止提醒" = "Deadline reminders";
+
+/* (No Comment) */
+"约稿账本" = "Commission Ledger";
+
+/* No comment provided by engineer. */
+"约稿账本 · 画师版" = "Commission Ledger · Artist Edition";
+
+/* (No Comment) */
+"约稿账本 反馈（iOS %@）" = "Commission Ledger Feedback (iOS %@)";
+
+/* (No Comment) */
+"约稿账本备份" = "Commission Ledger Backup";
+
+/* (No Comment) */
+"约稿账本已锁定" = "Commission Ledger is locked";
+
+/* (No Comment) */
+"约稿这件事，细节都散在聊天记录里：\n画师是谁、约的什么、多少钱、付了多少、画到哪一步了。\n\n时间一长就对不上账——想回头看看自己约过些什么，得翻半天聊天记录。\n\n所以想自己做一个：一次约稿记成一条，清清楚楚。\n钱和进度摆在一起，不用再靠脑子记。\n\n顺便，这也是我第一次给自己写 App。" = "Commission details end up scattered across chat logs:\nwho the artist is, what you commissioned, the price, how much you've paid, what stage it's at.\n\nAfter a while nothing adds up — looking back at what you've commissioned means digging through chats forever.\n\nSo I wanted to build one myself: one commission, one entry, all clear.\nMoney and status side by side, no more relying on memory.\n\nAlso, this is my first time writing an app for myself.";
+
+/* (No Comment) */
+"约过" = "Commissioned";
+
+/* (No Comment) */
+"约过 %lld 次" = "Commissioned %lld times";
+
+/* (No Comment) */
+"月份" = "Month";
+
+/* (No Comment) */
+"再输一次" = "Enter it again";
+
+/* (No Comment) */
+"在账本里记一条约稿，他就出现在这儿" = "Log a commission in the ledger and it will show up here.";
+
+/* (No Comment) */
+"早上" = "Morning";
+
+/* No comment provided by engineer. */
+"怎么跟画师开口催稿？" = "How do I ask an artist for progress?";
+
+/* (No Comment) */
+"怎么加" = "How to Add";
+
+/* No comment provided by engineer. */
+"怎么加价" = "How add-ons work";
+
+/* No comment provided by engineer. */
+"怎么加一条约稿？" = "How do I add a commission?";
+
+/* (No Comment) */
+"怎么用" = "How to Use";
+
+/* (No Comment) */
+"怎么用 · 功能一览" = "How to Use · Feature Overview";
+
+/* No comment provided by engineer. */
+"张数" = "Count";
+
+/* (No Comment) */
+"张数：%lld 张" = "Pieces: %lld";
+
+/* (No Comment) */
+"账本" = "Ledger";
+
+/* (No Comment) */
+"账本页顶上的搜索框 · 筛选胶囊 · 排序箭头" = "Search field · filter chips · sort arrow at the top of the Ledger page";
+
+/* (No Comment) */
+"账本页顶上那条「这 2 条是示例 · 点这里清掉」" = "The banner at the top of the Ledger page: “These 2 items are samples · Tap here to clear them”";
+
+/* No comment provided by engineer. */
+"账本页右上角的 + ，填了名字和总价就能存。其他都能以后再补。" = "Tap + in the top-right of the ledger — a name and a total is enough to save. Everything else can wait.";
+
+/* (No Comment) */
+"账本页右上角的「＋」" = "The + button in the top-right corner of the Ledger page";
+
+/* (No Comment) */
+"账本页左上的「清单」图标 → 点卡片打勾 → 底下浮出那排" = "The List icon in the top-left of the Ledger page → tap a card to check it → the row appears at the bottom";
+
+/* (No Comment) */
+"找不到的功能，去「设置 → 反馈与建议」骂一句就行，下个版本补上。" = "Can't find a feature? Just complain in Settings → Feedback & Suggestions, and we'll add it next version.";
+
+/* (No Comment) */
+"找一条" = "Find one";
+
+/* (No Comment) */
+"这 %lld 条是示例 · 点这里清掉" = "These %lld items are samples · Tap here to clear them";
+
+/* (No Comment) */
+"这不是约稿账本的码" = "That's not a Commission Book code";
+
+/* (No Comment) */
+"这份备份读不出来" = "This backup can't be read";
+
+/* (No Comment) */
+"这份备份是加密的" = "This backup is encrypted";
+
+/* No comment provided by engineer. */
+"这份数据读不出来（格式不对）" = "Couldn't read this data (bad format)";
+
+/* No comment provided by engineer. */
+"这个 App 不联网、不要账号、不上传任何东西。你的账本只在这台手机上。" = "This app has no network access, no accounts, and uploads nothing. Your ledger stays on this phone.";
+
+/* (No Comment) */
+"这个 App 不主动联网、不需要注册、不收集你的任何信息。你记的约稿数据只存在你自己这台手机里；唯一会碰网络的是「二维码传输」，那也只是两台手机在同一个 Wi-Fi 内直传，不出网、不经服务器。" = "This app never goes online on its own, needs no account and collects nothing about you. Your commission data lives only on this phone; the one thing that touches the network is \"QR transfer\" — and that is just two phones passing the backup directly over the same Wi-Fi, never over the internet and never via a server.";
+
+/* (No Comment) */
+"这个 App 没有服务器、没有账号 —— 它没有「替你上报」的通道，所以反馈得你自己发一下。\n\n点上面那颗按钮，你的邮件 App 会打开，正文我替你写好了（版本、系统都填好了，不想发就删掉）。发不发、写什么，全由你定。" = "This app has no server and no account — it has no channel to report anything on your behalf, so you'll need to send the feedback yourself.\n\nTap the button above, and your email app will open with the body already written for you (version and system are filled in; delete them if you don't want to send). Whether to send and what to write are entirely up to you.";
+
+/* No comment provided by engineer. */
+"这个码过期了，让旧机重新出一次" = "This code has expired — show a new one on the old phone";
+
+/* (No Comment) */
+"这个文件读不出来 —— 可能不是约稿账本的备份。" = "Can't read this file — it may not be a backup of the commission ledger.";
+
+/* (No Comment) */
+"这个文件夹里还没有备份" = "No backups in this folder yet";
+
+/* (No Comment) */
+"这件事由你的手机设置和你的 Apple 账号决定，App 本身不参与、也看不到。不想让它被备份：设置 → 你的名字 → iCloud → iCloud 云备份，关掉即可。" = "This is controlled by your phone settings and your Apple account; the app itself isn't involved and can't see it. If you don't want it backed up: Settings → Your Name → iCloud → iCloud Backup, then turn it off.";
+
+/* (No Comment) */
+"这是一个人做的小工具，免费自己用，不盈利。有问题、有建议，用「设置 → 反馈与建议」发给作者就行。" = "This is a little tool made by one person, free to use, and not for profit. If you have questions or suggestions, just send them to the author via Settings → Feedback & Suggestions.";
+
+/* (No Comment) */
+"这台机器只有一个摄像头" = "This device has only one camera";
+
+/* (No Comment) */
+"这台设备不支持换图标" = "This device doesn't support changing icons";
+
+/* (No Comment) */
+"这台手机上好像没有配好的邮件 App" = "It looks like no email app is set up on this phone.";
+
+/* (No Comment) */
+"这台手机是？" = "Which phone is this?";
+
+/* (No Comment) */
+"这一单" = "This Commission";
+
+/* (No Comment) */
+"这一档还没有画师" = "No artists in this category yet";
+
+/* (No Comment) */
+"这一年花在约稿上的" = "Spent on Commissions This Year";
+
+/* (No Comment) */
+"这一年收到的稿酬" = "Earnings Received This Year";
+
+/* No comment provided by engineer. */
+"这张码已经被人用过了，让旧机重新出一次" = "This code has already been used — show a new one on the old phone";
+
+/* No comment provided by engineer. */
+"这张码已经失效了" = "This code is no longer valid";
+
+/* (No Comment) */
+"这张码已经失效了，关掉重新开一张。" = "This code has expired — close it and get a new one.";
+
+/* (No Comment) */
+"这张图里没找到二维码" = "No QR code found in that image";
+
+/* (No Comment) */
+"这周 %lld 单挤在一起，注意排一下" = "You have %lld commissions bunched up this week — mind your schedule.";
+
+/* (No Comment) */
+"真的不联网吗" = "Really no internet?";
+
+/* (No Comment) */
+"震动强度" = "Vibration Strength";
+
+/* (No Comment) */
+"整本战绩图" = "Full stats card";
+
+/* No comment provided by engineer. */
+"整份替换" = "Replace everything";
+
+/* (No Comment) */
+"正常" = "Normal";
+
+/* No comment provided by engineer. */
+"正在导入…" = "Importing…";
+
+/* No comment provided by engineer. */
+"正在加密…" = "Encrypting…";
+
+/* No comment provided by engineer. */
+"正在准备…" = "Preparing…";
+
+/* (No Comment) */
+"知道了" = "Got it";
+
+/* (No Comment) */
+"直接" = "Direct";
+
+/* (No Comment) */
+"只是存不了战绩图，截图一样能存" = "You just can't save the stats card, but screenshots work just as well.";
+
+/* (No Comment) */
+"只是删掉本机这几个文本文件，账本数据一点都不动。" = "This only deletes these text files on this phone. Your ledger data is untouched.";
+
+/* (No Comment) */
+"只是收不到提醒，数据一条不少" = "You just won't get notifications; no data is lost.";
+
+/* (No Comment) */
+"只是用不了锁，其他功能照常用" = "You just can't use the lock; all other features work as usual.";
+
+/* No comment provided by engineer. */
+"只有你自己动手的三种情况：① 点「立即备份 / 分享」把文件发出去；② 用二维码传输搬到另一台手机；③ 导出带水印的图。除此之外没有任何自动上传。" = "Three things only you can trigger: ① tapping backup / share to send a file out; ② transferring to another phone by QR; ③ exporting watermarked images. Nothing is uploaded automatically.";
+
+/* No comment provided by engineer. */
+"只有你自己开了「截止日提醒」才会发本地通知。通知内容只在你手机上生成，不发到任何服务器。" = "Local notifications only fire if you turn on deadline reminders. They're generated on your phone and never sent to a server.";
+
+/* (No Comment) */
+"只在「二维码传输 → 新手机（扫码）」时用，扫完即走" = "Used only for \"QR transfer → New phone (scan)\", and only while scanning";
+
+/* (No Comment) */
+"指纹才能看" = "Touch ID required to view";
+
+/* (No Comment) */
+"中" = "Medium";
+
+/* (No Comment) */
+"中午" = "Midday";
+
+/* (No Comment) */
+"重" = "Heavy";
+
+/* (No Comment) */
+"赚得最多的客户" = "Top Earning Client";
+
+/* (No Comment) */
+"状态" = "Status";
+
+/* (No Comment) */
+"自动备份（每周）" = "Auto backup (weekly)";
+
+/* (No Comment) */
+"自己定加价项" = "Set your own surcharges";
+
+/* (No Comment) */
+"总额" = "Total";
+
+/* (No Comment) */
+"总稿酬" = "Total Earnings";
+
+/* (No Comment) */
+"总价" = "Total Price";
+
+/* (No Comment) */
+"总价 %@" = "Total %@";
+
+/* (No Comment) */
+"总价 ¥%.0f" = "Total ¥%.0f";
+
+/* (No Comment) */
+"总账、按进度分布、本月 / 本年、%@ 排行都在统计页往下翻。" = "Totals, status breakdown, this month / this year, and %@ ranking are all further down on the Stats page.";
+
+/* (No Comment) */
+"总支出" = "Total Spent";
+
+/* (No Comment) */
+"最常合作" = "Most frequent collaborators";
+
+/* (No Comment) */
+"最多存 6 张 —— 点开一张能看大图、能删。图片只在本机，备份里也带一份。" = "Up to 6 images — tap one to view it full size, or delete it. Images stay on this device, and travel with your backup.";
+
+/* (No Comment) */
+"最后更新：2026 年 9 月 29 日" = "Last updated: September 29, 2026";
+
+/* (No Comment) */
+"最后更新：2026 年 10 月 3 日" = "Last updated: October 3, 2026";
+
+/* (No Comment) */
+"最后更新：2026 年 10 月 7 日（第四版 —— 加入「崩溃记录」）" = "Last updated: 7 October 2026 (revision 4 — crash records were added)";
+
+/* (No Comment) */
+"最后更新：2026 年 10 月 8 日（第五版 —— 加入「二维码传输」）" = "Last updated: 8 October 2026 (revision 5 — QR transfer was added)";
+
+/* (No Comment) */
+"最后更新：2026 年 11 月 17 日（第六版 —— 备份加密）" = "Last updated: 17 November 2026 (v6 — encrypted backups)";
+
+/* (No Comment) */
+"最后停在" = "Last on";
+
+/* (No Comment) */
+"最近 %@" = "Recent %@";
+
+/* (No Comment) */
+"最近下单" = "Newest orders";
+
+/* (No Comment) */
+"最近约稿" = "Most recent";
+
+/* (No Comment) */
+"最忙的月份" = "Busiest month";
+
+/* (No Comment) */
+"最能说明问题的一点：这个 App **没有服务器、没有账号**，代码里唯一会碰网络的只有「二维码传输」—— 那也只是两台手机在同一个 Wi-Fi 内直传，不出网、不经任何第三方。" = "The telling part: this app has no server and no account. The only thing in the whole codebase that touches the network is \"QR transfer\" — and that is two phones passing the backup directly over the same Wi-Fi, never over the internet and never through a third party.";
+
+/* (No Comment) */
+"最早下单" = "Oldest orders";
+
+/* (No Comment) */
+"左滑删掉一条。点一条改名字和数额。" = "Swipe left to delete an entry. Tap an entry to change its name and amount.";
+
+/* (No Comment) */
+"作者" = "Author";
+
+/* (No Comment) */
+"作者：筱樾" = "Author: Xiaoyue";
+
+/* No comment provided by engineer. */
+"App 里没有回收站。所以建议隔一段时间点一次「立即备份」，把备份文件存到自己微信/网盘里。" = "There's no trash bin in the app, so back up now and then and keep the file in WeChat or your cloud drive.";
+
+/* (No Comment) */
+"App 正常用着就不会有。真崩过一次，这里会出现一条。" = "Nothing appears here while the app runs normally. If it ever crashes, one entry shows up.";
+
+/* (No Comment) */
+"CommissionBook" = "CommissionBook";
+
+/* (No Comment) */
+"iPhone 一般开着「iCloud 云备份」：手机插着电、连着 Wi-Fi、锁屏的时候，系统会自动把整台手机备份到你的 iCloud 里 —— **本 App 的数据也可能被一起备份走**。" = "iPhone usually has \"iCloud Backup\" on: when your phone is charging, connected to Wi-Fi, and locked, the system automatically backs up the whole phone to your iCloud — **this app's data may be backed up along with it**.";
+
+/* (No Comment) */
+"Q 版头像（这是示例，可以删）" = "Chibi avatar (this is a sample, feel free to delete)";
+

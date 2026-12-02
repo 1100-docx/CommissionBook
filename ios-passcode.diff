@@ -1,0 +1,566 @@
+diff --git a/CommissionBook.xcodeproj/project.pbxproj b/CommissionBook.xcodeproj/project.pbxproj
+index 76d1c2d..c948f55 100644
+--- a/CommissionBook.xcodeproj/project.pbxproj
++++ b/CommissionBook.xcodeproj/project.pbxproj
+@@ -16,10 +16,11 @@
+ 		427A07FF2C67DB54AA3A8791 /* Artists.swift in Sources */ = {isa = PBXBuildFile; fileRef = F95F42425CF7DABB619EA0F2 /* Artists.swift */; };
+ 		42BEB91009509CF12E807D9E /* ShareCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C34CFB5900989DF4E900FA38 /* ShareCard.swift */; };
+ 		4817FDB3EE5B343049F22D6E /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFCA4FF0C85AE9EBEA9969A9 /* Haptics.swift */; };
++		5A3D3946682BF44D7CD5C27D /* Passcode.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6DEF9D4446EBCE1CA1518FA /* Passcode.swift */; };
+ 		6958DEBB7F3AA6B999DEDC08 /* Lock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 663F88985849645B1E7B80E7 /* Lock.swift */; };
+ 		6E428320FC538D0D45C8796D /* CrashLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 026A2070571FD087F554B483 /* CrashLog.swift */; };
+ 		76940DA31397CA84242580CC /* ArtistViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCCB48140017AF80E3B295F0 /* ArtistViews.swift */; };
+-		C0FFEE0000000000A0000002 /* ArtistPhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000A0000001 /* ArtistPhotoStore.swift */; };
++		7D88ED4EB8D0E9014ED4596F /* ArtistPhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21D8CA180A42312C9293531B /* ArtistPhotoStore.swift */; };
+ 		903D6DD3652097D1C0337029 /* PhotoViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9BC37C34DA4BADA4D58D206 /* PhotoViews.swift */; };
+ 		9ED847041C37A37626457B7F /* AvatarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 234EDDF36737460CC77A5988 /* AvatarStore.swift */; };
+ 		A39350A4256BABA3731592BC /* PhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32D41729DE7F5180653761D0 /* PhotoStore.swift */; };
+@@ -50,6 +51,7 @@
+ 		1234455F2287705B92EC5122 /* UnpaidView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnpaidView.swift; sourceTree = "<group>"; };
+ 		1F2CA51C71BAF5568EE477CF /* Reminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminders.swift; sourceTree = "<group>"; };
+ 		21BA959A819F65F5D8618176 /* zh-HK */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-HK"; path = "zh-HK.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
++		21D8CA180A42312C9293531B /* ArtistPhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistPhotoStore.swift; sourceTree = "<group>"; };
+ 		234EDDF36737460CC77A5988 /* AvatarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarStore.swift; sourceTree = "<group>"; };
+ 		32D41729DE7F5180653761D0 /* PhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStore.swift; sourceTree = "<group>"; };
+ 		38FDC56717F7D4EF4FADA80D /* Watermark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Watermark.swift; sourceTree = "<group>"; };
+@@ -71,9 +73,9 @@
+ 		BF862689B9B342A23265E265 /* QrScanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QrScanView.swift; sourceTree = "<group>"; };
+ 		C34CFB5900989DF4E900FA38 /* ShareCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareCard.swift; sourceTree = "<group>"; };
+ 		CCCB48140017AF80E3B295F0 /* ArtistViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistViews.swift; sourceTree = "<group>"; };
+-		C0FFEE0000000000A0000001 /* ArtistPhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistPhotoStore.swift; sourceTree = "<group>"; };
+ 		D29D48264FB49FF767D9323E /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+ 		D6BC81A64FEEF2F4519DD442 /* Extras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Extras.swift; sourceTree = "<group>"; };
++		D6DEF9D4446EBCE1CA1518FA /* Passcode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Passcode.swift; sourceTree = "<group>"; };
+ 		DB4AD4EADD88B44B9517A9CC /* zh-TW */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-TW"; path = "zh-TW.lproj/Localizable.strings"; sourceTree = "<group>"; };
+ 		E5EE2607514546EC27E327D3 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+ 		E9BC37C34DA4BADA4D58D206 /* PhotoViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoViews.swift; sourceTree = "<group>"; };
+@@ -89,9 +91,9 @@
+ 			children = (
+ 				69C04DC0CC87AB8BE8EE9A4E /* App.swift */,
+ 				F8DB10E83B6EE01D6A9CE98F /* AppIconPicker.swift */,
++				21D8CA180A42312C9293531B /* ArtistPhotoStore.swift */,
+ 				F95F42425CF7DABB619EA0F2 /* Artists.swift */,
+ 				CCCB48140017AF80E3B295F0 /* ArtistViews.swift */,
+-				C0FFEE0000000000A0000001 /* ArtistPhotoStore.swift */,
+ 				0214E8060131955B352F562A /* Assets.xcassets */,
+ 				234EDDF36737460CC77A5988 /* AvatarStore.swift */,
+ 				06E298B40BA5002B7B110684 /* Backup.swift */,
+@@ -103,6 +105,7 @@
+ 				7841EB33646C04F98E21BEB2 /* HelpView.swift */,
+ 				663F88985849645B1E7B80E7 /* Lock.swift */,
+ 				E5EE2607514546EC27E327D3 /* Models.swift */,
++				D6DEF9D4446EBCE1CA1518FA /* Passcode.swift */,
+ 				32D41729DE7F5180653761D0 /* PhotoStore.swift */,
+ 				E9BC37C34DA4BADA4D58D206 /* PhotoViews.swift */,
+ 				71616718CF0B7A3102229A74 /* Phrases.swift */,
+@@ -217,8 +220,8 @@
+ 			files = (
+ 				3EE8EC3ED7DAAB3A2E688C29 /* App.swift in Sources */,
+ 				4195E3D58F5B7F3CD70C954C /* AppIconPicker.swift in Sources */,
++				7D88ED4EB8D0E9014ED4596F /* ArtistPhotoStore.swift in Sources */,
+ 				76940DA31397CA84242580CC /* ArtistViews.swift in Sources */,
+-				C0FFEE0000000000A0000002 /* ArtistPhotoStore.swift in Sources */,
+ 				427A07FF2C67DB54AA3A8791 /* Artists.swift in Sources */,
+ 				9ED847041C37A37626457B7F /* AvatarStore.swift in Sources */,
+ 				06723B111660C4AF94359165 /* Backup.swift in Sources */,
+@@ -230,6 +233,7 @@
+ 				EC957F32F88CB7AF86C339F4 /* HelpView.swift in Sources */,
+ 				6958DEBB7F3AA6B999DEDC08 /* Lock.swift in Sources */,
+ 				C9300D75FE662FC8A8B297BA /* Models.swift in Sources */,
++				5A3D3946682BF44D7CD5C27D /* Passcode.swift in Sources */,
+ 				A39350A4256BABA3731592BC /* PhotoStore.swift in Sources */,
+ 				903D6DD3652097D1C0337029 /* PhotoViews.swift in Sources */,
+ 				C8903CE145953B95CA86A6CF /* Phrases.swift in Sources */,
+diff --git a/Info.plist b/Info.plist
+index 52c715e..4a9a7ea 100644
+--- a/Info.plist
++++ b/Info.plist
+@@ -34,9 +34,9 @@
+ 	<key>CFBundlePackageType</key>
+ 	<string>APPL</string>
+ 	<key>CFBundleShortVersionString</key>
+-	<string>3.9.42</string>
++	<string>3.9.45</string>
+ 	<key>CFBundleVersion</key>
+-	<string>121</string>
++	<string>124</string>
+ 	<key>LSRequiresIPhoneOS</key>
+ 	<true/>
+ 	<key>LSSupportsOpeningDocumentsInPlace</key>
+diff --git a/Sources/App.swift b/Sources/App.swift
+index b26374b..4aa7dee 100644
+--- a/Sources/App.swift
++++ b/Sources/App.swift
+@@ -32,6 +32,17 @@ struct CommissionBookApp: App {
+     // ⚠️ 「自动备份」的任务必须在 App **启动完成之前**登记好，
+     //    所以放 init()，不能放 body —— body 里的 .task 太晚了。
+     init() {
++        // 🔧 只给调试用（2026-11-17）：模拟器里没法手动敲密码，留一个环境变量口子，
++        //    好让「输密码那页」能被截图验收。Release 包里 `#if DEBUG` 这段不编进去。
++        #if DEBUG
++        if let code = ProcessInfo.processInfo.environment["CB_TEST_PASSCODE"], code.count == 6 {
++            Passcode.set(code)
++        }
++        if ProcessInfo.processInfo.environment["CB_TEST_CLEAR_PASSCODE"] != nil {
++            Passcode.clear()
++        }
++        #endif
++
+         // ⚠️ 崩溃记录**第一个装**（2026-10-07 加）：越早越好，
+         //    装完这一行之后，连 init 里下面的备份动作崩了也能留下线索。
+         //    它只写本地文件、不联网、不要权限 —— 见 CrashLog.swift 顶上那三条规矩。
+diff --git a/Sources/Settings.swift b/Sources/Settings.swift
+index cf3ecb0..b1bb492 100644
+--- a/Sources/Settings.swift
++++ b/Sources/Settings.swift
+@@ -38,6 +38,9 @@ struct SettingsView: View {
+     // 和锁屏那边是同一个存储位置（同名 key），
+     // 所以在这儿一关，锁屏立刻就跟着变
+     @AppStorage("lockEnabled") private var lockEnabled = true
++    // App 密码（2026-11-17 加，照他发来的参考图）
++    // 值在 Keychain 里，不是 @AppStorage —— 这里只留一份「现在是不是开着」给界面用
++    @State private var passcodeOn = Passcode.isSet
+     // 切到后台时糊一层 —— 挡的是系统给 App 拍的那张后台快照
+     @AppStorage("blurInBackground") private var blurInBackground = true
+     // 触感：点按钮时震不震、震多重（跟 RootTabView 共用同名 key）
+@@ -153,6 +156,7 @@ struct SettingsView: View {
+         case shareBackup // 分享那份 JSON 备份（2026-10-05 加）
+         case easter     // 彩蛋（2026-10-06 加）：连点七下版本号
+         case crashLog   // 崩溃记录（2026-10-07 加）：手动翻 / 发
++        case passcode   // App 密码（2026-11-17 加）：设 / 改 / 关那一串 6 位数字
+         case phrases    // 常用语（2026-10-09 加，#7）：增删改
+         case qrShow     // 二维码传输（2026-10-08 加）：旧手机出码（**原生 Sheet**）
+         case qrScan     // 二维码传输（2026-10-08 加）：新手机扫码（**全屏黑底相机**）
+@@ -369,6 +373,25 @@ struct SettingsView: View {
+                     // 保护一关，就既不锁也不糊，所以这个开关也跟着藏起来
+                     if lockEnabled {
+                         Toggle("切到后台时模糊", isOn: $blurInBackground)
++
++                        // App 密码（2026-11-17 加）：另设一串 6 位数字，挡「知道手机密码的人」
++                        Button {
++                            sheet = .passcode
++                        } label: {
++                            HStack {
++                                Text("App 密码")
++                                    .foregroundStyle(.primary)
++                                Spacer()
++                                // 右边这行是「值」，不是描述 —— 藏描述也照样显示
++                                Text(passcodeOn ? "已开启" : "未设置")
++                                    .foregroundStyle(.secondary)
++                                Image(systemName: "chevron.right")
++                                    .font(.footnote.bold())
++                                    .foregroundStyle(.tertiary)
++                            }
++                            // HStack + Spacer 的行：不加这个，右半边点了没反应（老坑）
++                            .contentShape(Rectangle())
++                        }
+                     }
+                 } header: {
+                     Text("隐私")
+@@ -760,6 +783,9 @@ struct SettingsView: View {
+                                 }
+                             }
+                     }
++                case .passcode:
++                    // App 密码（2026-11-17 加）
++                    PasscodeSetupSheet(onChanged: { passcodeOn = Passcode.isSet })
+                 case .phrases:
+                     // 常用语（2026-10-09 加，#7）：进 NavigationStack 才有顶栏那个「+」
+                     NavigationStack {
+diff --git a/Sources/Views.swift b/Sources/Views.swift
+index c72deca..947a7d8 100644
+--- a/Sources/Views.swift
++++ b/Sources/Views.swift
+@@ -1377,8 +1377,15 @@ struct RootTabView: View {
+         .overlay {
+             ZStack {
+                 if locked {
+-                    LockScreen(onFaceID: askUnlock)
+-                        .transition(.opacity)
++                    // 2026-11-17：设了 App 密码就摆那套输密码的键盘（照他给的图），
++                    // 没设就走原来的「面容 / 指纹」那一页。
++                    if Passcode.isSet {
++                        PasscodeLockScreen(onUnlock: { locked = false })
++                            .transition(.opacity)
++                    } else {
++                        LockScreen(onFaceID: askUnlock)
++                            .transition(.opacity)
++                    }
+                 } else if lockEnabled && blurInBackground && scenePhase != .active {
+                     PrivacyBlur()
+                         .transition(.opacity)
+@@ -1416,7 +1423,8 @@ struct RootTabView: View {
+         guard lockEnabled else { return }
+         // 设备压根没设 Face ID、也没设锁屏密码 → 干脆不锁。
+         // 否则一旦锁上就永远进不来了（新手最常踩的坑）
+-        guard Biometrics.available() else { return }
++        // 2026-11-17：设了 App 密码就照锁（密码本身就是那扇门）。
++        guard Biometrics.available() || Passcode.isSet else { return }
+         locked = true
+         shouldAutoPrompt = true
+         askUnlock()
+@@ -1425,6 +1433,9 @@ struct RootTabView: View {
+     // 用户可能抬手取消刷脸 —— 取消之后就停在锁屏，
+     // 让他自己点「用 Face ID 解锁」或「用密码解锁」再试，别自动追着弹
+     private func askUnlock() {
++        // 2026-11-17：设了 App 密码时，锁屏上就有键盘和左下角的面容键 ——
++        // 别再自动弹系统验身，否则一进 App 系统框先盖住键盘，还得先取消一次才能输密码。
++        guard !Passcode.isSet else { shouldAutoPrompt = false; return }
+         guard !authenticating else { return }     // 已经在弹了，别叠第二个
+         authenticating = true
+         Biometrics.authenticate(reason: String(localized: "解锁约稿账本")) { ok in
+diff --git a/Sources/en-GB.lproj/Localizable.strings b/Sources/en-GB.lproj/Localizable.strings
+index 4bf319c..34be6ca 100644
+--- a/Sources/en-GB.lproj/Localizable.strings
++++ b/Sources/en-GB.lproj/Localizable.strings
+@@ -762,3 +762,66 @@
+ 
+ /* en-GB · 2026-11-17 备份加密 */
+ "· 一旦你把文件发给别人（微信、QQ、网盘等），那份文件和它的密码就不再受本 App 保护了 —— 请自己收好" = "· Once you send the file to someone else (WeChat, QQ, cloud drive…), that file and its password are no longer protected by this app — look after them yourself";
++
++/* en-GB · 2026-11-17 App 密码 */
++"请输入密码解锁" = "Enter passcode to unlock";
++
++/* en-GB · 2026-11-17 App 密码 */
++"无法解锁" = "Can’t unlock?";
++
++/* en-GB · 2026-11-17 App 密码 */
++"密码不对，再试一次" = "Wrong passcode — try again";
++
++/* en-GB · 2026-11-17 App 密码 */
++"密码不对。忘了的话，点下面的「无法解锁」" = "Wrong passcode. If you forgot it, tap “Can’t unlock?” below.";
++
++/* en-GB · 2026-11-17 App 密码 */
++"这台设备没设面容 / 指纹，也没有密码 —— 只能卸载重装，再用备份恢复账本" = "This device has no Face ID, Touch ID or passcode set — the only way back is to reinstall and restore from a backup.";
++
++/* en-GB · 2026-11-17 App 密码 */
++"验证本人后清除 App 密码" = "Verify it’s you to clear the app passcode";
++
++/* en-GB · 2026-11-17 App 密码 */
++"旧密码（6 位）" = "Old passcode (6 digits)";
++
++/* en-GB · 2026-11-17 App 密码 */
++"先验一下旧密码" = "Enter the old passcode first";
++
++/* en-GB · 2026-11-17 App 密码 */
++"改密码、关密码之前要先输一次旧的。" = "Changing or turning off the passcode requires the old one.";
++
++/* en-GB · 2026-11-17 App 密码 */
++"继续" = "Continue";
++
++/* en-GB · 2026-11-17 App 密码 */
++"旧密码不对" = "That old passcode is wrong";
++
++/* en-GB · 2026-11-17 App 密码 */
++"新密码（6 位数字）" = "New passcode (6 digits)";
++
++/* en-GB · 2026-11-17 App 密码 */
++"设置 App 密码" = "Set an app passcode";
++
++/* en-GB · 2026-11-17 App 密码 */
++"这串密码跟手机密码是分开的，只存在这台手机上（只存哈希，读不出来），也不会写进备份。忘了的话，锁屏上点「无法解锁」，用面容 / 指纹把它清掉。" = "This passcode is separate from your phone passcode. It stays on this device (only a hash is stored, so it can’t be read back) and is never written into backups. If you forget it, tap “Can’t unlock?” on the lock screen and clear it with Face ID / Touch ID.";
++
++/* en-GB · 2026-11-17 App 密码 */
++"保存密码" = "Save passcode";
++
++/* en-GB · 2026-11-17 App 密码 */
++"密码得是 6 位数字" = "The passcode must be 6 digits";
++
++/* en-GB · 2026-11-17 App 密码 */
++"两次输入不一致" = "The two entries don’t match";
++
++/* en-GB · 2026-11-17 App 密码 */
++"关闭 App 密码" = "Turn off app passcode";
++
++/* en-GB · 2026-11-17 App 密码 */
++"App 密码" = "App passcode";
++
++/* en-GB · 2026-11-17 App 密码 */
++"已开启" = "On";
++
++/* en-GB · 2026-11-17 App 密码 */
++"未设置" = "Not set";
+diff --git a/Sources/en-US.lproj/Localizable.strings b/Sources/en-US.lproj/Localizable.strings
+index 42ceb80..69a3db3 100644
+--- a/Sources/en-US.lproj/Localizable.strings
++++ b/Sources/en-US.lproj/Localizable.strings
+@@ -762,3 +762,66 @@
+ 
+ /* en-US · 2026-11-17 备份加密 */
+ "· 一旦你把文件发给别人（微信、QQ、网盘等），那份文件和它的密码就不再受本 App 保护了 —— 请自己收好" = "· Once you send the file to someone else (WeChat, QQ, cloud drive…), that file and its password are no longer protected by this app — look after them yourself";
++
++/* en-US · 2026-11-17 App 密码 */
++"请输入密码解锁" = "Enter passcode to unlock";
++
++/* en-US · 2026-11-17 App 密码 */
++"无法解锁" = "Can’t unlock?";
++
++/* en-US · 2026-11-17 App 密码 */
++"密码不对，再试一次" = "Wrong passcode — try again";
++
++/* en-US · 2026-11-17 App 密码 */
++"密码不对。忘了的话，点下面的「无法解锁」" = "Wrong passcode. If you forgot it, tap “Can’t unlock?” below.";
++
++/* en-US · 2026-11-17 App 密码 */
++"这台设备没设面容 / 指纹，也没有密码 —— 只能卸载重装，再用备份恢复账本" = "This device has no Face ID, Touch ID or passcode set — the only way back is to reinstall and restore from a backup.";
++
++/* en-US · 2026-11-17 App 密码 */
++"验证本人后清除 App 密码" = "Verify it’s you to clear the app passcode";
++
++/* en-US · 2026-11-17 App 密码 */
++"旧密码（6 位）" = "Old passcode (6 digits)";
++
++/* en-US · 2026-11-17 App 密码 */
++"先验一下旧密码" = "Enter the old passcode first";
++
++/* en-US · 2026-11-17 App 密码 */
++"改密码、关密码之前要先输一次旧的。" = "Changing or turning off the passcode requires the old one.";
++
++/* en-US · 2026-11-17 App 密码 */
++"继续" = "Continue";
++
++/* en-US · 2026-11-17 App 密码 */
++"旧密码不对" = "That old passcode is wrong";
++
++/* en-US · 2026-11-17 App 密码 */
++"新密码（6 位数字）" = "New passcode (6 digits)";
++
++/* en-US · 2026-11-17 App 密码 */
++"设置 App 密码" = "Set an app passcode";
++
++/* en-US · 2026-11-17 App 密码 */
++"这串密码跟手机密码是分开的，只存在这台手机上（只存哈希，读不出来），也不会写进备份。忘了的话，锁屏上点「无法解锁」，用面容 / 指纹把它清掉。" = "This passcode is separate from your phone passcode. It stays on this device (only a hash is stored, so it can’t be read back) and is never written into backups. If you forget it, tap “Can’t unlock?” on the lock screen and clear it with Face ID / Touch ID.";
++
++/* en-US · 2026-11-17 App 密码 */
++"保存密码" = "Save passcode";
++
++/* en-US · 2026-11-17 App 密码 */
++"密码得是 6 位数字" = "The passcode must be 6 digits";
++
++/* en-US · 2026-11-17 App 密码 */
++"两次输入不一致" = "The two entries don’t match";
++
++/* en-US · 2026-11-17 App 密码 */
++"关闭 App 密码" = "Turn off app passcode";
++
++/* en-US · 2026-11-17 App 密码 */
++"App 密码" = "App passcode";
++
++/* en-US · 2026-11-17 App 密码 */
++"已开启" = "On";
++
++/* en-US · 2026-11-17 App 密码 */
++"未设置" = "Not set";
+diff --git a/Sources/zh-HK.lproj/Localizable.strings b/Sources/zh-HK.lproj/Localizable.strings
+index d6bbec7..dec024e 100644
+--- a/Sources/zh-HK.lproj/Localizable.strings
++++ b/Sources/zh-HK.lproj/Localizable.strings
+@@ -761,3 +761,66 @@
+ 
+ /* zh-HK · 2026-11-17 备份加密 */
+ "· 一旦你把文件发给别人（微信、QQ、网盘等），那份文件和它的密码就不再受本 App 保护了 —— 请自己收好" = "· 一旦你把檔案發給別人（微信、QQ、網盤等），那份檔案和它的密碼就不再受本 App 保護了 —— 請自己收好";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"请输入密码解锁" = "請輸入密碼解鎖";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"无法解锁" = "無法解鎖";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"密码不对，再试一次" = "密碼不對，再試一次";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"密码不对。忘了的话，点下面的「无法解锁」" = "密碼不對。忘了的話，點下面的「無法解鎖」。";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"这台设备没设面容 / 指纹，也没有密码 —— 只能卸载重装，再用备份恢复账本" = "這台裝置沒設面容 / 指紋，也沒有密碼 —— 只能卸載重裝，再用備份恢復帳本";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"验证本人后清除 App 密码" = "驗證本人後清除 App 密碼";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"旧密码（6 位）" = "舊密碼（6 位）";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"先验一下旧密码" = "先驗一下舊密碼";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"改密码、关密码之前要先输一次旧的。" = "改密碼、關密碼之前要先輸一次舊的。";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"继续" = "繼續";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"旧密码不对" = "舊密碼不對";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"新密码（6 位数字）" = "新密碼（6 位數字）";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"设置 App 密码" = "設定 App 密碼";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"这串密码跟手机密码是分开的，只存在这台手机上（只存哈希，读不出来），也不会写进备份。忘了的话，锁屏上点「无法解锁」，用面容 / 指纹把它清掉。" = "這串密碼跟手機密碼是分開的，只存在這台手機上（只存哈希，讀不出來），也不會寫進備份。忘了的話，鎖屏上點「無法解鎖」，用面容 / 指紋把它清掉。";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"保存密码" = "儲存密碼";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"密码得是 6 位数字" = "密碼得是 6 位數字";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"两次输入不一致" = "兩次輸入不一致";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"关闭 App 密码" = "關閉 App 密碼";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"App 密码" = "App 密碼";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"已开启" = "已開啟";
++
++/* zh-HK · 2026-11-17 App 密码 */
++"未设置" = "未設定";
+diff --git a/Sources/zh-Hans.lproj/Localizable.strings b/Sources/zh-Hans.lproj/Localizable.strings
+index e02be94..041cadc 100644
+--- a/Sources/zh-Hans.lproj/Localizable.strings
++++ b/Sources/zh-Hans.lproj/Localizable.strings
+@@ -761,3 +761,66 @@
+ 
+ /* zh-Hans · 2026-11-17 备份加密 */
+ "· 一旦你把文件发给别人（微信、QQ、网盘等），那份文件和它的密码就不再受本 App 保护了 —— 请自己收好" = "· 一旦你把文件发给别人（微信、QQ、网盘等），那份文件和它的密码就不再受本 App 保护了 —— 请自己收好";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"请输入密码解锁" = "请输入密码解锁";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"无法解锁" = "无法解锁";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"密码不对，再试一次" = "密码不对，再试一次";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"密码不对。忘了的话，点下面的「无法解锁」" = "密码不对。忘了的话，点下面的「无法解锁」";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"这台设备没设面容 / 指纹，也没有密码 —— 只能卸载重装，再用备份恢复账本" = "这台设备没设面容 / 指纹，也没有密码 —— 只能卸载重装，再用备份恢复账本";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"验证本人后清除 App 密码" = "验证本人后清除 App 密码";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"旧密码（6 位）" = "旧密码（6 位）";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"先验一下旧密码" = "先验一下旧密码";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"改密码、关密码之前要先输一次旧的。" = "改密码、关密码之前要先输一次旧的。";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"继续" = "继续";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"旧密码不对" = "旧密码不对";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"新密码（6 位数字）" = "新密码（6 位数字）";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"设置 App 密码" = "设置 App 密码";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"这串密码跟手机密码是分开的，只存在这台手机上（只存哈希，读不出来），也不会写进备份。忘了的话，锁屏上点「无法解锁」，用面容 / 指纹把它清掉。" = "这串密码跟手机密码是分开的，只存在这台手机上（只存哈希，读不出来），也不会写进备份。忘了的话，锁屏上点「无法解锁」，用面容 / 指纹把它清掉。";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"保存密码" = "保存密码";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"密码得是 6 位数字" = "密码得是 6 位数字";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"两次输入不一致" = "两次输入不一致";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"关闭 App 密码" = "关闭 App 密码";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"App 密码" = "App 密码";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"已开启" = "已开启";
++
++/* zh-Hans · 2026-11-17 App 密码 */
++"未设置" = "未设置";
+diff --git a/Sources/zh-TW.lproj/Localizable.strings b/Sources/zh-TW.lproj/Localizable.strings
+index 30d59d1..cbb2639 100644
+--- a/Sources/zh-TW.lproj/Localizable.strings
++++ b/Sources/zh-TW.lproj/Localizable.strings
+@@ -761,3 +761,66 @@
+ 
+ /* zh-TW · 2026-11-17 备份加密 */
+ "· 一旦你把文件发给别人（微信、QQ、网盘等），那份文件和它的密码就不再受本 App 保护了 —— 请自己收好" = "· 一旦你把檔案發給別人（微信、QQ、網盤等），那份檔案和它的密碼就不再受本 App 保護了 —— 請自己收好";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"请输入密码解锁" = "請輸入密碼解鎖";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"无法解锁" = "無法解鎖";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"密码不对，再试一次" = "密碼不對，再試一次";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"密码不对。忘了的话，点下面的「无法解锁」" = "密碼不對。忘了的話，點下面的「無法解鎖」。";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"这台设备没设面容 / 指纹，也没有密码 —— 只能卸载重装，再用备份恢复账本" = "這台裝置沒設面容 / 指紋，也沒有密碼 —— 只能卸載重裝，再用備份恢復帳本";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"验证本人后清除 App 密码" = "驗證本人後清除 App 密碼";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"旧密码（6 位）" = "舊密碼（6 位）";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"先验一下旧密码" = "先驗一下舊密碼";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"改密码、关密码之前要先输一次旧的。" = "改密碼、關密碼之前要先輸一次舊的。";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"继续" = "繼續";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"旧密码不对" = "舊密碼不對";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"新密码（6 位数字）" = "新密碼（6 位數字）";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"设置 App 密码" = "設定 App 密碼";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"这串密码跟手机密码是分开的，只存在这台手机上（只存哈希，读不出来），也不会写进备份。忘了的话，锁屏上点「无法解锁」，用面容 / 指纹把它清掉。" = "這串密碼跟手機密碼是分開的，只存在這台手機上（只存雜湊，讀不出來），也不會寫進備份。忘了的話，鎖屏上點「無法解鎖」，用面容 / 指紋把它清掉。";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"保存密码" = "儲存密碼";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"密码得是 6 位数字" = "密碼得是 6 位數字";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"两次输入不一致" = "兩次輸入不一致";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"关闭 App 密码" = "關閉 App 密碼";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"App 密码" = "App 密碼";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"已开启" = "已開啟";
++
++/* zh-TW · 2026-11-17 App 密码 */
++"未设置" = "未設定";

@@ -1,0 +1,21 @@
+/* Bundle display name */
+"CFBundleDisplayName" = "約稿帳本";
+
+/* Bundle name */
+"CFBundleName" = "約稿帳本";
+
+/* Privacy - Camera Usage Description */
+"NSCameraUsageDescription" = "只在「二維碼傳輸 → 新手機（掃碼）」時用，掃完即走；不拍照、不存照片、不上傳";
+
+/* Privacy - Face ID Usage Description */
+"NSFaceIDUsageDescription" = "用來解鎖你的約稿賬本，保護金額和約稿記錄。";
+
+/* Privacy - Local Network Usage Description */
+"NSLocalNetworkUsageDescription" = "兩臺手機在同一個 Wi-Fi 內直傳備份，不經伺服器";
+
+/* Privacy - Photo Library Additions Usage Description */
+"NSPhotoLibraryAddUsageDescription" = "用來把「戰績圖」存進你的相簿。";
+
+/* Privacy - Photo Library Usage Description */
+"NSPhotoLibraryUsageDescription" = "新增參考圖時讀取你選中的那幾張圖片。";
+

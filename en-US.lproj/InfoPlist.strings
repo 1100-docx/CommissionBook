@@ -1,0 +1,21 @@
+/* Bundle display name */
+"CFBundleDisplayName" = "Commission Book";
+
+/* Bundle name */
+"CFBundleName" = "Commission Book";
+
+/* Privacy - Camera Usage Description */
+"NSCameraUsageDescription" = "Only used for QR transfer → New phone (scan). It stops right after scanning — no photos taken, stored, or uploaded.";
+
+/* Privacy - Face ID Usage Description */
+"NSFaceIDUsageDescription" = "Used to unlock your commission ledger and protect amounts and records.";
+
+/* Privacy - Local Network Usage Description */
+"NSLocalNetworkUsageDescription" = "Both phones transfer the backup directly over the same Wi-Fi — no server involved.";
+
+/* Privacy - Photo Library Additions Usage Description */
+"NSPhotoLibraryAddUsageDescription" = "Used to save your earnings card to the photo library.";
+
+/* Privacy - Photo Library Usage Description */
+"NSPhotoLibraryUsageDescription" = "Reads only the images you pick when adding reference photos.";
+
