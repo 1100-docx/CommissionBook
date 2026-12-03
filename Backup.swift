@@ -54,17 +54,22 @@ enum Backup {
         enc.dateEncodingStrategy = .deferredToDate
         let data = (try? enc.encode(items)) ?? Data()
         let arr = (try? JSONSerialization.jsonObject(with: data)) as? [Any] ?? []
+        // 参考图（2026-12-03 补）：导出时把每张图的字节塞进
+        // `commissions[].photos[].b64` —— 跟安卓 `Json.encodeCommissions(items, photoBytes)`
+        // 一个形状，这样两份备份可以互相导入。
+        // ⚠️ 别往顶层 `artistPhotos` 里塞 —— 那是安卓的「画师图片备注」，另一个功能。
+        let arrWithPhotos: [Any] = arr.map { one in
+            guard let record = one as? [String: Any] else { return one }
+            return PhotoBackup.injectBase64(into: record, dir: PhotoStore.dir).0
+        }
         // 分类（2026-12-03 补回来）：之前这四行是写死的空值 ——
         // 备份出去等于把分类全丢了。现在摊真数据进去，形状跟原版/安卓一致。
         let cat = CategoryStore.load()
         var payload: [String: Any] = [
-            "commissions": arr,
+            "commissions": arrWithPhotos,
             "artistNotes": Storage.loadNotes(),
             "artistAvatars": AvatarStore.allBase64(),
             "phrases": PhraseBook.load(),
-            // 参考图（2026-12-03 补）：这里以前写死成 `[:]` ——
-            // 界面保证「导出备份时会一起打包进去」，实际换机后图全丢。
-            "artistPhotos": PhotoBackup.read(dir: PhotoStore.dir),
             "artistCategories": cat.artistMap,
             "artistCategoryDefs": jsonArray(cat.artistDefs),
             "clientCategories": cat.clientMap,
@@ -229,11 +234,17 @@ enum Backup {
         if let avatars = obj["artistAvatars"] as? [String: String] {
             AvatarStore.replaceAll(avatars)
         }
-        // 参考图（2026-12-03 补）：备份里有图就写回 `Documents/photos/`。
-        // ⚠️ 只在**带了这个键、而且不是空字典**时才动 —— 我们自己前几版写出去的
-        //    备份里 `artistPhotos` 是 `{}`，无脑覆盖会把本地图全删掉。
-        if let photos = obj["artistPhotos"] as? [String: String], !photos.isEmpty {
-            PhotoBackup.write(photos, into: PhotoStore.dir)
+        // 参考图（2026-12-03 补）：把备份里带 `b64` 的图写回 `Documents/photos/`。
+        // 形状跟安卓一致 —— 在 `commissions[].photos[]` 里，不是顶层 `artistPhotos`。
+        // 没有 `b64` 的条目（App 自己存盘那份、安卓取不到图时只留名字的）直接跳过。
+        let photoSource: [Any]
+        if let a = obj["commissions"] as? [Any] {
+            photoSource = a
+        } else {
+            photoSource = ((try? JSONSerialization.jsonObject(with: data)) as? [Any]) ?? []
+        }
+        if !photoSource.isEmpty {
+            PhotoBackup.restoreFromCommissions(photoSource, into: PhotoStore.dir)
         }
         // 通知界面重新读盘（不然还显示内存里那份旧的）
         NotificationCenter.default.post(name: .dataRestored, object: nil)

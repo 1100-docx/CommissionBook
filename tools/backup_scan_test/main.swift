@@ -110,7 +110,8 @@ if let c = list.first(where: { $0.url.lastPathComponent == "坏掉的.json" }) {
 check(list.allSatisfy { $0.url.lastPathComponent != "avatars.json" }, "备份文件夹里的假 avatars.json 也不出现")
 
 // ─────────────────────────────────────────────────────────────
-// ⑨ 参考图进出备份（2026-12-03 补：以前 artistPhotos 写死成空字典）
+// ⑨ 参考图进出备份（2026-12-03 补；第二天按安卓源码改成
+//    `commissions[].photos[].b64` 的形状，顶层 artistPhotos 不许碰）
 // ─────────────────────────────────────────────────────────────
 print("\n参考图进出备份：")
 
@@ -123,37 +124,54 @@ let jpegA = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10] + (0..<300).map { UInt8($0
 let jpegB = Data([0xFF, 0xD8, 0xFF, 0xE1] + (0..<77).map { UInt8(($0 * 7) % 253) })
 try! jpegA.write(to: photosDir.appendingPathComponent("pA.jpg"))
 try! jpegB.write(to: photosDir.appendingPathComponent("pB.jpg"))
-// 非图片文件不该被打包
-try! "not a photo".write(to: photosDir.appendingPathComponent("readme.txt"),
-                         atomically: true, encoding: .utf8)
+// 没挂在任何单子上的野文件不该被打包（它的名字不在 photos 里）
+try! Data([0x00, 0x01, 0x02]).write(to: photosDir.appendingPathComponent("orphan.jpg"))
 
-let payload = Backup.makePayload([])
-let packed = payload["artistPhotos"] as? [String: String] ?? [:]
-check(packed.count == 2, "打包时把 2 张图都收进去了", "实际 \(packed.count) 张：\(packed.keys.sorted())")
-check(!packed.keys.contains("readme.txt"), "非图片文件没被打包")
+var c1 = Commission(title: "带图的一条")
+c1.photos = [PhotoItem(name: "pA.jpg"), PhotoItem(name: "pB.jpg")]
+// 名字对不上实际文件的那种 —— 安卓也是「只留名字，图缺一张」
+var c2 = Commission(title: "图丢了一条")
+c2.photos = [PhotoItem(name: "丢失的.jpg")]
 
-// ⑨-a 老备份（artistPhotos 是 {}）绝不许把本地图删掉
-let oldStyle = root.appendingPathComponent("老备份-空artistPhotos.json")
-try! #"{"commissions":[],"artistPhotos":{}}"#.write(to: oldStyle, atomically: true, encoding: .utf8)
-_ = Backup.restore(from: oldStyle)
-let stillThere = (try? fm.contentsOfDirectory(atPath: photosDir.path)) ?? []
-check(stillThere.contains("pA.jpg") && stillThere.contains("pB.jpg"),
-      "老备份里 artistPhotos 是空字典时，本地图没被删",
-      "现在剩 \(stillThere.sorted())")
+let payload = Backup.makePayload([c1, c2])
+let recs = payload["commissions"] as? [Any] ?? []
+func photosOf(_ i: Int) -> [[String: Any]] {
+    guard i < recs.count, let r = recs[i] as? [String: Any],
+          let p = r["photos"] as? [Any] else { return [] }
+    return p.compactMap { $0 as? [String: Any] }
+}
 
-// ⑨-b 换机场景：本地图没了，从带图的备份恢复 → 图回来、字节一致
+let p0 = photosOf(0)
+check(p0.count == 2, "第一条的 2 张图都在", "实际 \(p0.count) 张")
+check(p0.allSatisfy { $0["name"] != nil && $0["b64"] != nil },
+      "每张图都带 name + b64（安卓 export 的形状）",
+      "实际 \(p0.map { Array($0.keys).sorted() })")
+check(p0.first.flatMap { ($0["b64"] as? String).flatMap { Data(base64Encoded: $0) } } == jpegA,
+      "pA.jpg 的 b64 解码回去跟原文件字节一致")
+
+let p1 = photosOf(1)
+check(p1.count == 1 && p1[0]["name"] as? String == "丢失的.jpg" && p1[0]["b64"] == nil,
+      "取不到图的照片只留 name、不带 b64（跟安卓一样，不让整份备份导不出去）")
+
+check(payload["artistPhotos"] == nil,
+      "绝不往顶层 artistPhotos 写东西（那是安卓的画师图片备注，写了会把它覆盖坏）",
+      "实际有 \(String(describing: payload["artistPhotos"]))")
+
+// ⑨-b 换机场景：本地图没了，从「安卓导出的那种」备份恢复 → 图回来、字节一致
 try? fm.removeItem(at: photosDir.appendingPathComponent("pA.jpg"))
 try? fm.removeItem(at: photosDir.appendingPathComponent("pB.jpg"))
-let withPhotos = root.appendingPathComponent("带图备份.json")
-let jsonData = try! JSONSerialization.data(withJSONObject: payload)
-try! jsonData.write(to: withPhotos)
-_ = Backup.restore(from: withPhotos)
+try? fm.removeItem(at: photosDir.appendingPathComponent("orphan.jpg"))
+let androidStyle = root.appendingPathComponent("安卓导出的备份.json")
+try! JSONSerialization.data(withJSONObject: payload).write(to: androidStyle)
+_ = Backup.restore(from: androidStyle)
 let restoredA = try? Data(contentsOf: photosDir.appendingPathComponent("pA.jpg"))
 let restoredB = try? Data(contentsOf: photosDir.appendingPathComponent("pB.jpg"))
-check(restoredA == jpegA, "换机恢复后 pA.jpg 跟原文件字节完全一致",
+check(restoredA == jpegA, "从备份恢复后 pA.jpg 跟原文件字节完全一致",
       "落盘 \(restoredA?.count ?? -1) 字节 / 原 \(jpegA.count) 字节")
-check(restoredB == jpegB, "换机恢复后 pB.jpg 跟原文件字节完全一致",
+check(restoredB == jpegB, "从备份恢复后 pB.jpg 跟原文件字节完全一致",
       "落盘 \(restoredB?.count ?? -1) 字节 / 原 \(jpegB.count) 字节")
+check(!fm.fileExists(atPath: photosDir.appendingPathComponent("丢失的.jpg").path),
+      "只留名字没带 b64 的那张不会被凭空造出一个空文件")
 
 // ⑨-c 备份是外部文件，里面的文件名不许把文件写到目录外面去
 let evilDir = root.appendingPathComponent("evil")

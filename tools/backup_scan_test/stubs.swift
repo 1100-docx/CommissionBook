@@ -11,6 +11,12 @@ struct Commission: Codable, Equatable {
     var id: UUID = UUID()
     var title: String = ""
     var fee: Double = 0
+    /// 参考图 —— 形状跟真工程 `Models.swift` 的 `PhotoItem` 一致：`{"name": "p1.jpg"}`
+    var photos: [PhotoItem] = []
+}
+
+struct PhotoItem: Codable, Equatable {
+    var name: String
 }
 
 enum Storage {
