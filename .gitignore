@@ -15,3 +15,6 @@ xcuserdata/
 tools/out/
 /tmp/
 *.log
+
+# macOS
+.DS_Store
