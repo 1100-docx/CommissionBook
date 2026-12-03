@@ -42,6 +42,9 @@ struct SettingsView: View {
     // 和锁屏那边是同一个存储位置（同名 key），
     // 所以在这儿一关，锁屏立刻就跟着变
     @AppStorage("lockEnabled") private var lockEnabled = true
+    // 生物识别的诊断需要「点一下重新检测」—— 这个计数器一变，body 就重算一遍，
+    // 把 Biometrics.trouble 的缓存结果换掉（2026-12-03）
+    @State private var bioTick = 0
     // 切到后台时糊一层 —— 挡的是系统给 App 拍的那张后台快照
     @AppStorage("blurInBackground") private var blurInBackground = true
     // 触感：点按钮时震不震、震多重（跟 RootTabView 共用同名 key）
@@ -403,6 +406,26 @@ struct SettingsView: View {
                         if let guardNote {
                             Label(guardNote, systemImage: "exclamationmark.triangle.fill")
                                 .foregroundStyle(.orange)
+                        }
+
+                        // 生物识别跑不起来（没录面容 / 本 App 权限被关 / 被锁住）→
+                        // 把原因和下一步写出来。不然用户只看到锁屏那句「用密码解锁」，
+                        // 完全不知道是手机没开面容还是 App 坏了（2026-12-03 逸风 iPhone 13 上踩到）
+                        if let trouble = Biometrics.trouble {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Label(trouble, systemImage: "exclamationmark.circle")
+                                    .foregroundStyle(.orange)
+                                Button {
+                                    Biometrics.refresh()
+                                    bioTick += 1
+                                } label: {
+                                    Label(String(localized: "重新检测"), systemImage: "arrow.clockwise")
+                                        .font(.footnote)
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(.tint)
+                            }
+                            .id(bioTick)
                         }
 
                         if !hideDescriptions {

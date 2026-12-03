@@ -96,41 +96,90 @@ enum Biometrics {
     /// 系统验证界面是否正在显示（避免把系统验证造成的「退后台」当成真的离开）
     static var inFlight = false
 
+    /// 一次诊断的结果。**为什么留错误码**：2026-12-03 逸风装到 iPhone 13 上
+    /// 锁屏显示「用密码解锁」，可那是台面容机 —— 光看结果分不清是没录面容、
+    /// App 权限被关、还是被锁住。把 LAError 原始码留住，才不用靠猜。
+    struct Status {
+        let kind: BiometricKind
+        /// LAError 原始码；0 = 生物识别可用，没报错
+        let errorCode: Int
+    }
+
     /// 算一次就记住 —— 生物识别类型在 App 生命周期内不会变（换机器才变，
     /// 而换机器 App 已经重启了）。回前台时调一次 `refresh()` 兜住
     /// 「刚在设置里录了指纹」这种情况。
-    private static var cachedKind: BiometricKind?
+    private static var cached: Status?
+
+    /// 完整诊断
+    static func status(refresh: Bool = false) -> Status {
+        if !refresh, let cached { return cached }
+        let fresh = detect()
+        cached = fresh
+        return fresh
+    }
 
     /// 这台机器让人怎么验明正身
     static func kind(refresh: Bool = false) -> BiometricKind {
-        if !refresh, let cachedKind { return cachedKind }
-        let fresh = detect()
-        cachedKind = fresh
-        return fresh
+        status(refresh: refresh).kind
     }
 
     /// 回前台时调一下：用户可能刚去系统设置里录了指纹 / 关了面容
     static func refresh() {
-        _ = kind(refresh: true)
+        _ = status(refresh: true)
     }
 
-    private static func detect() -> BiometricKind {
+    private static func detect() -> Status {
         let ctx = LAContext()
         var err: NSError?
         if ctx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &err) {
             switch ctx.biometryType {
-            case .faceID:  return .faceID
-            case .touchID: return .touchID
-            case .opticID: return .opticID
-            default:       break
+            case .faceID:  return Status(kind: .faceID, errorCode: 0)
+            case .touchID: return Status(kind: .touchID, errorCode: 0)
+            case .opticID: return Status(kind: .opticID, errorCode: 0)
+            default:       return Status(kind: .none, errorCode: err?.code ?? 0)
             }
         }
-        // 生物识别用不了（没录、被锁、沙盒里没配）—— 但机器有密码的话，
+        // 生物识别用不了（没录、权限被关、被锁住）—— 但机器有密码的话，
         // authenticate 仍然能靠密码放行，文案得照实说「密码」
+        let code = err?.code ?? 0
         if LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) {
-            return .passcode
+            return Status(kind: .passcode, errorCode: code)
         }
-        return .none
+        return Status(kind: .none, errorCode: code)
+    }
+
+    /// 生物识别跑不起来时，给用户一句能照着做的话；能正常用就返回 nil（不打扰）
+    ///
+    /// 错误码对着 LAError：-5 没设密码 / -6 不可用（多半是本 App 的权限被关）/
+    /// -7 没录入 / -8 被锁（失败太多次）
+    static var trouble: String? {
+        let s = status()
+        switch s.kind {
+        case .faceID, .touchID, .opticID:
+            return nil
+        case .passcode:
+            switch s.errorCode {
+            case -7:
+                return String(localized: "面容 / 指纹还没录入 —— 去「设置 → 面容 ID 与密码」录一下，回来点下面的重新检测")
+            case -6:
+                return String(localized: "本 App 的生物识别权限被关了 —— 去「设置 → 面容 ID 与密码 → 其他 App」把「约稿账本」打开")
+            case -8:
+                return String(localized: "生物识别被锁住了 —— 先用密码解锁一次手机，再回来重试")
+            case -5:
+                return String(localized: "这台手机没设锁屏密码，只能用别的方式保护")
+            default:
+                return String(format: String(localized: "现在只能走密码（错误码 %d）—— 去「设置 → 面容 ID 与密码」看看有没有开启"), s.errorCode)
+            }
+        case .none:
+            return String(localized: "这台手机既没设生物识别，也没设锁屏密码，锁不上")
+        }
+    }
+
+    /// 反馈邮件里那一行：结论 + 错误码，一眼能定位
+    static var describeForSupport: String {
+        let s = status(refresh: true)
+        let kindName = s.kind.techName.isEmpty ? "none" : s.kind.techName
+        return "\(kindName)（LAError \(s.errorCode)）"
     }
 
     /// 能不能锁（有生物识别、或有锁屏密码）

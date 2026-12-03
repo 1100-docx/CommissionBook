@@ -56,6 +56,42 @@ NEW = {
         "zh-TW": "設定 → 隱私 → %@",
         "en-US": "Settings → Privacy → %@",
     },
+    # ---- 生物识别诊断（2026-12-03 加，装上 iPhone 13 发现走的是密码档）----
+    "重新检测": {
+        "zh-Hans": "重新检测",
+        "zh-TW": "重新檢測",
+        "en-US": "Re-check",
+    },
+    "面容 / 指纹还没录入 —— 去「设置 → 面容 ID 与密码」录一下，回来点下面的重新检测": {
+        "zh-Hans": "面容 / 指纹还没录入 —— 去「设置 → 面容 ID 与密码」录一下，回来点下面的重新检测",
+        "zh-TW": "面容 / 指紋還沒錄入 —— 去「設定 → Face ID 與密碼」錄一下，回來點下面的重新檢測",
+        "en-US": "Face ID / Touch ID isn't set up yet — add it in Settings → Face ID & Passcode, then tap Re-check below",
+    },
+    "本 App 的生物识别权限被关了 —— 去「设置 → 面容 ID 与密码 → 其他 App」把「约稿账本」打开": {
+        "zh-Hans": "本 App 的生物识别权限被关了 —— 去「设置 → 面容 ID 与密码 → 其他 App」把「约稿账本」打开",
+        "zh-TW": "本 App 的生物辨識權限被關了 —— 去「設定 → Face ID 與密碼 → 其他 App」把「約稿賬本」打開",
+        "en-US": "Biometrics is turned off for this app — open Settings → Face ID & Passcode → Other Apps and switch Commission Ledger on",
+    },
+    "生物识别被锁住了 —— 先用密码解锁一次手机，再回来重试": {
+        "zh-Hans": "生物识别被锁住了 —— 先用密码解锁一次手机，再回来重试",
+        "zh-TW": "生物辨識被鎖住了 —— 先用密碼解鎖一次手機，再回來重試",
+        "en-US": "Biometrics is locked out — unlock the phone once with its passcode, then try again",
+    },
+    "这台手机没设锁屏密码，只能用别的方式保护": {
+        "zh-Hans": "这台手机没设锁屏密码，只能用别的方式保护",
+        "zh-TW": "這支手機沒設螢幕鎖定密碼，只能用別的方式保護",
+        "en-US": "This phone has no passcode set, so another way of protecting is needed",
+    },
+    "现在只能走密码（错误码 %d）—— 去「设置 → 面容 ID 与密码」看看有没有开启": {
+        "zh-Hans": "现在只能走密码（错误码 %d）—— 去「设置 → 面容 ID 与密码」看看有没有开启",
+        "zh-TW": "現在只能走密碼（錯誤碼 %d）—— 去「設定 → Face ID 與密碼」看看有沒有開啟",
+        "en-US": "Only the passcode is available right now (error %d) — check Settings → Face ID & Passcode",
+    },
+    "这台手机既没设生物识别，也没设锁屏密码，锁不上": {
+        "zh-Hans": "这台手机既没设生物识别，也没设锁屏密码，锁不上",
+        "zh-TW": "這支手機既沒設生物辨識，也沒設螢幕鎖定密碼，鎖不上",
+        "en-US": "This phone has neither biometrics nor a passcode, so it can't be locked",
+    },
 }
 
 LINE = re.compile(r'^\s*"((?:[^"\\]|\\.)*)"\s*=\s*"')

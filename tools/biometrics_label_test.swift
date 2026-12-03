@@ -23,6 +23,10 @@ struct BioTest {
         let real = Biometrics.kind(refresh: true)
         print("① 本机 LAContext 判定结果：\(real)")
         print("   本机 available() = \(Biometrics.available())")
+        let st = Biometrics.status(refresh: true)
+        print("   诊断：kind=\(String(describing: st.kind))  LAError=\(st.errorCode)")
+        print("   给用户的话：\(Biometrics.trouble ?? "（能用，不打扰）")")
+        print("   反馈邮件那行：\(Biometrics.describeForSupport)")
         print()
 
         print("② 四档文案（这台机器实际只会命中其中一档，其余是给别的机型准备的）：")

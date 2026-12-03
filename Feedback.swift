@@ -157,6 +157,8 @@ struct FeedbackView: View {
             // 等于没填。改成机型标识 + 机型名，谁看得出是哪台。
             "机型：\(DeviceModel.prettyDescription)",
             "系统：\(device.systemName) \(device.systemVersion)",
+            // 2026-12-03：生物识别到底怎样，直接写进来 —— 省得来回猜
+            "生物识别：\(Biometrics.describeForSupport)",
             "模式：\(mode)",
             "条数：\(Storage.load().count)",
         ].joined(separator: "\n")
