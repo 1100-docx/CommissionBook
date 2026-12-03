@@ -18,21 +18,32 @@ struct CommissionBookApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ZStack {
-                RootTabView()
-
+            RootTabView()
                 // 第一次打开：问买家 / 画师
-                if !modeChosen {
-                    ModePickerSheet { chosen in
-                        appModeRaw = chosen.rawValue
-                        modeChosen = true
+                //
+                // 2026-12-03 改：原来是自绘的一张「卡片蒙层」，逸风要**原生弹窗**。
+                // 换成 .alert 之后白拿三样东西：系统的圆角卡片、系统的按钮排布、
+                // 以及**不能被滑掉**（自绘那张能往下拽走，拽走就等于没选）。
+                .alert(String(localized: "你用这个 App 做什么？"),
+                       isPresented: Binding(get: { !modeChosen }, set: { _ in })) {
+                    Button(String(localized: "买家 · 我约别人画")) {
+                        choose(.buyer)
                     }
+                    Button(String(localized: "画师 · 别人找我画")) {
+                        choose(.artist)
+                    }
+                } message: {
+                    Text(String(localized: "随时可以在设置里改，不会动任何数据。"))
                 }
-            }
-            .onOpenURL { url in
-                Backup.restore(from: url)
-            }
+                .onOpenURL { url in
+                    Backup.restore(from: url)
+                }
         }
+    }
+
+    private func choose(_ mode: AppMode) {
+        appModeRaw = mode.rawValue
+        modeChosen = true
     }
 }
 
@@ -40,7 +51,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        // 全局点击震动那只「耳朵」——窗口这时还没建好，等一拍再挂（见 Haptics.installGlobalEar）
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            Haptics.installGlobalEar()
+        }
         return true
+    }
+
+    /// 每次回到前台再确认一遍：万一窗口被重建过（换场景 / 换图标），耳朵要跟着挂到新窗口上
+    func applicationDidBecomeActive(_ application: UIApplication) {
+        Haptics.installGlobalEar()
     }
 }
 
@@ -49,40 +69,5 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
                                 willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         completionHandler([.banner, .sound, .badge])
-    }
-}
-
-// MARK: - 首次模式选择
-
-struct ModePickerSheet: View {
-    let onChoose: (AppMode) -> Void
-    var body: some View {
-        ZStack {
-            Color.black.opacity(0.4).ignoresSafeArea()
-            VStack(spacing: 24) {
-                Text(String(localized: "你用这个 App 做什么？")).font(.title2.bold())
-                Text(String(localized: "随时可以在设置里改，不会动任何数据。"))
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Button {
-                    onChoose(.buyer)
-                } label: {
-                    VStack {
-                        Image(systemName: "cart").font(.title)
-                        Text(String(localized: "买家 · 我约别人画")).bold()
-                    }.frame(maxWidth: .infinity).padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-                }
-                Button {
-                    onChoose(.artist)
-                } label: {
-                    VStack {
-                        Image(systemName: "paintbrush").font(.title)
-                        Text(String(localized: "画师 · 别人找我画")).bold()
-                    }.frame(maxWidth: .infinity).padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-                }
-            }
-            .padding(30)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
-            .padding(30)
-        }
     }
 }

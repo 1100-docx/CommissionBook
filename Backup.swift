@@ -54,22 +54,33 @@ enum Backup {
         enc.dateEncodingStrategy = .deferredToDate
         let data = (try? enc.encode(items)) ?? Data()
         let arr = (try? JSONSerialization.jsonObject(with: data)) as? [Any] ?? []
+        // 分类（2026-12-03 补回来）：之前这四行是写死的空值 ——
+        // 备份出去等于把分类全丢了。现在摊真数据进去，形状跟原版/安卓一致。
+        let cat = CategoryStore.load()
         var payload: [String: Any] = [
             "commissions": arr,
             "artistNotes": Storage.loadNotes(),
             "artistAvatars": [:],
             "phrases": PhraseBook.load(),
             "artistPhotos": [:],
-            "artistCategories": [:],
-            "artistCategoryDefs": [],
-            "clientCategories": [:],
-            "clientCategoryDefs": [],
+            "artistCategories": cat.artistMap,
+            "artistCategoryDefs": jsonArray(cat.artistDefs),
+            "clientCategories": cat.clientMap,
+            "clientCategoryDefs": jsonArray(cat.clientDefs),
         ]
         if BackupCrypto.hasPassword {
             payload["isSealed"] = true
             payload["encrypted"] = true
         }
         return payload
+    }
+
+    /// 把一串 Codable 转成 JSONSerialization 能吃的数组
+    private static func jsonArray<T: Encodable>(_ value: T) -> Any {
+        let enc = JSONEncoder()
+        guard let d = try? enc.encode(value),
+              let o = try? JSONSerialization.jsonObject(with: d) else { return [] }
+        return o
     }
 
     /// 列出所有候选备份（固定名快照排除；按时间倒序）
@@ -113,6 +124,16 @@ enum Backup {
         } else { return nil }
         Storage.save(items)
         if let notes = obj["artistNotes"] as? [String: String] { Storage.saveNotes(notes) }
+        // 分类（2026-12-03 补回来）：备份里有分类就一起恢复。
+        // ⚠️ 只在备份**确实带了**分类键时才动本地的 categories.json ——
+        //    老备份没有这四个键，无脑解码会拿到一份默认值，把本地分类冲掉。
+        let hasCategories = obj["artistCategoryDefs"] != nil || obj["clientCategoryDefs"] != nil
+            || obj["artistCategories"] != nil || obj["clientCategories"] != nil
+        if hasCategories,
+           let catData = try? JSONSerialization.data(withJSONObject: obj),
+           let cat = try? JSONDecoder().decode(CategoryData.self, from: catData) {
+            CategoryStore.save(cat)
+        }
         // 通知界面重新读盘（不然还显示内存里那份旧的）
         NotificationCenter.default.post(name: .dataRestored, object: nil)
         return items.count

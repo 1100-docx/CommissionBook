@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AA0000000000000000AC0001 /* Assets.car in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000AC0001 /* Assets.car */; };
+		AA0000000000000000CA0001 /* Categories.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000CA0001 /* Categories.swift */; };
 		AA32C857321E76D8B6C14165 /* AppIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB08A22579D0A03C82676473 /* AppIcon.swift */; };
 		AA86BC42E737B817B640FCB3 /* Artists.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBECF6684EC07B9494D89055 /* Artists.swift */; };
 		AA181239EBA0B306C2AF61E5 /* Avatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9536981BD7A234F6DA5413 /* Avatar.swift */; };
@@ -39,6 +41,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		BB0000000000000000AC0001 /* Assets.car */ = {isa = PBXFileReference; lastKnownFileType = file; path = Assets.car; sourceTree = "<group>"; };
+		BB0000000000000000CA0001 /* Categories.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Categories.swift; sourceTree = "<group>"; };
 		BB08A22579D0A03C82676473 /* AppIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIcon.swift; sourceTree = "<group>"; };
 		BBECF6684EC07B9494D89055 /* Artists.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Artists.swift; sourceTree = "<group>"; };
 		BB9536981BD7A234F6DA5413 /* Avatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Avatar.swift; sourceTree = "<group>"; };
@@ -93,6 +97,8 @@
 		CC0000000000000000000002 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
+				BB0000000000000000AC0001 /* Assets.car */,
+				BB0000000000000000CA0001 /* Categories.swift */,
 				BB08A22579D0A03C82676473 /* AppIcon.swift */,
 				BBECF6684EC07B9494D89055 /* Artists.swift */,
 				BB9536981BD7A234F6DA5413 /* Avatar.swift */,
@@ -191,6 +197,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AA0000000000000000AC0001 /* Assets.car in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -201,6 +208,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AA0000000000000000CA0001 /* Categories.swift in Sources */,
 				AA32C857321E76D8B6C14165 /* AppIcon.swift in Sources */,
 				AA86BC42E737B817B640FCB3 /* Artists.swift in Sources */,
 				AA181239EBA0B306C2AF61E5 /* Avatar.swift in Sources */,
@@ -283,7 +291,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 4Q7HU76P87;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "约稿账本";
 				INFOPLIST_KEY_NSCameraUsageDescription = "扫描旧手机上的二维码，把备份直接传过来。";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "保存分享图和备份文件。";
@@ -311,7 +320,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 4Q7HU76P87;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "约稿账本";
 				INFOPLIST_KEY_NSCameraUsageDescription = "扫描旧手机上的二维码，把备份直接传过来。";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "保存分享图和备份文件。";

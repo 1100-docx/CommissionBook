@@ -75,6 +75,11 @@ struct CommissionFormView: View {
                 // 画师 / 客户名、内容：**中文拼音正常 ＋ 英文首字母自动大写**（2026-10-17 修）。
                 // 这两个框单独换回 UIKit —— 原因见文件末尾 `SaneTextField` 上的那段说明。
                 SaneTextField(text: $artist, placeholder: mode.other)
+                // 分类（2026-12-03 补回来）：分类是**挂在对方名字上**的，
+                // 所以名字还空着的时候不显示这一行 —— 没名字没处挂。
+                if !artist.trimmingCharacters(in: .whitespaces).isEmpty {
+                    CategoryPickerRow(name: artist.trimmingCharacters(in: .whitespaces), mode: mode)
+                }
                 SaneTextField(text: $title, placeholder: String(localized: "内容"))
                 // ⚠️ 2026-10-15：这里原本是 .numberPad —— **数字键盘上没有小数点键**，
                 //    所以「总价 ¥8.75」这种根本敲不进去（逸风报的 bug）。改 .decimalPad。

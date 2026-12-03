@@ -97,22 +97,92 @@ enum Haptics {
         defaults.removeObject(forKey: "hapticsEnabled")
     }
 
-    static func fire() {
+    /// 常驻的三只发生器 —— **不要每次新建**。
+    /// `UIImpactFeedbackGenerator()` 刚建出来是「冷」的，第一次 `impactOccurred()`
+    /// 要等 Taptic Engine 唤醒，手快的人根本感觉不到（逸风报「震动失效」就有这一半原因）。
+    /// 留着实例 + `prepare()` 才能做到「手指一落下就震」。
+    private static let lightGen = UIImpactFeedbackGenerator(style: .light)
+    private static let mediumGen = UIImpactFeedbackGenerator(style: .medium)
+    private static let heavyGen = UIImpactFeedbackGenerator(style: .heavy)
+
+    static var currentStrength: HapticStrength {
         let raw = UserDefaults.standard.string(forKey: "hapticStrength") ?? HapticStrength.medium.rawValue
-        guard let strength = HapticStrength(rawValue: raw), strength != .off else { return }
-        let style: UIFeedbackGenerator? = nil
-        _ = style
+        return HapticStrength(rawValue: raw) ?? .medium
+    }
+
+    static func fire() {
+        fire(currentStrength)
+    }
+
+    static func fire(_ strength: HapticStrength) {
+        guard strength != .off else { return }
         switch strength {
         case .light:
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            lightGen.impactOccurred()
+            lightGen.prepare()
         case .medium:
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            mediumGen.impactOccurred()
+            mediumGen.prepare()
         case .heavy:
-            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            heavyGen.impactOccurred()
+            heavyGen.prepare()
         case .off:
             break
         }
     }
+
+    // MARK: - 全局那只「耳朵」
+    //
+    // ⚠️ 2026-12-03：原来只有 Ledger 里推进进度那一下会 `Haptics.fire()`，
+    //    所以除了推进，点哪儿都不震 —— 逸风报的「震动失效」就是这个。
+    //    设置页那段注释一直写着「窗口级那只耳朵对每一次点击都已经震过了」，
+    //    可那只耳朵在新工程里**根本没装上**。这里补回来。
+    //
+    // 做法：往 keyWindow 上挂一只 UITapGestureRecognizer。
+    //   - `cancelsTouchesInView = false`：只旁听，不吃掉按钮自己的点击
+    //   - `delaysTouchesEnded = false`：不拖慢界面反应
+    //   - delegate 里同时/失败关系全放开：SwiftUI 内部也有自己的手势识别器，
+    //     不放开的话它俩会互相等，最后谁都不触发
+    private static weak var earedWindow: UIWindow?
+
+    static func installGlobalEar() {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        guard let window = scene?.windows.first(where: { $0.isKeyWindow }) ?? scene?.windows.first else { return }
+        guard earedWindow !== window else { return }
+
+        // 先把旧窗口上那只拆掉（重装/换场景不会叠出两只）
+        if let old = earedWindow {
+            for g in old.gestureRecognizers ?? [] where g is TapEarGesture { old.removeGestureRecognizer(g) }
+        }
+
+        let ear = UITapGestureRecognizer(target: TapEar.shared, action: #selector(TapEar.shared.fired))
+        ear.cancelsTouchesInView = false
+        ear.delaysTouchesEnded = false
+        ear.delegate = TapEar.shared
+        window.addGestureRecognizer(ear)
+        earedWindow = window
+
+        // 先热一遍三只发生器
+        lightGen.prepare(); mediumGen.prepare(); heavyGen.prepare()
+    }
+}
+
+/// 只是给上面那只耳朵一个可识别的类型（拆旧的时候要认出来）
+final class TapEarGesture: UITapGestureRecognizer {}
+
+/// 耳朵本体（得是 NSObject 才能当 target / delegate）
+final class TapEar: NSObject, UIGestureRecognizerDelegate {
+    static let shared = TapEar()
+
+    @objc func fired() { Haptics.fire() }
+
+    func gestureRecognizer(_ g: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    func gestureRecognizer(_ g: UIGestureRecognizer,
+                           shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool { false }
+    func gestureRecognizer(_ g: UIGestureRecognizer,
+                           shouldRequireFailureOf other: UIGestureRecognizer) -> Bool { false }
 }
 
 // MARK: - 截止日提醒

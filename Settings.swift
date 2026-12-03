@@ -268,6 +268,31 @@ struct SettingsView: View {
                     }
                 }
 
+                // MARK: 分类（2026-12-03 补回来）
+                // 逸风报「设置页画师（或客户）分类也没了」—— 原版这块在，重建时丢了。
+                // 摆在使用模式**正下面**：分类是「按谁分组」，跟模式是同一件事的两面
+                // （买家模式管画师分类、画师模式管客户分类），挨着放最省心。
+                Section {
+                    NavigationLink {
+                        CategoryManagerView(mode: appMode)
+                    } label: {
+                        HStack {
+                            Label(appMode.other + String(localized: "分类"), systemImage: "tag")
+                            Spacer()
+                            Text(verbatim: "\(CategoryStore.defs(mode: appMode).count)")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+                    }
+                } header: {
+                    Text("分类")
+                } footer: {
+                    if !hideDescriptions {
+                        Text("给\(appMode.other)分组：常稿的、模版的、不常约的……画师页会按分类分开列。点进去能改名、加新的、删自己加的。")
+                    }
+                }
+
                 // MARK: 外观（2026-10-03 加）
                 // 深浅色三选一。**为什么不跳系统设置**：深浅色是这个 App
                 // 自己就能定的事，`.preferredColorScheme` 一句话搞定；
