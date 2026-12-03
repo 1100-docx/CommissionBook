@@ -77,7 +77,7 @@ enum HelpBook {
                           path: String(localized: "统计页靠上的「未结清单」")),
                 HelpEntry(id: "year",
                           title: String(localized: "年度报告"),
-                          desc: String(localized: "一张图看完一年：多少单、多少钱、谁最多。能存成图片发出去。"),
+                          desc: String(localized: "一年的画报：今年一共多少、已交付几单、平均每单、最常合作的人、单笔最大、最忙的月份、未付多少。能存成图片发出去；顶上能翻上一年 / 下一年。"),
                           path: String(localized: "统计页 → 「看年度报告」")),
                 HelpEntry(id: "quote",
                           title: String(localized: "报价计算器"),

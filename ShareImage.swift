@@ -167,56 +167,19 @@ enum ShareImage {
         }
     }
 
-    /// 统计页「年度战绩」用：把整年的汇总排成一张图存相册。返回 nil 表示成了，否则是错误话术
+    /// 统计页那颗「存战绩图」用的：直接渲**年度报告那张卡**（跟报告页里看到的一模一样，
+    /// 不再单独维护一份简版卡片）。返回 nil 表示成了，否则是错误话术。
     @MainActor
     static func saveToAlbum(items: [Commission], mode: AppMode) async -> String? {
-        let total = items.reduce(0) { $0 + $1.total }
-        let card = YearCardView(total: total, count: items.count, mode: mode)
+        let cal = Calendar.current
+        let year = cal.component(.year, from: .now)
+        let stats = YearStats(year: year, items: items.filter { cal.component(.year, from: $0.date) == year })
+        let card = YearReportCard(stats: stats, mode: mode)
+            .frame(width: 420)          // ImageRenderer 没有父容器，宽度得给死
         guard let image = render(card) else {
             return String(localized: "没生成出来，再试一次")
         }
         let ok = await save(image)
         return ok ? nil : String(localized: "存不进相册 —— 去「设置 → 隐私 → 照片」里把「添加照片」打开")
-    }
-}
-
-// MARK: - 年度战绩那张卡（统计页用的简版）
-
-struct YearCardView: View {
-    let total: Double
-    let count: Int
-    let mode: AppMode
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(String(localized: "年度战绩"))
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.white.opacity(0.85))
-            Text(cbMoney(total))
-                .font(.system(size: 52, weight: .bold))
-                .foregroundStyle(.white)
-                .monospacedDigit()
-            Text(String(localized: "\(count) 单"))
-                .font(.system(size: 16))
-                .foregroundStyle(.white.opacity(0.9))
-            Spacer(minLength: 0)
-            HStack {
-                Text(String(localized: "一单一记 · 清清楚楚"))
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.8))
-                Spacer()
-                Text(String(localized: "作者：筱樾"))
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.8))
-            }
-        }
-        .padding(24)
-        .frame(width: 480, height: 600, alignment: .leading)
-        .background(
-            LinearGradient(colors: [
-                Color(red: 0.56, green: 0.79, blue: 0.97),
-                Color(red: 0.16, green: 0.45, blue: 0.87),
-            ], startPoint: .topLeading, endPoint: .bottomTrailing)
-        )
     }
 }
