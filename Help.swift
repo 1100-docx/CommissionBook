@@ -146,7 +146,7 @@ enum HelpBook {
                           path: String(localized: "设置 → 备份与恢复 → 自动备份")),
                 HelpEntry(id: "qr",
                           title: String(localized: "二维码传输"),
-                          desc: String(localized: "没有电脑也能换机：旧手机出个码，新手机在同一个 Wi-Fi 下扫一下就把备份拉过去。码 5 分钟有效、只能扫一次。"),
+                          desc: String(localized: "没有电脑也能换机：旧手机出个码，新手机在同一个 Wi-Fi 下扫一下就把备份拉过去。码 5 分钟自动换一张新的，扫过一次那张就作废。"),
                           path: String(localized: "设置 → 备份与恢复 → 二维码传输")),
             ]),
 

@@ -10,7 +10,8 @@
 //  做法（跟安卓 3.9.x 完全同一套协议，改动必须两端同时改）：
 //     · 旧机开一个 TCP 端口出码，新机扫码后裸 TCP 连过来
 //     · 码内容：`http://<局域网IP>:<端口>/cb/<token>`
-//     · token = `UUID 去横线取前 16 位`，整场 5 分钟就这一个，不轮换
+//     · token = `UUID 去横线取前 16 位`，**5 分钟一换**（2026-12-03 改：到点自动换新码，
+//       端口和监听都不动，只换口令；旧口令从此对不上 → 403）
 //     · 新机手拼 `GET /cb/<token> HTTP/1.1` + `Connection: close`
 //     · 旧机按状态码回：200 = 给你（发完作废）· 403 = 口令不对 · 410 = 这场用过了
 //     · 不走 HTTP 库走裸 socket：安卓 9+ 默认禁明文 http，走 socket 才稳
@@ -132,33 +133,44 @@ struct QRCodeView: View {
 // MARK: - 发送端（旧机）：开监听 + 出码
 
 final class TransferServer: ObservableObject {
+    /// 出码这块有四种状态（2026-12-03 改）：
+    ///   preparing 正在开端口 / 导备份
+    ///   waiting   码挂在屏幕上，等他扫
+    ///   used      这张码被扫走了 —— **码从屏幕上撤掉**，位置换成「已经扫过了」
+    ///   failed    开不了端口 / 导不出备份
+    enum Phase { case preparing, waiting, used, failed }
+
+    @Published var phase: Phase = .preparing
     @Published var ticket: TransferTicket?
     @Published var status = ""
-    @Published var sent = false
-    @Published var expired = false
     @Published var secondsLeft = 0
-    @Published var running = false
+    /// 刚刚自动换过一张新码（界面上闪一句提示，两秒半后自己收回去）
+    @Published var justRotated = false
 
     private var listener: NWListener?
     private var payload = Data()
     private var expiry = Date()
+    /// 当前这张码被扫走过了没有。⚠️ 它跟着 **token** 走：换码即归零。
     private var used = false
     private var reaper: Timer?
 
     /// 跟安卓 `SESSION_TTL_MS` 同一个值：5 分钟
     static let ttl: TimeInterval = 300
 
+    var running: Bool { phase == .waiting || phase == .used }
+
     func start() {
         stop()
         guard let data = TransferPayload.make() else {
+            phase = .failed
             status = String(localized: "导不出备份")
             return
         }
         payload = data
         used = false
-        sent = false
-        expired = false
         ticket = nil
+        justRotated = false
+        phase = .preparing
         status = String(localized: "正在准备…")
 
         do {
@@ -174,6 +186,7 @@ final class TransferServer: ObservableObject {
                     guard let port = l.port?.rawValue else { return }
                     guard let host = Self.localIPv4() else {
                         DispatchQueue.main.async {
+                            self.phase = .failed
                             self.status = String(localized: "这台手机没连 Wi-Fi —— 两台手机先连同一个 Wi-Fi")
                             self.stop()
                         }
@@ -183,14 +196,14 @@ final class TransferServer: ObservableObject {
                         self.ticket = TransferTicket.make(host: host, port: Int(port))
                         self.expiry = Date().addingTimeInterval(Self.ttl)
                         self.secondsLeft = Int(Self.ttl)
-                        self.running = true
+                        self.phase = .waiting
                         self.status = String(localized: "等他扫码…")
                         self.startReaper()
                     }
                 case .failed(let e):
                     DispatchQueue.main.async {
+                        self.phase = .failed
                         self.status = String(localized: "开不了端口：\(e.localizedDescription)")
-                        self.running = false
                     }
                 default:
                     break
@@ -202,6 +215,7 @@ final class TransferServer: ObservableObject {
             }
             l.start(queue: .global(qos: .userInitiated))
         } catch {
+            phase = .failed
             status = String(localized: "开不了端口：\(error.localizedDescription)")
         }
     }
@@ -211,26 +225,45 @@ final class TransferServer: ObservableObject {
         reaper = nil
         listener?.cancel()
         listener = nil
-        running = false
     }
 
-    /// 到点自毁 —— 安卓那边是 reaper 线程每 500ms 看一眼，这里同理
+    /// 每 0.5 秒看一眼 —— 到点就**换一张新码**（端口和监听都不动，只换口令）。
+    ///
+    /// ⚠️ 2026-12-03 改（逸风：出码 5 分钟一到要自动刷新）。
+    ///    原来到点就把整场关掉、屏幕上的码变成「已失效」，得手动点「重新出码」。
+    ///    现在不用人管了：口令一换，屏幕上的码自己变成新的，倒计时重新从 5:00 走。
     private func startReaper() {
         reaper?.invalidate()
         reaper = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] t in
             guard let self else { t.invalidate(); return }
+            guard self.phase == .waiting else { return }   // 被扫走了就别再倒计时了
+
             let left = Int(max(0, self.expiry.timeIntervalSinceNow))
             if self.secondsLeft != left {
                 DispatchQueue.main.async { self.secondsLeft = left }
             }
             if left <= 0 {
-                t.invalidate()
-                self.stop()
-                DispatchQueue.main.async {
-                    self.expired = true
-                    self.status = String(localized: "这张码已经失效了")
-                }
+                DispatchQueue.main.async { self.rotate() }
             }
+        }
+    }
+
+    /// 换一张新码：同一个端口、同一个监听，只把口令换掉。
+    /// 旧口令从此对不上 → 别人拿截屏的旧码来扫会被 403 挡掉。
+    private func rotate() {
+        guard phase == .waiting, let old = ticket else { return }
+        used = false
+        ticket = TransferTicket.make(host: old.host, port: old.port)
+        expiry = Date().addingTimeInterval(Self.ttl)
+        secondsLeft = Int(Self.ttl)
+        status = String(localized: "等他扫码…")
+        justRotated = true
+        Haptics.fire(.light)
+
+        // 提示挂两秒半，然后自己收回去（不是常驻状态）
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            if self.phase == .waiting { self.justRotated = false }
         }
     }
 
@@ -275,16 +308,20 @@ final class TransferServer: ObservableObject {
         var body = Data()
 
         if used {
-            code = 410                      // 这场已经用过了
+            code = 410                      // 这张码已经被人扫走了
         } else if token != (ticket?.token ?? "") {
-            code = 403                      // 口令不对（截屏出来的旧码 / 别的场次）
+            code = 403                      // 口令不对（截屏出来的旧码 / 上一轮换掉的码）
         } else {
             code = 200
             body = payload
             used = true                     // ⚠️ 只有真发出（200）才作废，被 403/410 挡掉的不算
             DispatchQueue.main.async {
                 self.status = String(localized: "已经发出去了（\(body.count / 1024) KB）")
-                self.sent = true
+                // 码从屏幕上撤掉，位置留给「这张已经扫过了」
+                self.ticket = nil
+                self.secondsLeft = 0
+                self.phase = .used
+                Haptics.fire(.medium)
             }
         }
 
@@ -491,7 +528,7 @@ final class TransferClient: NSObject, ObservableObject, AVCaptureMetadataOutputO
             case 410:
                 self.status = String(localized: "这张码已经被人用过了，让旧机重新出一次")
             case 403:
-                self.status = String(localized: "这个码过期了，让旧机重新出一次")
+                self.status = String(localized: "这张码已经换掉了 —— 扫旧机上现在显示的那张")
             default:
                 self.status = String(localized: "对面回的是 HTTP \(code)")
             }
@@ -542,34 +579,77 @@ struct QrShowView: View {
     var body: some View {
         NavigationStack {
             Form {
-                if let t = server.ticket {
-                    Section {
-                        QRCodeView(text: t.url)
-                            .frame(maxWidth: 280)
-                            .frame(maxWidth: .infinity)
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+                switch server.phase {
 
-                        Text(String(localized: "本机地址：\(t.host):\(t.port)"))
-                            .font(.caption)
-                            .monospaced()
+                // ① 码挂在屏幕上，等他扫
+                case .waiting:
+                    if let t = server.ticket {
+                        Section {
+                            QRCodeView(text: t.url)
+                                .frame(maxWidth: 280)
+                                .frame(maxWidth: .infinity)
+                                // 换码时整块重画（换了 id 才有动画，否则就是无声无息变一下）
+                                .id(t.token)
+                                .transition(.opacity)
+                                .listRowBackground(Color.clear)
+                                .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+
+                            Text(String(localized: "本机地址：\(t.host):\(t.port)"))
+                                .font(.caption)
+                                .monospaced()
+                                .foregroundStyle(.secondary)
+
+                            HStack(spacing: 6) {
+                                Image(systemName: "clock")
+                                    .font(.caption)
+                                Text(String(localized: "还有 \(timeText) 有效"))
+                                    .font(.footnote)
+                                Spacer()
+                                if server.justRotated {
+                                    Text(String(localized: "5 分钟到，已经换成新码了"))
+                                        .font(.caption2)
+                                        .foregroundStyle(.tint)
+                                }
+                            }
                             .foregroundStyle(.secondary)
-
-                        HStack {
-                            Text(server.sent ? String(localized: "这场传完了，码已作废") : String(localized: "还有 \(timeText) 有效"))
-                                .font(.footnote)
-                                .foregroundStyle(server.sent || server.expired ? .orange : .secondary)
-                            Spacer()
+                        } header: {
+                            Text(String(localized: "旧机：让新机扫这个码"))
+                        } footer: {
+                            Text(String(localized: "两台手机要连同一个 Wi-Fi。这张码 5 分钟一换，到点自动生成新的；扫过一次之后这张就作废。"))
                         }
-                    } header: {
-                        Text(String(localized: "旧机：让新机扫这个码"))
-                    } footer: {
-                        Text(String(localized: "两台手机要连同一个 Wi-Fi。码 5 分钟内有效，扫一次就作废。"))
                     }
-                } else {
+
+                // ② 被扫走了 —— 码撤掉，位置换成这句话
+                case .used:
+                    Section {
+                        VStack(spacing: 12) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 56))
+                                .foregroundStyle(.green)
+                            Text(String(localized: "这张码已经扫过了"))
+                                .font(.headline)
+                            Text(String(localized: "不能再用了 —— 要再传一次，点下面的「重新出码」。"))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 18)
+                        .listRowBackground(Color.clear)
+                    } footer: {
+                        Text(server.status)
+                    }
+
+                // ③ 正在准备 / 出错了
+                case .preparing, .failed:
                     Section {
                         HStack(spacing: 12) {
-                            ProgressView()
+                            if server.phase == .preparing {
+                                ProgressView()
+                            } else {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .foregroundStyle(.orange)
+                            }
                             Text(server.status.isEmpty ? String(localized: "正在准备…") : server.status)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
@@ -577,21 +657,14 @@ struct QrShowView: View {
                     }
                 }
 
-                if !server.status.isEmpty, server.ticket != nil {
-                    Section {
-                        Text(server.status)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                // 传完 / 过期 / 出码失败 → 给一条「再来一次」，别让人只能退出重进
-                if server.sent || server.expired || (!server.running && server.ticket == nil) {
+                // 传完了 / 出错了 → 给一条「再来一次」，别让人只能退出重进
+                if server.phase == .used || server.phase == .failed {
                     Section {
                         Button(String(localized: "重新出码")) { server.start() }
                     }
                 }
             }
+            .animation(.easeInOut(duration: 0.25), value: server.phase)
             .navigationTitle(String(localized: "二维码传输"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
