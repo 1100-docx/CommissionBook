@@ -28,6 +28,11 @@ struct PrivacyContent: View {
     // 版本号（渲对照图时会替成固定值）
     let version: String
     let build: String
+    /// 自己带不带 ScrollView。
+    ///   true  = 设置里点进来那种（自己滚）
+    ///   false = 开屏那道隐私门用（**外面**已经有 ScrollView，它要靠那个滚动位置
+    ///           判断「用户读到底了没有」，这里再套一层就测不到了）
+    var scrolls: Bool = true
 
     private var pageBG: Color { Color(.systemGroupedBackground) }
     private var cardBG: Color { Color(.secondarySystemGroupedBackground) }
@@ -101,9 +106,9 @@ struct PrivacyContent: View {
 
     // MARK: 页面
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
+    /// 九节正文（不含滚动容器）—— 两道用法共用这一份，别复制
+    private var inner: some View {
+        VStack(spacing: 16) {
 
                 // 头卡：一句话结论 + 版本
                 card {
@@ -184,8 +189,15 @@ struct PrivacyContent: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 16)
+    }
+
+    var body: some View {
+        if scrolls {
+            ScrollView { inner }
+                .background(pageBG)
+        } else {
+            inner
         }
-        .background(pageBG)
     }
 }
 // >>> RENDER:END

@@ -46,6 +46,10 @@ struct RootTabView: View {
     @State private var wantHelpAfterGuide = false
     /// 帮助 Sheet 真的出现在屏幕上了没有 —— 用来判断系统有没有把这次弹窗吞掉
     @State private var helpDidAppear = false
+    /// 这一版隐私政策读过了没有（开屏那道门用，见 PrivacyGate.swift）
+    @State private var privacyAgreed = PrivacyPolicy.agreed
+    /// 开屏隐私门要不要显示
+    @State private var showPrivacyGate = false
     /// 当前模式那一摞：买家约的稿 / 画师接的单，各记各的
     private var modeItems: [Commission] { items.filter { $0.mode == appMode } }
     @State private var locked = false
@@ -185,11 +189,21 @@ struct RootTabView: View {
             .overlay { lockOverlay }
             .onAppear(perform: lockNow)
             .onChange(of: scenePhase, perform: onScenePhaseChanged)
-            // ⚠️ 帮助 Sheet 挂在**最外层**（2026-12-03 挪这儿）。
+            // 帮助 Sheet 挂在**最外层**（2026-12-03 挪这儿）。
             //    以前它夹在两个 .alert 中间：那是「同一个视图身上既挂 alert 又挂 sheet」，
             //    SwiftUI 在这种叠法下容易把弹窗请求丢掉 —— 症状正是「点了按钮没反应」。
             //    挂到最外圈以后，presenter 换成最稳定的那一层，切页签也不会把它带走。
             .sheet(isPresented: $showHelp, content: helpSheet)
+            // 开屏隐私门（2026-12-03 加，见 PrivacyGate.swift）。
+            // 全屏、不许下滑关掉，必须滚到底再点右上角那颗 ✓。
+            .fullScreenCover(isPresented: $showPrivacyGate, onDismiss: afterPrivacyGate) {
+                PrivacyGateView {
+                    PrivacyPolicy.markAgreed()
+                    privacyAgreed = true
+                    showPrivacyGate = false
+                }
+            }
+            .onAppear(perform: openPrivacyGateIfNeeded)
     }
 
     // MARK: - body 内联动作（抽成方法，避免 SwiftUI 推断超时）
@@ -204,7 +218,7 @@ struct RootTabView: View {
     }
 
     private func onModeChosenChanged(_ chosen: Bool) {
-        guard chosen, !guideShown else { return }
+        guard chosen, !guideShown, privacyAgreed else { return }
         Task {
             try? await Task.sleep(nanoseconds: 600_000_000)
             showGuide = true
@@ -212,9 +226,29 @@ struct RootTabView: View {
     }
 
     private func showGuideIfNeeded() async {
-        guard modeChosen, !guideShown else { return }
+        // ⚠️ 隐私门还盖着的时候别把那层引导弹出来 —— 它自己会浮到门上面去，
+        //    看着像「隐私政策上压了个弹窗」。等门关了再说（见 afterPrivacyGate）。
+        guard modeChosen, !guideShown, privacyAgreed else { return }
         try? await Task.sleep(nanoseconds: 1_200_000_000)
+        guard privacyAgreed, !guideShown else { return }
         showGuide = true
+    }
+
+    // MARK: 开屏隐私门
+
+    /// 这一版政策没读过 → 开门
+    private func openPrivacyGateIfNeeded() {
+        guard !privacyAgreed else { return }
+        showPrivacyGate = true
+    }
+
+    /// 门关上了 —— 这时才轮到「不会用？都在设置里」那层引导
+    private func afterPrivacyGate() {
+        guard privacyAgreed, modeChosen, !guideShown else { return }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            showGuide = true
+        }
     }
 
     private func onDeadlineRemindersChanged(_ isOn: Bool) {
