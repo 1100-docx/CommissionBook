@@ -113,25 +113,24 @@ struct ArtistListView: View {
                     let group = sort.apply(rows(in: d.id))
                     let isFolded = collapsed.contains(d.id)
 
-                    Section {
-                        if isFolded {
-                            EmptyView()
-                        } else if group.isEmpty {
-                            Text(String(localized: "这一档还没有\(mode.other)"))
-                                .font(.footnote)
-                                .foregroundStyle(.tertiary)
-                        } else {
-                            ForEach(group) { g in
-                                NavigationLink {
-                                    ArtistDetailView(name: g.name, items: items,
-                                                     allItems: $allItems, mode: mode)
-                                } label: {
-                                    row(g)
+                    // ⚠️ 2026-12-03 晚（逸风：「没有画师/客户的话就不显示分类了呀」）：
+                    //    这一档里一个人都没有 → **整段不显示**，不留空段头、也不留
+                    //    「这一档还没有画师」那行字。空清单就该是空清单。
+                    if !group.isEmpty {
+                        Section {
+                            if !isFolded {
+                                ForEach(group) { g in
+                                    NavigationLink {
+                                        ArtistDetailView(name: g.name, items: items,
+                                                         allItems: $allItems, mode: mode)
+                                    } label: {
+                                        row(g)
+                                    }
                                 }
                             }
+                        } header: {
+                            header(d, count: group.count, isFolded: isFolded)
                         }
-                    } header: {
-                        header(d, count: group.count, isFolded: isFolded)
                     }
                 }
             }
@@ -172,14 +171,17 @@ struct ArtistListView: View {
                 if isFolded {
                     // 收起来了才报人数 —— 展开着的时候数字就在下面的行里，不用重复报
                     Text(verbatim: "\(count)")
+                        .font(.subheadline)
                         .foregroundStyle(.tint)
                         .monospacedDigit()
                     Image(systemName: "chevron.right")
-                        .font(.caption2.weight(.semibold))
+                        // ⚠️ 2026-12-03：逸风「小箭头要跟数字一样大」——
+                        //    原来这里是 caption2，比数字小一号，看着像配错的对。
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.tint)
                 } else {
                     Image(systemName: "chevron.down")
-                        .font(.caption2.weight(.semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.tint)
                 }
             }

@@ -31,7 +31,8 @@ struct LockScreen: View {
                 // 中间：蓝色线稿 + 两行字
                 VStack(spacing: 14) {
                     Image(systemName: Biometrics.symbol)
-                        .font(.system(size: 54, weight: .light))
+                        // ⚠️ 2026-12-03：逸风「Face ID 的图标调到 75 大小」（原来是 54）
+                        .font(.system(size: 75, weight: .light))
                         .foregroundStyle(.tint)
 
                     VStack(spacing: 6) {
