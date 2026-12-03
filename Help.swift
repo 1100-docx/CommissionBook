@@ -111,8 +111,8 @@ enum HelpBook {
             HelpGroup(id: "pages", title: String(localized: "\(mode.other)和统计"), entries: [
                 HelpEntry(id: "artist",
                           title: String(localized: "\(mode.other)页"),
-                          desc: String(localized: "按分类分段，一段里一个人多少单、一共多少钱；点进去能写联系方式、改分类。"),
-                          path: String(localized: "底部第二个标签")),
+                          desc: String(localized: "按分类分段，段头点一下能收起；一行里是约过几次、最近一次、一共多少钱。点进去能写联系方式、改分类。"),
+                          path: String(localized: "底部第二个标签；左上角那颗箭头换排序")),
                 HelpEntry(id: "category",
                           title: String(localized: "\(mode.other)分类"),
                           desc: String(localized: "给\(mode.other)分组。内置那两档只能改名、不能删——它们是「没标过」和「分类被删了」的落点。"),

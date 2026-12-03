@@ -1,15 +1,67 @@
 //
 //  Artists.swift
 //
-//  画师 / 客户页（2026-12-03 按分类分组补回来）。
+//  画师 / 客户页（2026-12-03 按逸风的截图重做）。
 //
-//  原版这一页是**按分类分段**的：常稿画师一档、模版画师一档、你自己加的排在后面，
-//  点一档进去能看这一档里都有谁。重建成新工程时退化成了一个平列表，
-//  分类那套也跟着没了 —— 逸风报的就是这个。
+//  截图里的样子：
+//    · 大标题「画师」，左上角一颗圆形的「排序」按钮（上下箭头）
+//    · 每档分类是一段：段头是灰色的分类名，右边一枚蓝色箭头
+//      —— 收起来的显示「蓝色的人数 + ›」，展开的显示「⌄」
+//    · 每一行：圆头像 + 名字（粗）+「约过 N 次 最近 9月26日」+ 右边金额 + ›
+//
+//  ⚠️ 顶栏那颗排序按钮和账本页那颗是同一个意思（左边箭头换排序），
+//     只是这一页排的是「人」，不是「单子」。
 //
 
 import SwiftUI
 import PhotosUI
+
+// MARK: - 一个「对方」的汇总
+
+struct ArtistSummary: Identifiable {
+    let name: String
+    let count: Int
+    let money: Double
+    /// 最近一次下单是哪天
+    let latest: Date
+
+    var id: String { name }
+
+    /// 「最近 9月26日」
+    var latestText: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "zh_CN")
+        f.dateFormat = "M月d日"
+        return String(localized: "最近 \(f.string(from: latest))")
+    }
+}
+
+// MARK: - 排序
+
+enum PersonSort: String, CaseIterable, Identifiable {
+    case recent, money, count, name
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .recent: return String(localized: "最近约稿")
+        case .money:  return String(localized: "金额从高到低")
+        case .count:  return String(localized: "约稿次数")
+        case .name:   return String(localized: "名字")
+        }
+    }
+
+    func apply(_ list: [ArtistSummary]) -> [ArtistSummary] {
+        switch self {
+        case .recent: return list.sorted { $0.latest > $1.latest }
+        case .money:  return list.sorted { $0.money > $1.money }
+        case .count:  return list.sorted { $0.count > $1.count }
+        // 名字：中英文混着排，用 localizedStandard 才不会把英文全丢到最前面
+        case .name:   return list.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        }
+    }
+}
 
 // MARK: - 画师 / 客户列表
 
@@ -18,57 +70,68 @@ struct ArtistListView: View {
     @Binding var allItems: [Commission]
     let mode: AppMode
 
-    /// 分类清单（跟着设置里改立即变）
+    /// 分类清单（设置里一改，这里立刻跟着变）
     @State private var defs: [(id: String, name: String, builtIn: Bool)] = []
+    @State private var sort: PersonSort = .recent
+    /// 哪几档被收起来了（默认全展开 —— 收起来是用户自己的动作）
+    @State private var collapsed: Set<String> = []
 
-    /// 这一摞里出现过的对方：名字 / 几单 / 一共多少钱（按钱倒序）
-    private var people: [(name: String, count: Int, money: Double)] {
-        let d = Dictionary(grouping: items) { $0.artist }
-        return d.map { (name: $0.key.isEmpty ? mode.otherBlank : $0.key,
-                        count: $0.value.count,
-                        money: $0.value.reduce(0) { $0 + $1.total }) }
-                .sorted { $0.money > $1.money }
+    /// 这一摞里出现过的对方，按名字归堆
+    private var everybody: [ArtistSummary] {
+        let blank = mode.otherBlank
+        let grouped = Dictionary(grouping: items) { $0.artist }
+        return grouped.map { name, list in
+            ArtistSummary(name: name.isEmpty ? blank : name,
+                          count: list.count,
+                          money: list.reduce(0) { $0 + $1.total },
+                          latest: list.map(\.date).max() ?? .distantPast)
+        }
     }
 
     /// 某一档里有谁
-    private func rows(in categoryId: String) -> [(name: String, count: Int, money: Double)] {
+    private func rows(in categoryId: String) -> [ArtistSummary] {
         let blank = mode.otherBlank
-        return people.filter { p in
-            // 「未填画师」那种空名字不参与分类，统一落在第一档里（不然它会单独飘着）
-            p.name == blank ? categoryId == (defs.first?.id ?? "") : CategoryStore.category(of: p.name, mode: mode) == categoryId
+        let first = defs.first?.id ?? ""
+        return everybody.filter { p in
+            // 「未填画师」那种空名字不参与分类，固定在**第一档**里 ——
+            // 不然它会因为没有归属而彻底消失（原版 grouped() 也是这个落点）
+            p.name == blank
+                ? categoryId == first
+                : CategoryStore.category(of: p.name, mode: mode) == categoryId
         }
     }
 
     var body: some View {
         NavigationStack {
             List {
-                if people.isEmpty {
+                if everybody.isEmpty {
                     ContentUnavailableView(mode.otherBlank, systemImage: "person.2",
                                            description: Text(String(localized: "记一单就有了")))
                 }
+
                 ForEach(defs, id: \.id) { d in
-                    let group = rows(in: d.id)
-                    if !group.isEmpty {
-                        Section(d.name) {
-                            ForEach(group, id: \.name) { g in
+                    let group = sort.apply(rows(in: d.id))
+                    let isFolded = collapsed.contains(d.id)
+
+                    Section {
+                        if isFolded {
+                            EmptyView()
+                        } else if group.isEmpty {
+                            Text(String(localized: "这一档还没有\(mode.other)"))
+                                .font(.footnote)
+                                .foregroundStyle(.tertiary)
+                        } else {
+                            ForEach(group) { g in
                                 NavigationLink {
                                     ArtistDetailView(name: g.name, items: items,
                                                      allItems: $allItems, mode: mode)
                                 } label: {
-                                    HStack {
-                                        AvatarCircle(name: g.name, size: 36)
-                                        VStack(alignment: .leading) {
-                                            Text(g.name).font(.headline)
-                                            Text(String(localized: "\(g.count) 单"))
-                                                .font(.caption).foregroundStyle(.secondary)
-                                        }
-                                        Spacer()
-                                        Text(cbMoney(g.money))
-                                            .font(.subheadline.bold()).monospacedDigit()
-                                    }
+                                    row(g)
                                 }
                             }
                         }
+                    } header: {
+                        header(d, count: group.count, isFolded: isFolded)
                     }
                 }
             }
@@ -77,6 +140,72 @@ struct ArtistListView: View {
             .onReceive(NotificationCenter.default.publisher(for: CategoryStore.changed)) { _ in
                 defs = CategoryStore.defs(mode: mode)
             }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    // 排序：点这颗箭头换一种排法（照账本页那颗的写法）
+                    Menu {
+                        Picker(String(localized: "排序"), selection: $sort) {
+                            ForEach(PersonSort.allCases) { s in
+                                Text(s.label).tag(s)
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "arrow.up.arrow.down")
+                    }
+                }
+            }
+            .animation(.snappy(duration: 0.24), value: sort)
+            .animation(.snappy(duration: 0.24), value: collapsed)
+        }
+    }
+
+    // MARK: 段头
+
+    private func header(_ d: (id: String, name: String, builtIn: Bool),
+                        count: Int, isFolded: Bool) -> some View {
+        Button {
+            if isFolded { collapsed.remove(d.id) } else { collapsed.insert(d.id) }
+        } label: {
+            HStack(spacing: 6) {
+                Text(d.name)
+                Spacer()
+                if isFolded {
+                    // 收起来了才报人数 —— 展开着的时候数字就在下面的行里，不用重复报
+                    Text(verbatim: "\(count)")
+                        .foregroundStyle(.tint)
+                        .monospacedDigit()
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.tint)
+                } else {
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.tint)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: 一行
+
+    private func row(_ g: ArtistSummary) -> some View {
+        HStack(spacing: 12) {
+            AvatarCircle(name: g.name, size: 40)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(g.name).font(.headline)
+                HStack(spacing: 6) {
+                    Text(String(localized: "约过 \(g.count) 次"))
+                    Text(g.latestText)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            Text(cbMoney(g.money))
+                .font(.subheadline.bold())
+                .monospacedDigit()
         }
     }
 }
