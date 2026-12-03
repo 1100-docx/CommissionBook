@@ -83,6 +83,32 @@ enum Backup {
         return o
     }
 
+    /// 一份 JSON 是不是备份？只看内容，不看文件名。
+    ///
+    /// - 光秃秃数组 → 是（老版本 iOS / 安卓直接导出的形状）
+    /// - 字典里有 `commissions` → 是
+    /// - 字典里有 `ciphertext` → 是（加密备份），解得开就报条数，解不开就报读不出来
+    /// - 解析得出来但一样都不占 → **不是**（`avatars.json` 的「画师名 → base64」、
+    ///   `categories.json`、`crashlog.json` 全落在这一档）
+    /// - 完全解析不出来（`nil`，比如 JSON 被截断）→ 仍然当候选，界面显示「读不出来」，
+    ///   否则用户会以为文件被 App 吞了
+    static func classify(_ json: Any?) -> (isBackup: Bool, count: Int?, encrypted: Bool) {
+        guard let json else { return (true, nil, false) }
+        if let arr = json as? [Any] { return (true, arr.count, false) }
+        guard let obj = json as? [String: Any] else { return (false, nil, false) }
+        let encrypted = obj["encrypted"] as? Bool ?? false
+        if let arr = obj["commissions"] as? [Any] { return (true, arr.count, encrypted) }
+        if let cipher = obj["ciphertext"] as? String {
+            if let plain = BackupCrypto.decrypt(cipher),
+               let inner = (try? JSONSerialization.jsonObject(with: plain)) as? [String: Any],
+               let arr = inner["commissions"] as? [Any] {
+                return (true, arr.count, encrypted)
+            }
+            return (true, nil, encrypted)
+        }
+        return (false, nil, encrypted)
+    }
+
     /// 列出所有候选备份（固定名快照排除；按时间倒序）
     ///
     /// ⚠️ 2026-12-03 修（逸风：「文件夹里有一个文件，但是识别不到」）：
@@ -97,22 +123,46 @@ enum Backup {
     ///   ③ 加密备份原来也只当读不出来。现在先试着自己解一遍，解得开就报条数。
     static func candidates() -> [BackupCandidate] {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        // App 自己的家底，不是备份，别混进候选单里
+        return scan(docsRoot: docs, backupsDir: folder)
+    }
+
+    /// 真正的扫描逻辑。
+    ///
+    /// 拆成带参数的函数是为了能在 macOS 上拿临时目录做回归测试
+    /// （`tools/backup_scan_test/`）—— 不然只能在手机上点，点了也说不清哪条该出现。
+    static func scan(docsRoot docs: URL, backupsDir: URL) -> [BackupCandidate] {
+        // App 自己的家底，不是备份，别混进候选单里。
+        //
+        // ⚠️ 2026-12-03 逸风报「总是把 avatars.json 识别成备份文件」——
+        //    这张单子当时漏了头一天才加的头像文件，于是「画师名 → base64」
+        //    那个字典被当成备份列出来了。
+        //    教训：靠人工维护的排除表一定会跟着功能漂。所以现在有两道闸：
+        //      ① 名字闸（这里）—— 兜住 App 自己写盘的每一个文件
+        //      ② 内容闸（上面 classify）—— 解析得出来但不是备份形状的一律不列
+        //    新加写盘文件时先跑一遍：
+        //      grep -rn 'appendingPathComponent(".*\.json")' --include=*.swift .
+        //    回归检查：python3 tools/backup_internal_files_test.py
         let internalNames: Set<String> = ["commissions.json", "artistNotes.json",
-                                         "categories.json", "crashlog.json"]
+                                          "categories.json", "crashlog.json",
+                                          "avatars.json"]
+        // 带前缀的临时件 / 病历本：扫码落地件、读不出来时留的坏文件副本
+        let internalPrefixes = ["qr-incoming-", "commissions-读不出来-"]
+        func isInternal(_ name: String) -> Bool {
+            internalNames.contains(name) || internalPrefixes.contains { name.hasPrefix($0) }
+        }
 
         var urls: [URL] = []
         // ① 备份子文件夹（固定名快照不算候选 —— 它只是给「文件」App 显形用的）
-        if let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) {
+        if let names = try? FileManager.default.contentsOfDirectory(atPath: backupsDir.path) {
             for n in names where n.lowercased().hasSuffix(".json")
                 && n != snapshotURL.lastPathComponent {
-                urls.append(folder.appendingPathComponent(n))
+                urls.append(backupsDir.appendingPathComponent(n))
             }
         }
         // ② Documents 根目录 —— 「文件」App 里显示成「约稿账本」的就是这一层
         if let names = try? FileManager.default.contentsOfDirectory(atPath: docs.path) {
             for n in names where n.lowercased().hasSuffix(".json")
-                && !internalNames.contains(n) {
+                && !isInternal(n) {
                 urls.append(docs.appendingPathComponent(n))
             }
         }
@@ -124,31 +174,17 @@ enum Backup {
         for url in urls {
             guard let data = try? Data(contentsOf: url) else { continue }
             let json = try? JSONSerialization.jsonObject(with: data)
-
-            var count: Int?
-            var encrypted = false
-            if let obj = json as? [String: Any] {
-                encrypted = obj["encrypted"] as? Bool ?? false
-                if let arr = obj["commissions"] as? [Any] {
-                    count = arr.count
-                } else if let cipher = obj["ciphertext"] as? String {
-                    // 加密备份：能解开就报条数，解不开就老实说读不出来
-                    if let plain = BackupCrypto.decrypt(cipher),
-                       let inner = (try? JSONSerialization.jsonObject(with: plain)) as? [String: Any],
-                       let arr = inner["commissions"] as? [Any] {
-                        count = arr.count
-                    }
-                }
-            } else if let arr = json as? [Any] {
-                // 光秃秃的数组（老版本 / 安卓直接导的）—— 这种也算备份
-                count = arr.count
-            }
-            // 完全解析不出来：count 留 nil，照样进列表（否则用户以为文件被吞了）
+            let verdict = classify(json)
+            // 解析得出来、却不是备份形状（`avatars.json` 那种「画师名 → base64」的字典）
+            // → 这不是备份，别列出来误导人。
+            // 完全解析不出来（nil）的反而要列 —— 那可能是被截断的备份。
+            if !verdict.isBackup { continue }
 
             let mod = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
                 ?? (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate)
                 ?? .distantPast
-            out.append(BackupCandidate(url: url, count: count, encrypted: encrypted, modified: mod))
+            out.append(BackupCandidate(url: url, count: verdict.count,
+                                       encrypted: verdict.encrypted, modified: mod))
         }
         return out.sorted { $0.modified > $1.modified }
     }
