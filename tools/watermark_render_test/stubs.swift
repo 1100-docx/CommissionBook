@@ -1,0 +1,27 @@
+//
+//  stubs.swift
+//
+//  只为了让 `Watermark.swift` 能在 macOS 上单独渲染。
+//  `WatermarkStyle` / `Watermark.color` 是从 Models.swift **逐字抄来的**
+//  （那两段只依赖 SwiftUI，抄过来才能独立编译）。
+//
+
+import SwiftUI
+
+struct WatermarkStyle {
+    var text: String
+    var colorArgb: Int
+    var percent: Double
+}
+
+enum Watermark {
+    static let defaultColorArgb: Int = 0xFFFFFFFF
+    static let defaultPercent: Double = 30
+
+    static func color(_ argb: Int) -> Color {
+        Color(red:   Double((argb >> 16) & 0xFF) / 255,
+              green: Double((argb >> 8) & 0xFF) / 255,
+              blue:  Double(argb & 0xFF) / 255,
+              opacity: Double((argb >> 24) & 0xFF) / 255)
+    }
+}
