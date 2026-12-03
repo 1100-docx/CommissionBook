@@ -138,6 +138,13 @@ struct SettingsView: View {
         case phrases    // 常用语（2026-10-09 加，#7）：增删改
         case qrShow     // 二维码传输（2026-10-08 加）：旧手机出码（**原生 Sheet**）
         case qrScan     // 二维码传输（2026-10-08 加）：新手机扫码（**全屏黑底相机**）
+        // ⚠️ 2026-12-03 加的这三条，是给**设置搜索**用的入口。
+        //    分类和换图标本来是页内的一节（NavigationLink / 内嵌网格），
+        //    搜索面板里点到了得有个地方去 —— 于是各包一层 Sheet。
+        //    「为什么做这个」本来就是一段死文字，包一层能看全。
+        case categories // 画师 / 客户分类
+        case appIcon    // 换个图标
+        case purpose    // 为什么做这个
         // ⚠️ 帮助页原来也在这儿有个 case，2026-10-01 挪出去了：
         //    底栏角标和首启引导都要「跳设置页 + 掀开帮助」，只好把它的状态提到 RootTabView。
         var id: String { rawValue }
@@ -738,6 +745,47 @@ struct SettingsView: View {
                 switch which {
                 case .restore:
                     restorePicker
+                case .categories:
+                    NavigationStack {
+                        CategoryManagerView(mode: appMode)
+                            .toolbar {
+                                ToolbarItem(placement: .confirmationAction) {
+                                    Button("完成") { sheet = nil }
+                                }
+                            }
+                    }
+                case .appIcon:
+                    NavigationStack {
+                        ScrollView {
+                            AppIconPicker()
+                                .padding(.horizontal, 16)
+                                .padding(.top, 8)
+                        }
+                        .navigationTitle("换个图标")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("完成") { sheet = nil }
+                            }
+                        }
+                    }
+                case .purpose:
+                    NavigationStack {
+                        ScrollView {
+                            Text(purpose)
+                                .font(.callout)
+                                .lineSpacing(5)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(20)
+                        }
+                        .navigationTitle("为什么做这个")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("完成") { sheet = nil }
+                            }
+                        }
+                    }
                 case .privacy:
                     NavigationStack {
                         PrivacyPolicyView()
@@ -885,6 +933,16 @@ struct SettingsView: View {
                   kind: .segment($appModeRaw,
                                  options: AppMode.allCases.map { (value: $0.rawValue, label: $0.label) })),
 
+            // ⚠️ 2026-12-03 补（逸风：「搜分类搜不出来啊」）：
+            //    第一版我把「分类」「换个图标」「为什么做这个」漏了 —— 它们不是开关也不是
+            //    子页按钮（一个是 NavigationLink、一个是内嵌网格、一段死文字），
+            //    当时图省事跳过了。现在各自包了一层 Sheet，一并收进索引。
+            .init(id: "categories",
+                  title: appMode.other + String(localized: "分类"),
+                  section: String(localized: "分类"),
+                  keywords: "分类 分组 标签 归类 常稿 模版 tag category",
+                  kind: .open { sheet = .categories }),
+
             .init(id: "appearance",
                   title: String(localized: "外观"),
                   section: String(localized: "外观"),
@@ -914,6 +972,12 @@ struct SettingsView: View {
                   keywords: "后台 模糊 快照 隐私 遮挡",
                   kind: .toggle($blurInBackground)),
 
+            .init(id: "appIcon",
+                  title: String(localized: "换个图标"),
+                  section: String(localized: "换个图标"),
+                  keywords: "图标 桌面 配色 换图标 icon logo 封面",
+                  kind: .open { sheet = .appIcon }),
+
             .init(id: "haptics",
                   title: String(localized: "震动强度"),
                   section: String(localized: "触感"),
@@ -927,6 +991,18 @@ struct SettingsView: View {
                   keywords: "通知 提醒 截止 到期 告警",
                   kind: .toggle($deadlineReminders)),
 
+            .init(id: "reminderTime",
+                  title: String(localized: "提醒时间"),
+                  section: String(localized: "提醒"),
+                  keywords: "提醒 时间 几点 几点钟 晚上",
+                  kind: .time(reminderTime)),
+
+            .init(id: "backupFolder",
+                  title: String(localized: "备份文件夹"),
+                  section: String(localized: "备份与恢复"),
+                  keywords: "备份 文件夹 几份 位置 在哪",
+                  kind: .info(value: backupFolderSummary)),
+
             .init(id: "autoBackup",
                   title: String(localized: "自动备份（每周）"),
                   section: String(localized: "备份与恢复"),
@@ -938,6 +1014,12 @@ struct SettingsView: View {
                   section: String(localized: "备份与恢复"),
                   keywords: "备份 导出 json 保存 存一份",
                   kind: .open { backupNow() }),
+
+            .init(id: "shareBackup",
+                  title: String(localized: "分享备份（发给自己 / 微信）"),
+                  section: String(localized: "备份与恢复"),
+                  keywords: "分享 发出去 微信 隔空投送 备份",
+                  kind: .open { askSharePrivacy = true }),
 
             .init(id: "restore",
                   title: String(localized: "从「我的 iPhone」文件夹恢复"),
@@ -962,6 +1044,24 @@ struct SettingsView: View {
                   section: String(localized: "帮助"),
                   keywords: "帮助 说明 教程 怎么用 引导",
                   kind: .open { onOpenHelp() }),
+
+            .init(id: "version",
+                  title: String(localized: "版本"),
+                  section: String(localized: "关于"),
+                  keywords: "版本 版本号 更新 第几版 version build",
+                  kind: .info(value: version)),
+
+            .init(id: "author",
+                  title: String(localized: "作者"),
+                  section: String(localized: "关于"),
+                  keywords: "作者 谁做的 做的 筱樾",
+                  kind: .info(value: String(localized: "筱樾"))),
+
+            .init(id: "purpose",
+                  title: String(localized: "为什么做这个"),
+                  section: String(localized: "为什么做这个"),
+                  keywords: "为什么 初衷 作者 来历 缘由",
+                  kind: .open { sheet = .purpose }),
 
             .init(id: "privacy",
                   title: String(localized: "隐私政策"),

@@ -23,6 +23,10 @@ enum SettingsSearchKind {
     case toggle(Binding<Bool>)
     /// 分段选择器（外观 / 使用模式 / 震感这种）
     case segment(Binding<String>, options: [(value: String, label: String)])
+    /// 时间选择（提醒时间那一行）
+    case time(Binding<Date>)
+    /// 只读信息（版本、作者、备份文件夹这种诊断行 —— 看得到、改不了）
+    case info(value: String)
     /// 点开就跳过去（子页 / 系统设置 / 系统弹窗）
     case open(() -> Void)
 }
@@ -97,6 +101,14 @@ struct SettingsSearchResults: View {
                 .labelsHidden()
             }
             .padding(.vertical, 3)
+
+        case .info(let value):
+            LabeledContent(e.title, value: value)
+                .font(.callout)
+
+        case .time(let binding):
+            DatePicker(e.title, selection: binding, displayedComponents: .hourAndMinute)
+                .padding(.vertical, 3)
 
         case .open(let action):
             Button {
