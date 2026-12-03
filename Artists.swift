@@ -76,6 +76,45 @@ struct ArtistListView: View {
     /// 哪几档被收起来了（默认全展开 —— 收起来是用户自己的动作）
     @State private var collapsed: Set<String> = []
 
+    /// 搜索框里打的字（2026-12-03 加）
+    @State private var search = ""
+
+    /// 正在搜吗
+    private var searching: Bool {
+        !search.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    /// 搜到的人：**名字和备注都能搜**（备注里常写联系方式、常用价、脾气 —— 那才是真要找的东西）
+    private var hits: [ArtistSummary] {
+        let q = search.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return [] }
+        let notes = Storage.loadNotes()
+        return sort.apply(everybody).filter { p in
+            p.name.localizedCaseInsensitiveContains(q)
+                || (notes[p.name] ?? "").localizedCaseInsensitiveContains(q)
+        }
+    }
+
+    /// 搜索时的结果段（不分档平铺 —— 分档会把一个人拆到好几段里，反而难找）
+    @ViewBuilder private var searchSection: some View {
+        if hits.isEmpty {
+            ContentUnavailableView.search(text: search)
+        } else {
+            Section {
+                ForEach(hits) { g in
+                    NavigationLink {
+                        ArtistDetailView(name: g.name, items: items,
+                                         allItems: $allItems, mode: mode)
+                    } label: {
+                        row(g)
+                    }
+                }
+            } header: {
+                Text(String(localized: "找到 \(hits.count) 位"))
+            }
+        }
+    }
+
     /// 这一摞里出现过的对方，按名字归堆
     private var everybody: [ArtistSummary] {
         let blank = mode.otherBlank
@@ -104,6 +143,12 @@ struct ArtistListView: View {
     var body: some View {
         NavigationStack {
             List {
+                // 搜索中：只留结果段，分档那套整块收走
+                if searching {
+                    searchSection
+                }
+
+                if !searching {
                 if everybody.isEmpty {
                     ContentUnavailableView(mode.otherBlank, systemImage: "person.2",
                                            description: Text(String(localized: "记一单就有了")))
@@ -133,8 +178,15 @@ struct ArtistListView: View {
                         }
                     }
                 }
+                }   // ← if !searching
             }
             .navigationTitle(mode.other)
+            // 搜索（2026-12-03 加）。.always：这页不刷屏，搜索框常驻更好找
+            .searchable(text: $search,
+                        placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: mode.searchHint)
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
             .onAppear { defs = CategoryStore.defs(mode: mode) }
             .onReceive(NotificationCenter.default.publisher(for: CategoryStore.changed)) { _ in
                 defs = CategoryStore.defs(mode: mode)

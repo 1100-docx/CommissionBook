@@ -151,6 +151,9 @@ struct SettingsView: View {
     }
     @State private var sheet: SettingsSheet?
 
+    /// 设置搜索框里打的字（2026-12-03 加，见 SettingsSearch.swift）
+    @State private var query = ""
+
     /// 彩蛋（2026-10-06 加）：版本号被连点了多少下 —— 满 7 下弹那张小单子。
     @State private var versionTaps = 0
 
@@ -370,12 +373,10 @@ struct SettingsView: View {
                     // 要关掉？先验一次本人。
                     // 不验的话：手机借人看一眼、或者被谁拿到，打开设置一拨就关了 ——
                     // 保护开关能随手关掉，等于门没锁
+                    // ⚠️ 2026-12-03：「关掉前先验一次」这个 onChange 挪到 List 上了
+                    //    （见 body 末尾）—— 搜索面板里也能拨这个开关，
+                    //    行为挂在行上就只对那一行生效，两处迟早打架。
                     Toggle("用 Face ID 保护", isOn: $lockEnabled)
-                        .onChange(of: lockEnabled) { _, isOn in
-                            guard !isOn else { return }          // 只在「被关掉」的时候拦
-                            verifyIdentity(String(localized: "用 Face ID 保护"),
-                                           refused: { lockEnabled = true })
-                        }
 
                     // 后台模糊只在「保护开着」的时候才有意义 ——
                     // 保护一关，就既不锁也不糊，所以这个开关也跟着藏起来
@@ -472,16 +473,8 @@ struct SettingsView: View {
                     // 自动备份 —— **放在第一位**。
                     // 2026-09-29 挪上来的：它原先排在最后，逸风翻遍了设置也没看见，
                     // 以为新功能没上（我们俩对着两份包争论了半天）。以后新开关一律往前提。
+                    // ⚠️ 2026-12-03：排期那个 onChange 也挪到 List 上了，理由同上。
                     Toggle("自动备份（每周）", isOn: $autoBackup)
-                        .onChange(of: autoBackup) { _, on in
-                            // ⚠️ @AppStorage 是直接写 UserDefaults 的，绕过了
-                            //    BackupScheduler 里那个 setter —— 所以排期得在这儿
-                            //    手动叫一次，不然拨了开关其实什么都没发生
-                            if on { BackupScheduler.schedule() } else { BackupScheduler.cancel() }
-                            backupNote = on
-                                ? String(localized: "已开 —— 手机充电 + 锁屏的时候，系统会挑时间每周备一份")
-                                : String(localized: "已关（已经存好的备份不会删）")
-                        }
 
                     // 诊断行：直接告诉你那个文件夹里到底有没有东西。
                     // 逸风报「文件夹里什么都没有」的时候，光猜没意义 —— 把事实摆出来。
@@ -495,10 +488,7 @@ struct SettingsView: View {
                     // 所以主按钮改成「App 自己写进文件夹」：一步到位、不过系统 UI；
                     // 分享面板降级成次要按钮，只负责「发出去」。
                     Button {
-                        let url = Backup.makeFile(manual: true)
-                        exportURL = url
-                        backupNote = url.map { String(localized: "已存到文件夹 ✓ \($0.lastPathComponent)") }
-                                     ?? String(localized: "写入失败 —— 看看下面那行「备份文件夹」里有几份")
+                        backupNow()
                     } label: {
                         Label("立即备份一份", systemImage: "externaldrive.badge.plus")
                     }
@@ -839,7 +829,178 @@ struct SettingsView: View {
                 Text("备份是一份明文的 JSON 文件：里面有你的约稿记录、金额、备注、画师联系方式，参考图也在里头（base64 编码）。发给谁，就等于把这些全交给他了 —— 请妥善保管这份文件。")
             }
             // （导报表前那句提醒已随功能撤掉，2026-10-07）
+            //
+            // ⚠️ 2026-12-03：下面这两个 onChange 原来挂在各自那一行上（Toggle(...).onChange），
+            //    现在搜索面板里也能拨这两个开关 —— 行为挂在行上就只对那一行生效，
+            //    两处各管一半必然打架。挪到 List 上：不管从哪儿拨，都走同一条路。
+            .onChange(of: lockEnabled) { _, isOn in
+                guard !isOn else { return }          // 只在「被关掉」的时候拦
+                verifyIdentity(String(localized: "用 Face ID 保护"),
+                               refused: { lockEnabled = true })
+            }
+            .onChange(of: autoBackup) { _, on in
+                // @AppStorage 直接写 UserDefaults，绕过 BackupScheduler 的 setter ——
+                // 排期得手动叫一次，不然拨了开关其实什么都没发生
+                if on { BackupScheduler.schedule() } else { BackupScheduler.cancel() }
+                backupNote = on
+                    ? String(localized: "已开 —— 手机充电 + 锁屏的时候，系统会挑时间每周备一份")
+                    : String(localized: "已关（已经存好的备份不会删）")
+            }
+            // 搜索（2026-12-03 加，见 SettingsSearch.swift）
+            // .always：设置页不像账本页那样天天刷，搜索框就该一直露着。
+            .searchable(text: $query,
+                        placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: String(localized: "搜设置"))
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            // 有字就盖一层结果面板（面板里是能直接用的控件，不是一堆死链接）
+            .overlay {
+                if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                    SettingsSearchResults(entries: searchEntries, query: query) { query = "" }
+                        .transition(.opacity)
+                }
+            }
         }
+    }
+
+    // MARK: - 搜索索引（2026-12-03 加）
+
+    /// 设置页里「值得被搜到」的东西。
+    ///
+    /// ⚠️ 加新设置项时**记得回来补一条** —— 不补就搜不到（不会崩，只是搜不着）。
+    ///    `keywords` 是给人用的别名（深色 / 换机 / 闪退……），它**不显示**，
+    ///    所以不用进语言包。
+    private var searchEntries: [SettingsSearchEntry] {
+        var list: [SettingsSearchEntry] = [
+            .init(id: "hideDesc",
+                  title: String(localized: "不显示功能描述"),
+                  section: String(localized: "显示"),
+                  keywords: "说明 描述 隐藏 简洁 干净 收起",
+                  kind: .toggle($hideDescriptions)),
+
+            .init(id: "mode",
+                  title: String(localized: "使用模式"),
+                  section: String(localized: "使用模式"),
+                  keywords: "买家 画师 切换 身份 模式",
+                  kind: .segment($appModeRaw,
+                                 options: AppMode.allCases.map { (value: $0.rawValue, label: $0.label) })),
+
+            .init(id: "appearance",
+                  title: String(localized: "外观"),
+                  section: String(localized: "外观"),
+                  keywords: "深色 暗色 浅色 主题 黑夜 白天 dark light theme",
+                  kind: .segment($appearanceRaw,
+                                 options: AppAppearance.allCases.map { (value: $0.rawValue, label: $0.label) })),
+
+            .init(id: "language",
+                  title: String(localized: "语言"),
+                  section: String(localized: "语言"),
+                  keywords: "简体 繁体 english 中文 语言 language",
+                  kind: .open {
+                      if let url = URL(string: UIApplication.openSettingsURLString) {
+                          UIApplication.shared.open(url)
+                      }
+                  }),
+
+            .init(id: "lock",
+                  title: String(localized: "用 Face ID 保护"),
+                  section: String(localized: "隐私"),
+                  keywords: "面容 指纹 锁 密码 加锁 保护 face id",
+                  kind: .toggle($lockEnabled)),
+
+            .init(id: "blur",
+                  title: String(localized: "切到后台时模糊"),
+                  section: String(localized: "隐私"),
+                  keywords: "后台 模糊 快照 隐私 遮挡",
+                  kind: .toggle($blurInBackground)),
+
+            .init(id: "haptics",
+                  title: String(localized: "震动强度"),
+                  section: String(localized: "触感"),
+                  keywords: "振动 震感 触感 反馈 震",
+                  kind: .segment($hapticStrengthRaw,
+                                 options: HapticStrength.allCases.map { (value: $0.rawValue, label: $0.label) })),
+
+            .init(id: "reminder",
+                  title: String(localized: "截止日前提醒我"),
+                  section: String(localized: "提醒"),
+                  keywords: "通知 提醒 截止 到期 告警",
+                  kind: .toggle($deadlineReminders)),
+
+            .init(id: "autoBackup",
+                  title: String(localized: "自动备份（每周）"),
+                  section: String(localized: "备份与恢复"),
+                  keywords: "备份 自动 每周 排期",
+                  kind: .toggle($autoBackup)),
+
+            .init(id: "backupNow",
+                  title: String(localized: "立即备份一份"),
+                  section: String(localized: "备份与恢复"),
+                  keywords: "备份 导出 json 保存 存一份",
+                  kind: .open { backupNow() }),
+
+            .init(id: "restore",
+                  title: String(localized: "从「我的 iPhone」文件夹恢复"),
+                  section: String(localized: "备份与恢复"),
+                  keywords: "恢复 导入 还原 备份 读回来",
+                  kind: .open { importFromOwnFolder() }),
+
+            .init(id: "qr",
+                  title: String(localized: "二维码传输"),
+                  section: String(localized: "备份与恢复"),
+                  keywords: "二维码 扫码 换机 新手机 wifi 传数据",
+                  kind: .open { askQrRole = true }),
+
+            .init(id: "phrases",
+                  title: String(localized: "常用语"),
+                  section: String(localized: "常用语"),
+                  keywords: "话术 短语 快捷 常用语",
+                  kind: .open { sheet = .phrases }),
+
+            .init(id: "help",
+                  title: String(localized: "怎么用 · 功能一览"),
+                  section: String(localized: "帮助"),
+                  keywords: "帮助 说明 教程 怎么用 引导",
+                  kind: .open { onOpenHelp() }),
+
+            .init(id: "privacy",
+                  title: String(localized: "隐私政策"),
+                  section: String(localized: "关于"),
+                  keywords: "隐私 政策 数据 收集",
+                  kind: .open { sheet = .privacy }),
+
+            .init(id: "feedback",
+                  title: String(localized: "反馈与建议"),
+                  section: String(localized: "关于"),
+                  keywords: "反馈 建议 邮件 联系 作者",
+                  kind: .open { sheet = .feedback }),
+
+            .init(id: "crash",
+                  title: String(localized: "崩溃记录"),
+                  section: String(localized: "关于"),
+                  keywords: "崩溃 闪退 记录 日志 报错",
+                  kind: .open { sheet = .crashLog }),
+        ]
+
+        // 报价计算器只在画师模式有那一节 —— 搜索也得跟着藏，不然搜出来点不动
+        if appMode == .artist {
+            list.insert(.init(id: "calculator",
+                              title: String(localized: "报价计算器"),
+                              section: String(localized: "小工具"),
+                              keywords: "报价 算价 价格 计算 加价",
+                              kind: .open { sheet = .calculator }),
+                        at: 13)
+        }
+        return list
+    }
+
+    /// 立即备份一份。抽成方法是因为**搜索面板里也能点它**
+    /// （2026-12-03；原来这段逻辑直接写在那个 Button 里）。
+    private func backupNow() {
+        let url = Backup.makeFile(manual: true)
+        exportURL = url
+        backupNote = url.map { String(localized: "已存到文件夹 ✓ \($0.lastPathComponent)") }
+                     ?? String(localized: "写入失败 —— 看看下面那行「备份文件夹」里有几份")
     }
 
     // MARK: - 备份
