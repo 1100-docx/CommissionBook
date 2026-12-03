@@ -11,7 +11,7 @@ import hashlib
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SRC = ROOT / "Sources"
+SRC = ROOT   # 拆完文件都在工程根目录
 OUT = ROOT / "CommissionBook.xcodeproj" / "project.pbxproj"
 
 
@@ -20,9 +20,9 @@ def oid(seed: str, name: str) -> str:
 
 
 def main() -> None:
-    files = sorted(p.name for p in SRC.glob("*.swift"))
+    files = sorted(p.name for p in SRC.glob("*.swift"))   # 只扫根目录，tools/ 里没有
     if not files:
-        raise SystemExit("Sources/ 里没有 .swift 文件")
+        raise SystemExit("工程根目录里没有 .swift 文件")
 
     bf = {f: oid("AA", f) for f in files}
     fr = {f: oid("BB", f) for f in files}
@@ -107,7 +107,6 @@ def main() -> None:
 \t\t\tchildren = (
 {group_children}
 \t\t\t);
-\t\t\tpath = Sources;
 \t\t\tsourceTree = "<group>";
 \t\t}};
 \t\tCC0000000000000000000003 /* Products */ = {{

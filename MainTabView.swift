@@ -1,0 +1,263 @@
+//
+//  MainTabView.swift
+//
+//  从原版 Views*.swift 按功能拆出来的（2026-12-03 拆，逻辑一行没改）。
+//
+
+import SwiftUI
+import Charts
+import PhotosUI
+import UniformTypeIdentifiers
+
+// MARK: - 底部标签栏（TabView）
+// TabView 就是底下那一排「标签」，每个标签 = 一个页面。
+// 写法：TabView { 页面A.tabItem { ... } ; 页面B.tabItem { ... } }
+
+struct RootTabView: View {
+    // 数据放在这儿（两个页面的共同「爸爸」），这样切来切去看到的是同一份
+    @State private var items: [Commission] = Storage.load()
+
+    // 锁：这个开关存在手机里，关掉 App 再开还记得
+    @AppStorage("lockEnabled") private var lockEnabled = true
+    // 后台模糊：切到后台时把内容糊住，免得被系统快照拍进后台卡片
+    @AppStorage("blurInBackground") private var blurInBackground = true
+    // 截止日提醒：开关（跟设置页共用同名 key）
+    @AppStorage("deadlineReminders") private var deadlineReminders = true
+    // 使用模式（2026-09-30 加）：设置页写的是同一个 key，
+    // 那边一拨，这里立刻变，四个页面跟着重画。
+    @AppStorage(ModeStore.key) private var appModeRaw = AppMode.buyer.rawValue
+    private var appMode: AppMode { AppMode(rawValue: appModeRaw) ?? .buyer }
+
+    // 「帮助在哪儿」这套提示（2026-10-01 加）。
+    // ⚠️ 两个都是**新键** —— 老用户升级上来也会被补讲一次，底栏也会挂上那枚「新」。
+    /// 帮助页看过没有 → 决定底栏「设置」那格挂不挂角标
+    @AppStorage(HelpStore.seenKey) private var helpSeen = false
+    /// 首启第二层「不会用？都在设置里」弹过没有
+    @AppStorage(HelpStore.guideKey) private var guideShown = false
+    /// 首启第一层「你是买家还是画师」问过没有（跟 App.swift 共用同一个 key）
+    @AppStorage(ModeStore.chosenKey) private var modeChosen = false
+    /// 当前页签（每一项都挂了 tag）—— 引导里点「现在去看」要**一步跳到设置页**
+    @State private var tab = 0
+    /// 帮助页：盖一层 sheets（状态放这儿，设置页、底栏角标、首启引导三处都够得着）
+    @State private var showHelp = false
+    /// 首启第二层那个弹窗要不要显示
+    @State private var showGuide = false
+    /// 当前模式那一摞：买家约的稿 / 画师接的单，各记各的
+    private var modeItems: [Commission] { items.filter { $0.mode == appMode } }
+    @State private var locked = false
+    @State private var authenticating = false     // 防止连着弹两次刷脸界面
+    // 只在「真的退到后台」之后自动弹一次刷脸。
+    // 不加这个的话：刷脸界面一弹出来，App 会先变成非活跃/后台；
+    // 你一点「取消」回来，scenePhase 又变回 active 且还锁着 → 又被自动弹一次，
+    // 像鬼打墙一样永远出不来。
+    @State private var shouldAutoPrompt = false
+    @State private var openNote: String?          // 「用本 App 打开备份」的结果提示
+    @Environment(\.scenePhase) private var scenePhase
+
+    private static let guideMessage = "功能会越加越多，怕你摸不着 —— 每个功能干啥用、从哪儿点进去，都写在「设置 → 帮助」里，一条就两句话。"
+
+    /// 恢复结果提示的显示绑定
+    private var restoreNoteBinding: Binding<Bool> {
+        Binding(get: { openNote != nil }, set: { if !$0 { openNote = nil } })
+    }
+
+    /// 帮助页 Sheet
+    @ViewBuilder private func helpSheet() -> some View {
+        NavigationStack {
+            HelpView(mode: appMode)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("完成") { showHelp = false }
+                    }
+                }
+        }
+    }
+
+    /// 锁屏 / 后台隐私遮罩（抽出来减轻编译器对 overlay 链的推断负担）
+    @ViewBuilder private var lockOverlay: some View {
+        ZStack {
+            if locked {
+                LockScreen(onFaceID: askUnlock)
+                    .transition(.opacity)
+            } else if lockEnabled && blurInBackground && scenePhase != .active {
+                PrivacyBlur()
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: locked)
+        .animation(.easeInOut(duration: 0.15), value: scenePhase)
+    }
+
+    /// 引导弹窗「现在去看」：先跳设置页，推一帧再掀帮助 Sheet（否则会被吞）
+    private func openGuideFromAlert() {
+        guideShown = true
+        helpSeen = true
+        tab = 3
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            showHelp = true
+        }
+    }
+
+    /// 底栏四页（从 body 抽出来，减轻整条修饰符链的推断负担）
+    @ViewBuilder private var tabContent: some View {
+        TabView(selection: $tab) {
+            CommissionListView(items: $items, mode: appMode)
+                .tabItem { Label("账本", systemImage: "list.bullet.rectangle") }
+                .tag(0)
+
+            ArtistListView(items: modeItems, allItems: $items, mode: appMode)
+                .tabItem { Label(appMode.other, systemImage: "person.2") }
+                .tag(1)
+
+            // 统计页拿**全部**（含已归档）——归档只是收起来，不是没发生过
+            StatsView(items: modeItems, mode: appMode)
+                .tabItem { Label("统计", systemImage: "chart.pie") }
+                .tag(2)
+
+            SettingsView(onOpenHelp: {
+                // 先掀 Sheet、再摘角标，两件事分开办，否则 Sheet 会被吞
+                showHelp = true
+                Task { @MainActor in helpSeen = true }
+            }, onReminderTimeChanged: {
+                Reminders.reschedule(items, enabled: deadlineReminders)
+            })
+            .tabItem { Label("设置", systemImage: "gear") }
+            .badge(helpSeen ? nil : Text("新"))
+            .tag(3)
+        }
+    }
+
+    var body: some View {
+        tabContent
+            .onChange(of: items, perform: onItemsChanged)
+            .task(loadReminders)
+            .onChange(of: modeChosen, perform: onModeChosenChanged)
+            .task(showGuideIfNeeded)
+            .alert("不会用？都在设置里", isPresented: $showGuide) {
+                Button("现在去看", action: openGuideFromAlert)
+                Button("知道了", role: .cancel) { guideShown = true }
+            } message: { Text(Self.guideMessage) }
+            .sheet(isPresented: $showHelp, content: helpSheet)
+            .onChange(of: deadlineReminders, perform: onDeadlineRemindersChanged)
+            .onReceive(NotificationCenter.default.publisher(for: .dataRestored), perform: onDataRestored)
+            .onOpenURL(perform: handleOpenURL)
+            .alert("恢复备份", isPresented: restoreNoteBinding) {
+                Button("好") { openNote = nil }
+            } message: { Text(openNote ?? "") }
+            .overlay { lockOverlay }
+            .onAppear(perform: lockNow)
+            .onChange(of: scenePhase, perform: onScenePhaseChanged)
+    }
+
+    // MARK: - body 内联动作（抽成方法，避免 SwiftUI 推断超时）
+
+    private func onItemsChanged(_ new: [Commission]) {
+        Storage.save(new)
+        Reminders.reschedule(new, enabled: deadlineReminders)
+    }
+
+    private func loadReminders() async {
+        Reminders.reschedule(items, enabled: deadlineReminders)
+    }
+
+    private func onModeChosenChanged(_ chosen: Bool) {
+        guard chosen, !guideShown else { return }
+        Task {
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            showGuide = true
+        }
+    }
+
+    private func showGuideIfNeeded() async {
+        guard modeChosen, !guideShown else { return }
+        try? await Task.sleep(nanoseconds: 1_200_000_000)
+        showGuide = true
+    }
+
+    private func onDeadlineRemindersChanged(_ isOn: Bool) {
+        if isOn { Task { await Reminders.askPermission() } }
+        Reminders.reschedule(items, enabled: isOn)
+    }
+
+    private func onDataRestored(_ note: Notification) {
+        items = Storage.load()
+    }
+
+    private func handleOpenURL(_ url: URL) {
+        if let n = Backup.restore(from: url) {
+            openNote = String(localized: "已从「\(url.lastPathComponent)」恢复 \(n) 条约稿 ✅")
+        } else {
+            openNote = String(localized: "这个文件读不出来 —— 可能不是约稿账本的备份。")
+        }
+    }
+
+    private func onScenePhaseChanged(_ phase: ScenePhase) {
+        if phase == .background {
+            if Biometrics.inFlight { return }
+            guard lockEnabled else { return }
+            locked = true
+            if !authenticating { shouldAutoPrompt = true }
+        } else if phase == .active && locked && shouldAutoPrompt {
+            shouldAutoPrompt = false
+            askUnlock()
+        }
+    }
+
+    // MARK: - 锁
+
+    private func lockNow() {
+        guard lockEnabled else { return }
+        // 设备压根没设 Face ID、也没设锁屏密码 → 干脆不锁。
+        // 否则一旦锁上就永远进不来了（新手最常踩的坑）
+        guard Biometrics.available() else { return }
+        locked = true
+        shouldAutoPrompt = true
+        askUnlock()
+    }
+
+    // 用户可能抬手取消刷脸 —— 取消之后就停在锁屏，
+    // 让他自己点「用 Face ID 解锁」或「用密码解锁」再试，别自动追着弹
+    private func askUnlock() {
+        guard !authenticating else { return }     // 已经在弹了，别叠第二个
+        authenticating = true
+        Biometrics.authenticate(reason: String(localized: "解锁约稿账本")) { ok in
+            authenticating = false
+            // ⚠️ 「别再自动弹一轮」这个标记要**当场**清掉，不能跟着下面一起延后：
+            //    系统刷脸界面收走时 App 会回到前台，而上面 onChange(scenePhase)
+            //    里挂着「回到前台且还锁着 → 自动弹一次」的逻辑 ——
+            //    留着这个标记不放，用户会被自己的锁屏再拦一次。
+            //
+            // ⚠️⚠️ **成没成都要清**（2026-10-24 逸风报的 iOS bug：
+            //    「刷脸不成功点取消会二次刷脸」）。
+            //    这行原来写在 `if ok` 里面 —— 抬手取消（ok = false）时它压根没执行，
+            //    标记还挂着；而系统刷脸界面收走会让 scenePhase 从 .inactive 回到 .active，
+            //    正好命中上面 onChange 里那条「回前台 + 还锁着 + 武装过 → 自动弹一次」
+            //    → 锁屏上立刻又弹一轮，像鬼打墙。
+            //    取消的正确语义是「停在锁屏，等他自己点按钮」（见 askUnlock 上方那段注释），
+            //    所以这里必须无条件清掉，不能留在分支里。
+            shouldAutoPrompt = false
+            if ok {
+
+                // ⚠️⚠️ **锁屏要等一下再淡出**（2026-10-12 修筱晞报的
+                //    「Face ID 解锁的时候刷的一下消失」）。
+                //
+                //    这里本来就有 `.transition(.opacity)` + `.animation(...)`，
+                //    动画是写对了的 —— 看不见的原因是**时机**：
+                //
+                //      这个回调是「人脸刚认出来」那一刻回来的；
+                //      而系统那个刷脸界面，还要再停零点几秒才自己收走。
+                //      当场就把 `locked` 置 false，那 0.25 秒的淡出是在
+                //      刷脸界面**底下**演完的 —— 等界面收走、App 回到可见，
+                //      动画早跑完了，人看到的就只剩结果，感觉是「刷」的一下。
+                //
+                //    等界面收走再淡，这一下才真看得见。
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        locked = false
+                    }
+                }
+            }
+        }
+    }
+}
