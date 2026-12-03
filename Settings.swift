@@ -119,6 +119,8 @@ struct SettingsView: View {
     @State private var askQrRole = false
     @State private var importNote: String? = nil
     @State private var backupNote: String? = nil
+    /// 「备份文件夹」那一行右边显示的字（2026-12-03 改成算好存这儿，见 `backupSummaryText()`）
+    @State private var backupSummary = ""
 
     // A 方案（2026-09-29 加）：恢复时把候选列出来让逸风自己挑，不再默默取「最新」那份。
     // 起因是他为了截屏删光条目后恢复不回来 —— 空备份的时间永远最新，一直被选中。
@@ -226,29 +228,33 @@ struct SettingsView: View {
         sheet = .easter
     }
 
-    /// 「备份文件夹」那一行的内容：数一数 App 自己文件夹里有几个 .json、
-    /// 最新那份是什么时候的。
+    /// 「备份文件夹」那一行的内容。
     ///
-    /// 2026-09-29 加。逸风报「我的 iPhone 里没有约稿账本文件夹」，而我在几百公里外
-    /// 只能猜 —— 有了这一行，他自己一看就知道：文件夹里到底有没有东西、是不是空的。
-    /// 空 → 写文件那步没跑；有东西 → 那就是「文件」App 那边的问题，跟 App 无关。
-    private var backupFolderSummary: String {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let all = (try? FileManager.default.contentsOfDirectory(
-            at: docs, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-        let jsons = all.filter { $0.pathExtension.lowercased() == "json" }
-        guard !jsons.isEmpty else { return String(localized: "空的") }
-
+    /// ⚠️ 2026-12-03 修（逸风：「软件内显示备份有 4 份，但是实际只有 2 份」）：
+    ///
+    ///   以前这里是**数 Documents 根目录下所有 .json**（`jsons.count`），
+    ///   连 App 自己的 `commissions.json` / `artistNotes.json` / `categories.json` /
+    ///   `crashlog.json` / `avatars.json` 都算成「备份」了 —— 他手机上就是这么数出
+    ///   4 份来的，而「文件」App 里只看得见 2 份真备份。
+    ///   现在改成**直接问 `Backup.candidates()`**，跟恢复页同一份单子：
+    ///   两边永远一致，不会再出现「这里 4 份、那里 2 份」。
+    ///
+    ///   顺便把计算从「每次重绘都算」挪到 `.task` / 备份后这几处（见调用点）——
+    ///   这函数要读盘 + 解析 JSON，挂在 body 里等于每帧都读一遍。
+    private static func backupSummaryText() -> String {
+        let list = Backup.candidates()
         let f = DateFormatter()
         f.locale = Locale(identifier: "zh_CN")
         f.dateFormat = "MM-dd HH:mm"
-
-        func when(_ u: URL) -> Date {
-            (try? u.resourceValues(forKeys: [.contentModificationDateKey])
-                .contentModificationDate) ?? .distantPast
+        guard !list.isEmpty else {
+            // 没手动备份过，但自动快照可能还在 —— 照实说，别写「空的」骗人
+            if FileManager.default.fileExists(atPath: Backup.snapshotURL.path) {
+                return String(localized: "只有自动快照")
+            }
+            return String(localized: "空的")
         }
-        guard let newest = jsons.max(by: { when($0) < when($1) }) else { return String(localized: "空的") }
-        return String(localized: "\(jsons.count) 份 · 最新 \(f.string(from: when(newest)))")
+        let newest = list.map(\.modified).max() ?? .distantPast
+        return String(localized: "\(list.count) 份 · 最新 \(f.string(from: newest))")
     }
 
     var body: some View {
@@ -507,7 +513,7 @@ struct SettingsView: View {
 
                     // 诊断行：直接告诉你那个文件夹里到底有没有东西。
                     // 逸风报「文件夹里什么都没有」的时候，光猜没意义 —— 把事实摆出来。
-                    LabeledContent("备份文件夹", value: backupFolderSummary)
+                    LabeledContent("备份文件夹", value: backupSummary.isEmpty ? "…" : backupSummary)
 
                     // 备份按钮分两个，**默认那个完全不碰分享面板**。
                     //
@@ -754,11 +760,17 @@ struct SettingsView: View {
             .task {
                 if exportURL == nil { exportURL = Backup.makeFile(manual: true) }
                 crashCount = CrashLog.allRecords().count
+                // 「备份文件夹」那行：读盘 + 解析 JSON，别挂在 body 里每帧算
+                backupSummary = Self.backupSummaryText()
             }
             // 崩溃记录那一屏关上时重新数一遍 —— 用户可能在里头点了「清空全部记录」，
             // 不重数的话「关于」右边会一直挂着一个已经清掉的数字。
             .onChange(of: sheet) { _, now in
-                if now == nil { crashCount = CrashLog.allRecords().count }
+                if now == nil {
+                    crashCount = CrashLog.allRecords().count
+                    // 恢复 / 备份都在这几个 Sheet 里发生 —— 关掉时重算份数
+                    backupSummary = Self.backupSummaryText()
+                }
             }
             // 三个 Sheet 合成一个（2026-09-29 晚重构）。见 `SettingsSheet` 那段注释：
             // 逸风报「划掉 App 重进，第一次点开那张单子是空的、点第二次才有」——
@@ -1023,7 +1035,7 @@ struct SettingsView: View {
                   title: String(localized: "备份文件夹"),
                   section: String(localized: "备份与恢复"),
                   keywords: "备份 文件夹 几份 位置 在哪",
-                  kind: .info(value: backupFolderSummary)),
+                  kind: .info(value: backupSummary.isEmpty ? "…" : backupSummary)),
 
             .init(id: "autoBackup",
                   title: String(localized: "自动备份（每周）"),
@@ -1121,6 +1133,7 @@ struct SettingsView: View {
     private func backupNow() {
         let url = Backup.makeFile(manual: true)
         exportURL = url
+        backupSummary = Self.backupSummaryText()   // 刚写了一份，份数得跟着变
         backupNote = url.map { String(localized: "已存到文件夹 ✓ \($0.lastPathComponent)") }
                      ?? String(localized: "写入失败 —— 看看下面那行「备份文件夹」里有几份")
     }
@@ -1265,6 +1278,7 @@ struct SettingsView: View {
         sheet = nil
         if let n = Backup.restore(from: c.url) {
             exportURL = Backup.refreshSnapshot()   // 快照跟着更新（不再多攒文件）
+            backupSummary = Self.backupSummaryText()
             importNote = String(localized: "已恢复 \(n) 条约稿 ✅（来自「\(c.url.lastPathComponent)」）")
         } else {
             importNote = String(localized: "「\(c.url.lastPathComponent)」读不出来 —— 可能不是本 App 的备份")
