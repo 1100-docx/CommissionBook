@@ -230,7 +230,7 @@
 "向右滑卡片 → 弹出话术面板" = "Swipe right on a card → the script panel pops up";
 "向右滑卡片 → 紫色那颗「分享」" = "Swipe right on a card → the purple Share button";
 "向左滑卡片 → 出现「推进」和「退回」两个按钮" = "Swipe left on a card → Advance and Revert buttons appear";
-"向左滑卡片 → 归档 / 删除" = "Swipe left on a card → Archive / Delete";
+"向右滑归档 · 向左滑删除" = "Swipe right to archive · swipe left to delete";
 "否" = "No";
 "商用" = "Commercial";
 "商用授权" = "Commercial License";
