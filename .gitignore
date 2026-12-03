@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+
+# Xcode 用户态 / 构建产物
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcarchive
+*.ipa
+*.dSYM.zip
+
+# 临时 / 工具产物
+tools/out/
+/tmp/
+*.log
