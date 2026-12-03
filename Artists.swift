@@ -221,13 +221,38 @@ struct ArtistDetailView: View {
     let mode: AppMode
     @State private var notes = ""
     @State private var photoItems: [PhotosPickerItem] = []
+    /// 换头像：系统图片选择器挑一张（不用相册权限）
+    @State private var pickedAvatar: PhotosPickerItem?
 
     private var mine: [Commission] { items.filter { $0.artist == name } }
 
     var body: some View {
         List {
-            // 分类（2026-12-03 补回来）：在这一页也能直接改档，不用回编辑单子
+            // 头像（2026-12-03 新做）：挂在名字上，这个人的每一条约稿都跟着用
             if name != mode.otherBlank {
+                Section {
+                    HStack(spacing: 14) {
+                        AvatarCircle(name: name, size: 64)
+                        VStack(alignment: .leading, spacing: 8) {
+                            PhotosPicker(selection: $pickedAvatar, matching: .images) {
+                                Label(String(localized: "换个头像"), systemImage: "photo")
+                            }
+                            if AvatarStore.hasCustom(name) {
+                                Button(role: .destructive) {
+                                    AvatarStore.set(image: nil, for: name)
+                                } label: {
+                                    Label(String(localized: "移除头像"), systemImage: "trash")
+                                }
+                            }
+                        }
+                    }
+                    .padding(.vertical, 2)
+                } header: {
+                    Text(String(localized: "头像"))
+                } footer: {
+                    Text(String(localized: "头像挂在名字上 —— 设一次，这个人的每一条约稿都带上它。换手机时头像也跟着备份走。"))
+                }
+
                 Section {
                     CategoryPickerRow(name: name, mode: mode)
                 }
@@ -254,5 +279,16 @@ struct ArtistDetailView: View {
         }
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
+        // 挑完图 → 压一压存进 AvatarStore（存完会发通知，列表和这一页的头像圆一起换）
+        .onChange(of: pickedAvatar) { _, item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self),
+                   let ui = UIImage(data: data) {
+                    AvatarStore.set(image: ui, for: name)
+                }
+                pickedAvatar = nil
+            }
+        }
     }
 }

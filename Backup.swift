@@ -60,7 +60,7 @@ enum Backup {
         var payload: [String: Any] = [
             "commissions": arr,
             "artistNotes": Storage.loadNotes(),
-            "artistAvatars": [:],
+            "artistAvatars": AvatarStore.allBase64(),
             "phrases": PhraseBook.load(),
             "artistPhotos": [:],
             "artistCategories": cat.artistMap,
@@ -185,6 +185,11 @@ enum Backup {
            let catData = try? JSONSerialization.data(withJSONObject: obj),
            let cat = try? JSONDecoder().decode(CategoryData.self, from: catData) {
             CategoryStore.save(cat)
+        }
+        // 头像（2026-12-03）：备份里有就整份覆盖。同样只在**确实带了这个键**时才动，
+        // 老备份没有 `artistAvatars`，无脑覆盖会把本地头像清空。
+        if let avatars = obj["artistAvatars"] as? [String: String] {
+            AvatarStore.replaceAll(avatars)
         }
         // 通知界面重新读盘（不然还显示内存里那份旧的）
         NotificationCenter.default.post(name: .dataRestored, object: nil)

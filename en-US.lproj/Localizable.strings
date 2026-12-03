@@ -815,3 +815,8 @@
 "找到的备份（新 → 旧）" = "Backups found (newest first)";
 "点哪一份就恢复哪一份。「约稿账本」这一层和里面的「约稿账本备份」文件夹都会扫。标橙色的那份要么是空的（0 条），要么读不出来 —— 别选它。" = "Tap a backup to restore it. Both the “Commission Book” level and the “Commission Book Backups” folder inside it are scanned. Orange ones are either empty (0 records) or unreadable — skip those.";
 "这里还没有找到备份文件" = "No backup files found here yet";
+
+/* 2026-12-03 补：多语言接进工程时发现这 3 条源码在用但三份文件都没有 */
+"%@页 → 点进某个人 → 最上面那格「头像」" = "%@ page → tap a person → the “Avatar” row at the top";
+"换头像" = "Set avatar";
+"给%@设一张头像。挂在名字上，这个人的每一条都跟着用；换手机时头像也跟着备份走。" = "Set an avatar for a %@. It hangs off the name, so every commission with them picks it up — and it travels with your backup.";
