@@ -74,7 +74,7 @@ struct RootView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            CBColor.bg.ignoresSafeArea()
+            CBColor.pageBg.ignoresSafeArea()
 
             Group {
                 switch tab {
@@ -89,7 +89,6 @@ struct RootView: View {
             BottomBar(tab: $tab)
         }
         .environmentObject(store)
-        .preferredColorScheme(.dark)
         .onAppear {
             guard !loaded else { return }
             loaded = true

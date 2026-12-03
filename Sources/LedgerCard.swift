@@ -1,9 +1,11 @@
 //
 //  LedgerCard.swift  ·  账本里一张卡的正面
 //
-//  结构照安卓 CommissionCard：头像 + 名字 + 内容 + 状态胶囊 → 四段阶段条
-//  → 金额（总价当主角、已付降成小字）+ 截止天数 → 备注。
-//  单独的卡背面（滑动按钮）在 SwipeCard.swift。
+//  严格照 3.9.48 那一屏的卡片排布（从上到下）：
+//    ① 头像 · 名字 · 内容 · 状态胶囊（胶囊在右上）
+//    ② 总价 ¥X（「总价」灰、金额白） · 已付 ¥Y（橙色） · 日期（右对齐，年月日）
+//    ③ 四段进度条（卡片最底部，全宽）
+//  备注有的话插在第②行和第③行之间。
 //
 
 import SwiftUI
@@ -14,11 +16,14 @@ struct LedgerCardBody: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+
+            // ① 头像 + 名字 + 内容 + 状态胶囊
             HStack(spacing: 12) {
-                AvatarBubble(name: commission.artist.isEmpty ? "？" : commission.artist, size: 42)
+                AvatarBubble(name: commission.artist.isEmpty ? "？" : commission.artist, size: 44)
+
                 VStack(alignment: .leading, spacing: 3) {
                     Text(commission.artist.isEmpty ? Terms.otherBlank(mode) : commission.artist)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(CBColor.textPrimary)
                         .lineLimit(1)
                     Text(commission.title.isEmpty ? String(localized: "（没写内容）") : commission.title)
@@ -26,33 +31,18 @@ struct LedgerCardBody: View {
                         .foregroundStyle(CBColor.textSecond)
                         .lineLimit(1)
                 }
+
                 Spacer(minLength: 6)
+
                 StatusChip(status: commission.status, mode: mode)
             }
 
-            StageBar(status: commission.status)
-                .padding(.top, 12)
-
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
-                Text(Money.text(commission.total))
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(CBColor.textPrimary)
-                Text("\(Terms.paid(mode)) \(Money.text(commission.deposit))")
-                    .font(.system(size: 12))
-                    .foregroundStyle(CBColor.textSecond)
-                if !commission.photos.isEmpty {
-                    photoBadge
-                }
-                Spacer(minLength: 6)
-                deadlineLabel
-            }
-            .padding(.top, 11)
-
+            // 备注（有才显示）—— 在「总价/已付」上面，跟截图一致
             if !commission.note.isEmpty {
                 HStack(spacing: 5) {
-                    Image(systemName: "note.text")
+                    Image(systemName: "text.bubble")
                         .font(.system(size: 11))
-                        .foregroundStyle(CBColor.textSecond.opacity(0.75))
+                        .foregroundStyle(CBColor.textSecond)
                     Text(commission.note)
                         .font(.system(size: 12))
                         .foregroundStyle(CBColor.textSecond)
@@ -60,8 +50,61 @@ struct LedgerCardBody: View {
                 }
                 .padding(.top, 9)
             }
+
+            // ② 总价 · 已付 · 日期
+            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                HStack(spacing: 4) {
+                    Text(String(localized: "总价"))
+                        .font(.system(size: 14))
+                        .foregroundStyle(CBColor.textSecond)
+                    Text(Money.text(commission.total))
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(CBColor.textPrimary)
+                        .monospacedDigit()
+                }
+
+                HStack(spacing: 4) {
+                    Text(Terms.paid(mode))
+                        .font(.system(size: 14))
+                        .foregroundStyle(CBColor.orange)
+                    Text(Money.text(commission.deposit))
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(CBColor.orange)
+                        .monospacedDigit()
+                }
+
+                if !commission.photos.isEmpty {
+                    photoBadge
+                }
+
+                Spacer(minLength: 8)
+
+                Text(trailingText)
+                    .font(.system(size: 13))
+                    .foregroundStyle(trailingUrgent ? CBColor.red : CBColor.textSecond)
+                    .monospacedDigit()
+            }
+            .padding(.top, 13)
+
+            // ③ 四段进度条（最底部）
+            StageBar(status: commission.status)
+                .padding(.top, 14)
         }
-        .padding(14)
+        .padding(16)
+    }
+
+    /// 右下角那格：没填截止日就显示下单日（年月日）；填了就显示还剩几天 / 超期
+    private var trailingText: String {
+        if commission.status != .delivered, let (text, _) = commission.deadlineText() {
+            return text
+        }
+        return CBDate.text(commission.date)
+    }
+
+    private var trailingUrgent: Bool {
+        guard commission.status != .delivered,
+              let (_, urgent) = commission.deadlineText() else { return false }
+        return urgent
     }
 
     private var photoBadge: some View {
@@ -74,22 +117,5 @@ struct LedgerCardBody: View {
         .foregroundStyle(CBColor.textSecond)
         .padding(.horizontal, 6).padding(.vertical, 2)
         .background(CBColor.chipActive, in: Capsule())
-    }
-
-    @ViewBuilder
-    private var deadlineLabel: some View {
-        if commission.status == .delivered {
-            Text(String(localized: "已交付"))
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(stageColor(.delivered))
-        } else if let (text, urgent) = commission.deadlineText() {
-            Text(text)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(urgent ? CBColor.red : CBColor.textSecond)
-        } else {
-            Text(CBDate.short(commission.date))
-                .font(.system(size: 12))
-                .foregroundStyle(CBColor.textSecond)
-        }
     }
 }

@@ -325,9 +325,14 @@ struct LedgerScreen: View {
                     .foregroundStyle(CBColor.textSecond)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 40)
+                    .background(CBColor.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             } else {
-                ForEach(rows) { c in
-                    row(c)
+                // inset grouped：一整块白卡，行与行之间一条细线
+                GroupCard {
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { i, c in
+                        if i > 0 { RowDivider() }
+                        row(c)
+                    }
                 }
             }
         }
@@ -348,23 +353,10 @@ struct LedgerScreen: View {
     /// 右滑露出（从左到右，最后一颗贴卡片 = 归档）
     private func leadingActions(_ c: Commission) -> [SwipeAction] {
         [
-            SwipeAction(id: "nudge",
-                        title: Nudge.title(mode),
-                        icon: "text.bubble",
-                        tint: CBColor.accent,
-                        fill: Color(red: 0.16, green: 0.44, blue: 0.93),
-                        run: { nudgeTarget = c }),
-            SwipeAction(id: "share",
-                        title: String(localized: "分享"),
-                        icon: "square.and.arrow.up",
-                        tint: Color(red: 0.30, green: 0.82, blue: 0.60),
-                        fill: Color(red: 0.10, green: 0.58, blue: 0.42),
-                        run: { doShare(c) }),
             SwipeAction(id: "archive",
                         title: c.archived ? String(localized: "取消归档") : String(localized: "归档"),
-                        icon: c.archived ? "tray.and.arrow.up" : "archivebox",
-                        tint: CBColor.orange,
-                        fill: Color(red: 0.90, green: 0.50, blue: 0.03),
+                        icon: c.archived ? "tray.and.arrow.up.fill" : "archivebox.fill",
+                        fill: CBColor.purple,
                         stretches: true,
                         run: {
                             store.setArchived(c.id, !c.archived)
@@ -372,31 +364,38 @@ struct LedgerScreen: View {
                             flash(c.archived ? String(localized: "已放回进行中")
                                              : String(localized: "已归档"))
                         }),
+            SwipeAction(id: "nudge",
+                        title: Nudge.title(mode) + String(localized: "话术"),
+                        icon: "text.bubble.fill",
+                        fill: CBColor.orange,
+                        run: { nudgeTarget = c }),
+            SwipeAction(id: "share",
+                        title: String(localized: "分享"),
+                        icon: "square.and.arrow.up",
+                        fill: CBColor.pink,
+                        run: { doShare(c) }),
         ]
     }
 
     /// 左滑露出（从左到右，第一颗贴卡片 = 推进）
     private func trailingActions(_ c: Commission) -> [SwipeAction] {
         [
-            SwipeAction(id: "advance",
-                        title: String(localized: "推进"),
-                        icon: "arrow.right",
-                        tint: CBColor.accent,
-                        fill: Color(red: 0.16, green: 0.44, blue: 0.93),
-                        stretches: true,
-                        run: { advance(c) }),
-            SwipeAction(id: "retreat",
-                        title: String(localized: "退回"),
-                        icon: "arrow.left",
-                        tint: CBColor.textSecond,
-                        fill: Color(white: 0.34),
-                        run: { retreat(c) }),
             SwipeAction(id: "delete",
                         title: String(localized: "删除"),
-                        icon: "trash",
-                        tint: CBColor.red,
-                        fill: Color(red: 0.80, green: 0.16, blue: 0.14),
+                        icon: "trash.fill",
+                        fill: CBColor.red,
                         run: { deleteTarget = c }),
+            SwipeAction(id: "retreat",
+                        title: String(localized: "退回") + (c.status.previous?.display ?? ""),
+                        icon: "arrow.uturn.backward",
+                        fill: CBColor.grey,
+                        run: { retreat(c) }),
+            SwipeAction(id: "advance",
+                        title: c.status.next?.display ?? String(localized: "已交付"),
+                        icon: "arrow.right",
+                        fill: CBColor.accent,
+                        stretches: true,
+                        run: { advance(c) }),
         ]
     }
 

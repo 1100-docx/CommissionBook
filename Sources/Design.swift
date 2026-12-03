@@ -1,32 +1,59 @@
 //
 //  Design.swift  ·  配色 + 通用小组件
 //
-//  阶段配色逐字照安卓 `Ui.kt statusColor()`：
+//  浅色为主（跟 3.9.48 截图一致），深色自动跟着系统走。
+//  阶段配色照安卓 `Ui.kt statusColor()`：
 //    待报价 #8E8E93 · 已付定金 #FF9F0A · 绘制中 #0A84FF · 已交付 #30D158
-//  进度条照安卓 `StageBar()`：4 格，走到的用当前阶段色，
-//  并且是**一格一格错开 55ms、260ms 淡入**地亮起来，不是整排突然跳色。
+//  进度条照安卓 `StageBar()`：4 格，走到的用当前阶段色，一格一格错开 55ms 亮起来。
 //
 
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
-// MARK: - 颜色
+// MARK: - 颜色（浅色 / 深色自适应）
 
 enum CBColor {
-    static let bg          = Color.black
-    static let card        = Color(white: 0.11)
-    static let cardPressed = Color(white: 0.15)
-    static let chip        = Color(white: 0.16)
-    static let chipActive  = Color(white: 0.24)
-    static let line        = Color(white: 0.20)
-    static let textPrimary = Color.white
-    static let textSecond  = Color(white: 0.56)
-    static let textFaint   = Color(white: 0.38)
-    static let accent      = Color(red: 0.04, green: 0.52, blue: 1.0)
-    static let orange      = Color(red: 1.0,  green: 0.62, blue: 0.04)
-    static let red         = Color(red: 1.0,  green: 0.27, blue: 0.23)
-    static let green       = Color(red: 0.19, green: 0.82, blue: 0.35)
 
-    /// 没设头像时按名字取固定色（同一名字永远同一个颜色）
+    static func dyn(_ light: Color, _ dark: Color) -> Color {
+        #if os(iOS)
+        return Color(UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light)
+        })
+        #else
+        return light
+        #endif
+    }
+
+    /// 页面底：#F2F2F7 / 纯黑
+    static let pageBg     = dyn(Color(red: 0.949, green: 0.949, blue: 0.969), .black)
+    /// 卡片：白 / #1C1C1E
+    static let card       = dyn(.white, Color(white: 0.11))
+    /// 搜索框、分段控件的槽：#E9E9EB / #2C2C2E
+    static let slot       = dyn(Color(red: 0.914, green: 0.914, blue: 0.922), Color(white: 0.17))
+    /// 分段控件里被选中的那颗：白 / #3A3A3C
+    static let slotActive = dyn(.white, Color(white: 0.24))
+    static let line       = dyn(Color(white: 0.90), Color(white: 0.20))
+
+    // 兼容旧名字（其它文件在用）
+    static let bg         = pageBg
+    static let chip       = slot
+    static let chipActive = slotActive
+
+    static let textPrimary = dyn(.black, .white)
+    static let textSecond  = Color(red: 0.557, green: 0.557, blue: 0.576)  // #8E8E93 两套一样
+    static let textFaint   = Color(white: 0.62)
+
+    static let accent = Color(red: 0.000, green: 0.478, blue: 1.000)  // #007AFF
+    static let orange = Color(red: 1.000, green: 0.584, blue: 0.000)  // #FF9500
+    static let red    = Color(red: 1.000, green: 0.231, blue: 0.188)  // #FF3B30
+    static let green  = Color(red: 0.204, green: 0.780, blue: 0.349)  // #34C759
+    static let purple = Color(red: 0.686, green: 0.322, blue: 0.871)  // #AF52DE
+    static let pink   = Color(red: 1.000, green: 0.176, blue: 0.333)  // #FF2D55
+    static let grey   = Color(white: 0.557)
+
+    /// 没设头像时按名字取固定色
     static func avatarColors(_ name: String) -> [Color] {
         let palette: [(Double, Double, Double)] = [
             (0.35, 0.62, 0.95), (0.55, 0.45, 0.92), (0.95, 0.55, 0.65),
@@ -41,7 +68,7 @@ enum CBColor {
     }
 }
 
-// MARK: - 每个阶段一个颜色（跟安卓 statusColor 对齐）
+// MARK: - 每个阶段一个颜色
 
 func stageColor(_ s: CommissionStatus) -> Color {
     switch s {
@@ -52,8 +79,18 @@ func stageColor(_ s: CommissionStatus) -> Color {
     }
 }
 
-// MARK: - 卡片
+// MARK: - 白卡容器（inset grouped：一整块 + 分割线）
 
+struct GroupCard<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 0) { content() }
+            .background(CBColor.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+/// 单张白卡（可以点）
 struct SoftCard<Content: View>: View {
     var padding: CGFloat = 14
     var onTap: (() -> Void)? = nil
@@ -69,7 +106,16 @@ struct SoftCard<Content: View>: View {
     }
 }
 
-// MARK: - 状态胶囊（小圆点 + 文字，底色同色淡版）
+struct RowDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(CBColor.line)
+            .frame(height: 0.5)
+            .padding(.leading, 16)
+    }
+}
+
+// MARK: - 状态胶囊（淡底 + 同色文字，跟截图一致）
 
 struct StatusChip: View {
     let status: CommissionStatus
@@ -77,18 +123,12 @@ struct StatusChip: View {
     var small: Bool = false
 
     var body: some View {
-        let c = stageColor(status)
-        HStack(spacing: small ? 4 : 5) {
-            Circle()
-                .fill(c)
-                .frame(width: small ? 5 : 6, height: small ? 5 : 6)
-            Text(Terms.status(status, mode))
-                .font(.system(size: small ? 11 : 12, weight: .semibold))
-                .foregroundStyle(c)
-        }
-        .padding(.horizontal, small ? 8 : 10)
-        .padding(.vertical, small ? 3 : 4)
-        .background(c.opacity(0.15), in: Capsule())
+        Text(Terms.status(status, mode))
+            .font(.system(size: small ? 11 : 12, weight: .medium))
+            .foregroundStyle(stageColor(status))
+            .padding(.horizontal, small ? 8 : 10)
+            .padding(.vertical, small ? 3 : 4)
+            .background(stageColor(status).opacity(0.15), in: Capsule())
     }
 }
 
@@ -106,7 +146,7 @@ struct StageBar: View {
         HStack(spacing: 5) {
             ForEach(0..<CommissionStatus.stageCount, id: \.self) { i in
                 RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(i <= idx ? on : Color.white.opacity(0.10))
+                    .fill(i <= idx ? on : CBColor.dyn(Color(white: 0.88), Color(white: 0.28)))
                     .frame(height: height)
                     .opacity(lit[i] ? 1 : (i <= idx ? 0.45 : 1))
             }
@@ -116,12 +156,10 @@ struct StageBar: View {
         .onChange(of: status) { _, _ in stagger() }
     }
 
-    /// 一格一格亮：第 i 格晚 i×55ms
     private func stagger() {
         let idx = status.ordinal
         lit = [false, false, false, false]
-        for i in 0..<CommissionStatus.stageCount {
-            guard i <= idx else { continue }
+        for i in 0..<CommissionStatus.stageCount where i <= idx {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.055) {
                 withAnimation(.easeOut(duration: 0.26)) {
                     if i < lit.count { lit[i] = true }
@@ -135,7 +173,7 @@ struct StageBar: View {
 
 struct AvatarBubble: View {
     let name: String
-    var size: CGFloat = 42
+    var size: CGFloat = 44
 
     private var initial: String {
         let t = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -179,7 +217,7 @@ enum CBDate {
     static func short(_ d: Date) -> String { plain.string(from: d) }
 }
 
-// MARK: - 离屏渲染开关（我把界面渲成 PNG 用，App 里永远是 false）
+// MARK: - 离屏渲染开关（截图用，App 里永远是 false）
 
 enum CBRenderMode {
     static var staticFields = false

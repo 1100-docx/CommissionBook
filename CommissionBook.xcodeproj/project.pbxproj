@@ -15,6 +15,7 @@
 		AA746B9E4EFBEDD73DB8761F /* Editor.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBE659DA30CD0C5493C3888A /* Editor.swift */; };
 		AA90BAC5A08D26CB1D0F26DA /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB7EF0EC6A6D2AD0175C616 /* Haptics.swift */; };
 		AAB678E079B84A78F865D004 /* Ledger.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBC0B3483DEE51FA2C54526C /* Ledger.swift */; };
+		AA2391C9C225F4418EB6578D /* LedgerCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBFEBE36D1C0BF8592293F88 /* LedgerCard.swift */; };
 		AABC1CAD3B58D40879524F89 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB4EC3451CD548F8CDD7B9D6 /* Models.swift */; };
 		AA0C0DB753950D1DEC451BB8 /* Nudge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBAFAF9F5FFE44CD5B14D768 /* Nudge.swift */; };
 		AA8C5B8859AE0B32F2A7AFEC /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1407E6989AFB1EAA4222E2 /* Settings.swift */; };
@@ -33,6 +34,7 @@
 		BBE659DA30CD0C5493C3888A /* Editor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Editor.swift; sourceTree = "<group>"; };
 		BBB7EF0EC6A6D2AD0175C616 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		BBC0B3483DEE51FA2C54526C /* Ledger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ledger.swift; sourceTree = "<group>"; };
+		BBFEBE36D1C0BF8592293F88 /* LedgerCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerCard.swift; sourceTree = "<group>"; };
 		BB4EC3451CD548F8CDD7B9D6 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		BBAFAF9F5FFE44CD5B14D768 /* Nudge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Nudge.swift; sourceTree = "<group>"; };
 		BB1407E6989AFB1EAA4222E2 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
@@ -73,6 +75,7 @@
 				BBE659DA30CD0C5493C3888A /* Editor.swift */,
 				BBB7EF0EC6A6D2AD0175C616 /* Haptics.swift */,
 				BBC0B3483DEE51FA2C54526C /* Ledger.swift */,
+				BBFEBE36D1C0BF8592293F88 /* LedgerCard.swift */,
 				BB4EC3451CD548F8CDD7B9D6 /* Models.swift */,
 				BBAFAF9F5FFE44CD5B14D768 /* Nudge.swift */,
 				BB1407E6989AFB1EAA4222E2 /* Settings.swift */,
@@ -168,6 +171,7 @@
 				AA746B9E4EFBEDD73DB8761F /* Editor.swift in Sources */,
 				AA90BAC5A08D26CB1D0F26DA /* Haptics.swift in Sources */,
 				AAB678E079B84A78F865D004 /* Ledger.swift in Sources */,
+				AA2391C9C225F4418EB6578D /* LedgerCard.swift in Sources */,
 				AABC1CAD3B58D40879524F89 /* Models.swift in Sources */,
 				AA0C0DB753950D1DEC451BB8 /* Nudge.swift in Sources */,
 				AA8C5B8859AE0B32F2A7AFEC /* Settings.swift in Sources */,
@@ -230,10 +234,12 @@
 				DEVELOPMENT_TEAM = 4Q7HU76P87;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "约稿账本";
+				INFOPLIST_KEY_NSCameraUsageDescription = "扫描旧手机上的二维码，把备份直接传过来。";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "保存分享图和备份文件。";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "用来解锁账本，数据不出这台手机。";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
+				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDefault;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
-				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -256,10 +262,12 @@
 				DEVELOPMENT_TEAM = 4Q7HU76P87;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "约稿账本";
+				INFOPLIST_KEY_NSCameraUsageDescription = "扫描旧手机上的二维码，把备份直接传过来。";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "保存分享图和备份文件。";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "用来解锁账本，数据不出这台手机。";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
+				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDefault;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
-				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
