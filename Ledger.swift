@@ -440,11 +440,21 @@ struct CommissionListView: View {
                 SharePreviewView(item: item, mode: mode)
             }
             // ② 交付那一下的小庆祝（2026-09-30 第三批）
+            //
+            // ⚠️ 2026-12-03 逸风定：**自己会走**（不是等点击）。
+            //    两秒后自动收掉，中途点一下可以提前收 —— 两条路都留着。
+            //    计时用 `.task(id: celebrate)`，跟下面那条 toast 同一套写法：
+            //    id 变了旧任务自动作废，不会有两个定时器打架。
             .overlay {
                 if celebrate {
                     CelebrateOverlay(label: String(localized: "已交付")) { celebrate = false }
                         .transition(.opacity)
                 }
+            }
+            .task(id: celebrate) {
+                guard celebrate else { return }
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                withAnimation(.easeInOut(duration: 0.22)) { celebrate = false }
             }
             // ⑤ 做完动作的**居中弹窗**
             //
