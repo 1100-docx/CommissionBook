@@ -868,3 +868,4 @@
 "打开相机扫码" = "Open camera and scan";
 "这份备份读不出来（格式不对）" = "Couldn't read this backup (wrong format)";
 "App 不联网，反馈是用你手机上的邮件 App 发给作者 —— 点一下就替你写好正文。" = "The app is offline: feedback goes to the author through the Mail app on your phone — one tap and the message is written for you.";
+"都在同一个 Wi-Fi 却一直连不上？去「设置 → 隐私与安全性 → 本地网络」，把约稿账本打开。" = "On the same Wi-Fi but still can't connect? Open Settings → Privacy & Security → Local Network and turn on Commission Ledger.";

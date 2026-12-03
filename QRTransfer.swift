@@ -664,6 +664,12 @@ struct QrScanView: View {
                             .font(.footnote)
                             .foregroundStyle(.orange)
                             .multilineTextAlignment(.center)
+                        // iOS 的坑：本地网络权限关掉时，连局域网**不报错**，只表现为
+                        // 一直连不上。所以失败时把这条路也摆出来，别让人干试。
+                        Text(String(localized: "都在同一个 Wi-Fi 却一直连不上？去「设置 → 隐私与安全性 → 本地网络」，把约稿账本打开。"))
+                            .font(.caption2)
+                            .foregroundStyle(.white.opacity(0.75))
+                            .multilineTextAlignment(.center)
                     }
 
                     Text(client.status)
