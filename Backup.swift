@@ -84,19 +84,71 @@ enum Backup {
     }
 
     /// 列出所有候选备份（固定名快照排除；按时间倒序）
+    ///
+    /// ⚠️ 2026-12-03 修（逸风：「文件夹里有一个文件，但是识别不到」）：
+    ///
+    ///   ① **只扫了备份子文件夹**。界面上写的是「「文件」App → 我的 iPhone →
+    ///      约稿账本，把备份拖进去」—— 那一层其实是 App 的 Documents 根目录，
+    ///      不是 `约稿账本备份/` 子文件夹。拖进根目录的文件永远扫不到。
+    ///      现在**两层都扫**。
+    ///   ② 解析失败直接 `continue` 悄悄丢掉。可 `restore(from:)` 明明支持
+    ///      光秃秃的数组（老版本 / 安卓直接导的那份）—— 那种文件在列表里
+    ///      根本看不见。现在照样列出来（条数显示「读不出来」，点它会有提示）。
+    ///   ③ 加密备份原来也只当读不出来。现在先试着自己解一遍，解得开就报条数。
     static func candidates() -> [BackupCandidate] {
-        guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return [] }
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        // App 自己的家底，不是备份，别混进候选单里
+        let internalNames: Set<String> = ["commissions.json", "artistNotes.json",
+                                         "categories.json", "crashlog.json"]
+
+        var urls: [URL] = []
+        // ① 备份子文件夹（固定名快照不算候选 —— 它只是给「文件」App 显形用的）
+        if let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) {
+            for n in names where n.lowercased().hasSuffix(".json")
+                && n != snapshotURL.lastPathComponent {
+                urls.append(folder.appendingPathComponent(n))
+            }
+        }
+        // ② Documents 根目录 —— 「文件」App 里显示成「约稿账本」的就是这一层
+        if let names = try? FileManager.default.contentsOfDirectory(atPath: docs.path) {
+            for n in names where n.lowercased().hasSuffix(".json")
+                && !internalNames.contains(n) {
+                urls.append(docs.appendingPathComponent(n))
+            }
+        }
+        // 去重（保险）
+        var seen = Set<String>()
+        urls = urls.filter { seen.insert($0.standardizedFileURL.path).inserted }
+
         var out: [BackupCandidate] = []
-        for name in names where name.hasSuffix(".json") && name != snapshotURL.lastPathComponent {
-            let url = folder.appendingPathComponent(name)
-            guard let data = try? Data(contentsOf: url),
-                  let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { continue }
-            let arr = obj["commissions"] as? [Any]
-            let enc = obj["encrypted"] as? Bool ?? false
+        for url in urls {
+            guard let data = try? Data(contentsOf: url) else { continue }
+            let json = try? JSONSerialization.jsonObject(with: data)
+
+            var count: Int?
+            var encrypted = false
+            if let obj = json as? [String: Any] {
+                encrypted = obj["encrypted"] as? Bool ?? false
+                if let arr = obj["commissions"] as? [Any] {
+                    count = arr.count
+                } else if let cipher = obj["ciphertext"] as? String {
+                    // 加密备份：能解开就报条数，解不开就老实说读不出来
+                    if let plain = BackupCrypto.decrypt(cipher),
+                       let inner = (try? JSONSerialization.jsonObject(with: plain)) as? [String: Any],
+                       let arr = inner["commissions"] as? [Any] {
+                        count = arr.count
+                    }
+                }
+            } else if let arr = json as? [Any] {
+                // 光秃秃的数组（老版本 / 安卓直接导的）—— 这种也算备份
+                count = arr.count
+            }
+            // 完全解析不出来：count 留 nil，照样进列表（否则用户以为文件被吞了）
+
             let mod = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
                 ?? (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate)
                 ?? .distantPast
-            out.append(BackupCandidate(url: url, count: arr?.count, encrypted: enc, modified: mod))
+            out.append(BackupCandidate(url: url, count: count, encrypted: encrypted, modified: mod))
         }
         return out.sorted { $0.modified > $1.modified }
     }

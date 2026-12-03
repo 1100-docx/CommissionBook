@@ -894,9 +894,9 @@ struct SettingsView: View {
                     // 空的时候别给一张白单子 —— 说清「为什么空、下一步干什么」
                     if restoreCandidates.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("这个文件夹里还没有备份")
+                            Text("这里还没有找到备份文件")
                                 .font(.footnote.weight(.semibold))
-                            Text("「文件」App → 浏览 → 位置 → 我的 iPhone → 约稿账本，把备份文件拖进去，再回到这里。")
+                            Text("「文件」App → 浏览 → 位置 → 我的 iPhone → 约稿账本：文件放到这一层，或者放进里面的「约稿账本备份」文件夹，都算。放好再回到这里，单子会自己刷新。")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -927,9 +927,9 @@ struct SettingsView: View {
                         }
                     }
                 } header: {
-                    Text("文件夹里的备份（新 → 旧）")
+                    Text("找到的备份（新 → 旧）")
                 } footer: {
-                    Text("点哪一份就恢复哪一份。标橙色的那份是空的（0 条），别选它。")
+                    Text("点哪一份就恢复哪一份。「约稿账本」这一层和里面的「约稿账本备份」文件夹都会扫。标橙色的那份要么是空的（0 条），要么读不出来 —— 别选它。")
                 }
             }
             .navigationTitle("选一份恢复")

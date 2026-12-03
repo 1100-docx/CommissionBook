@@ -809,3 +809,9 @@
 "钱和进度" = "Money & progress";
 "长按图片可以保存或分享" = "Long-press the image to save or share it";
 "随时可以在设置里改，不会动任何数据。" = "You can change this in Settings any time. No data is touched.";
+
+/* 2026-12-03 补：多语言接进工程时发现这 4 条源码在用但三份文件都没有 */
+"「文件」App → 浏览 → 位置 → 我的 iPhone → 约稿账本：文件放到这一层，或者放进里面的「约稿账本备份」文件夹，都算。放好再回到这里，单子会自己刷新。" = "Files app → Browse → On My iPhone → Commission Book: drop the file on that level, or inside the “Commission Book Backups” folder — both work. Come back here and the list refreshes itself.";
+"找到的备份（新 → 旧）" = "Backups found (newest first)";
+"点哪一份就恢复哪一份。「约稿账本」这一层和里面的「约稿账本备份」文件夹都会扫。标橙色的那份要么是空的（0 条），要么读不出来 —— 别选它。" = "Tap a backup to restore it. Both the “Commission Book” level and the “Commission Book Backups” folder inside it are scanned. Orange ones are either empty (0 records) or unreadable — skip those.";
+"这里还没有找到备份文件" = "No backup files found here yet";

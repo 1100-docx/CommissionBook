@@ -6,6 +6,13 @@ struct CommissionBookApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
     @AppStorage(ModeStore.chosenKey) private var modeChosen = false
     @AppStorage(ModeStore.key) private var appModeRaw = AppMode.buyer.rawValue
+    /// 外观（浅色 / 暗色 / 跟随系统）
+    ///
+    /// ⚠️ 2026-12-03 修：设置页那个「外观」三选一**从重建起就是死的** ——
+    ///    `AppAppearance` 和它的 `colorScheme` 都写好了，注释里也写着
+    ///    「真正变颜色的是 App.swift 里那句 .preferredColorScheme」，
+    ///    可 App.swift 里**根本没有那句话**。选了没反应，就是这个。
+    @AppStorage(AppAppearance.key) private var appearanceRaw = AppAppearance.system.rawValue
 
     init() {
         Haptics.migrateLegacySwitchIfNeeded()
@@ -38,6 +45,9 @@ struct CommissionBookApp: App {
                 .onOpenURL { url in
                     Backup.restore(from: url)
                 }
+                // 外观：一句话把整个 App 的深浅色定下来。
+                // 「跟随系统」交出去的 nil 是**有意义的** —— 不是「没设」，是「听系统的」。
+                .preferredColorScheme((AppAppearance(rawValue: appearanceRaw) ?? .system).colorScheme)
         }
     }
 
