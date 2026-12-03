@@ -23,9 +23,7 @@ enum BackupScheduler {
             guard let processing = task as? BGProcessingTask else { task.setTaskCompleted(success: false); return }
             processing.expirationHandler = { task.setTaskCompleted(success: false) }
             // 充电 + 空闲时系统才唤起，这里做一次快照备份
-            // ⚠️ 重建版：备份逻辑现在只有 `LedgerStore.exportBackup()`
-            //    （旧的 `Backup.refreshSnapshot()` 已随 Views/Backup 一起重建掉）
-            _ = LedgerStore.exportBackup(suffix: "-自动")
+            Backup.refreshSnapshot()
             task.setTaskCompleted(success: true)
             // 续排下一周
             schedule()

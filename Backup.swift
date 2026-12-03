@@ -1,0 +1,158 @@
+import Foundation
+import CryptoKit
+import CommonCrypto
+
+/// 一份可挑的备份候选
+struct BackupCandidate: Identifiable {
+    let id = UUID()
+    let url: URL
+    let count: Int?
+    /// 加密备份标「要密码」
+    let encrypted: Bool
+    /// 文件修改时间（列表里显示的时间）
+    let modified: Date
+    /// 空备份（0 条），列表里标橙色提醒别选
+    var isEmpty: Bool { (count ?? 0) == 0 }
+}
+
+/// 备份与恢复
+enum Backup {
+    /// App 文档目录下的备份文件夹
+    static var folder: URL {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let f = dir.appendingPathComponent("约稿账本备份", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: f.path) {
+            try? FileManager.default.createDirectory(at: f, withIntermediateDirectories: true)
+        }
+        return f
+    }
+
+    static var snapshotURL: URL { folder.appendingPathComponent("最新快照.json") }
+
+    private static func stamp() -> String {
+        let f = DateFormatter()
+        f.dateFormat = "yyyyMMdd-HHmmss"
+        return f.string(from: Date())
+    }
+
+    /// 写出一份备份文件（manual = true 时带时间戳文件名）
+    @discardableResult
+    static func makeFile(manual: Bool) -> URL? {
+        let items = Storage.load()
+        let payload = makePayload(items)
+        guard let data = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted]) else { return nil }
+        let url = manual ? folder.appendingPathComponent("约稿账本-\(stamp()).json") : snapshotURL
+        return (try? data.write(to: url, options: .atomic)) == nil ? nil : url
+    }
+
+    /// 刷新固定名快照（职责：让文件夹在「文件」App 里显出来）
+    @discardableResult
+    static func refreshSnapshot() -> URL? { makeFile(manual: false) }
+
+    static func makePayload(_ items: [Commission]) -> [String: Any] {
+        let enc = JSONEncoder()
+        enc.dateEncodingStrategy = .deferredToDate
+        let data = (try? enc.encode(items)) ?? Data()
+        let arr = (try? JSONSerialization.jsonObject(with: data)) as? [Any] ?? []
+        var payload: [String: Any] = [
+            "commissions": arr,
+            "artistNotes": Storage.loadNotes(),
+            "artistAvatars": [:],
+            "phrases": PhraseBook.load(),
+            "artistPhotos": [:],
+            "artistCategories": [:],
+            "artistCategoryDefs": [],
+            "clientCategories": [:],
+            "clientCategoryDefs": [],
+        ]
+        if BackupCrypto.hasPassword {
+            payload["isSealed"] = true
+            payload["encrypted"] = true
+        }
+        return payload
+    }
+
+    /// 列出所有候选备份（固定名快照排除；按时间倒序）
+    static func candidates() -> [BackupCandidate] {
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return [] }
+        var out: [BackupCandidate] = []
+        for name in names where name.hasSuffix(".json") && name != snapshotURL.lastPathComponent {
+            let url = folder.appendingPathComponent(name)
+            guard let data = try? Data(contentsOf: url),
+                  let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { continue }
+            let arr = obj["commissions"] as? [Any]
+            let enc = obj["encrypted"] as? Bool ?? false
+            let mod = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
+                ?? (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate)
+                ?? .distantPast
+            out.append(BackupCandidate(url: url, count: arr?.count, encrypted: enc, modified: mod))
+        }
+        return out.sorted { $0.modified > $1.modified }
+    }
+
+    /// 从某份备份恢复，返回恢复了几条；读不出来返回 nil
+    @discardableResult
+    static func restore(from url: URL) -> Int? {
+        guard let data = try? Data(contentsOf: url),
+              var obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        // 加密备份（若设过密码）
+        if obj["encrypted"] as? Bool == true, let cipher = obj["ciphertext"] as? String {
+            guard let plain = BackupCrypto.decrypt(cipher),
+                  let inner = (try? JSONSerialization.jsonObject(with: plain)) as? [String: Any] else { return nil }
+            obj = inner
+        }
+        let dec = JSONDecoder()
+        dec.dateDecodingStrategy = .deferredToDate
+        let items: [Commission]
+        if let arr = obj["commissions"] as? [Any],
+           let arrData = try? JSONSerialization.data(withJSONObject: arr) {
+            items = (try? dec.decode([Commission].self, from: arrData)) ?? []
+        } else if let arr = (try? JSONSerialization.jsonObject(with: data)) as? [Any],
+                  let arrData = try? JSONSerialization.data(withJSONObject: arr) {
+            items = (try? dec.decode([Commission].self, from: arrData)) ?? []
+        } else { return nil }
+        Storage.save(items)
+        if let notes = obj["artistNotes"] as? [String: String] { Storage.saveNotes(notes) }
+        // 通知界面重新读盘（不然还显示内存里那份旧的）
+        NotificationCenter.default.post(name: .dataRestored, object: nil)
+        return items.count
+    }
+}
+
+/// 备份加密：AES-256-GCM + PBKDF2 20 万次（跟安卓版同一套格式）
+enum BackupCrypto {
+    static var hasPassword: Bool {
+        !(UserDefaults.standard.string(forKey: "backupPassword") ?? "").isEmpty
+    }
+
+    static func decrypt(_ base64: String) -> Data? {
+        guard let password = UserDefaults.standard.string(forKey: "backupPassword"),
+              let raw = Data(base64Encoded: base64) else { return nil }
+        // 格式：salt(16) | iv(12) | ciphertext+tag
+        guard raw.count > 28 else { return nil }
+        let salt = raw.prefix(16)
+        let iv = raw.dropFirst(16).prefix(12)
+        let cipher = raw.dropFirst(28)
+        let tag = cipher.suffix(16)
+        let body = cipher.dropLast(16)
+        let key = SymmetricKey(data: pbkdf2(password: password, salt: salt))
+        return try? AES.GCM.open(AES.GCM.SealedBox(nonce: AES.GCM.Nonce(data: iv), ciphertext: body, tag: tag), using: key)
+    }
+
+    private static func pbkdf2(password: String, salt: Data) -> SymmetricKey {
+        var bytes = [UInt8](repeating: 0, count: 32)
+        let status = password.withCString { pwd in
+            CCKeyDerivationPBKDF(CCPBKDFAlgorithm(kCCPBKDF2), pwd, strlen(pwd),
+                                 [UInt8](salt), salt.count,
+                                 CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
+                                 200_000, &bytes, 32)
+        }
+        return SymmetricKey(data: Data(bytes))
+    }
+}
+
+// MARK: - 恢复完成通知
+
+extension Notification.Name {
+    static let dataRestored = Notification.Name("com.yifeng.commissionbook.dataRestored")
+}

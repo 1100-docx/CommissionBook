@@ -1,0 +1,100 @@
+import Foundation
+
+/// 存盘：一份 JSON 数组放在 App 的 Documents 目录
+enum Storage {
+    static var dataURL: URL {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        return dir.appendingPathComponent("commissions.json")
+    }
+
+    static var notesURL: URL {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        return dir.appendingPathComponent("artistNotes.json")
+    }
+
+    static func load() -> [Commission] {
+        guard let data = try? Data(contentsOf: dataURL),
+              let text = String(data: data, encoding: .utf8) else {
+            let seed = sampleCommissions()
+            save(seed)
+            DemoStore.forget()
+            DemoStore.save(ids: seed.map { $0.id })
+            return seed
+        }
+        do {
+            return try decodeAnyCommissionJSON(text)
+        } catch {
+            // 读不出来绝不静默返回空表 —— 先把原件改名留底
+            let backup = dataURL.deletingLastPathComponent()
+                .appendingPathComponent("commissions-读不出来-\(Int(Date().timeIntervalSince1970)).json")
+            try? FileManager.default.moveItem(at: dataURL, to: backup)
+            return []
+        }
+    }
+
+    static func save(_ items: [Commission]) {
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
+        // 与安卓 SwiftDate / 原 iOS 备份一致：2001-01-01 起的秒数
+        enc.dateEncodingStrategy = .deferredToDate
+        guard let data = try? enc.encode(items) else { return }
+        try? data.write(to: dataURL, options: .atomic)
+    }
+
+    /// 兼容两种格式：光秃秃数组 / 带 artistNotes 的备份对象
+    static func decodeAnyCommissionJSON(_ text: String) throws -> [Commission] {
+        let dec = JSONDecoder()
+        dec.dateDecodingStrategy = .deferredToDate
+        let d = Data(text.utf8)
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("[") {
+            return try dec.decode([Commission].self, from: d)
+        }
+        struct Root: Decodable { let commissions: [Commission]? }
+        return (try dec.decode(Root.self, from: d)).commissions ?? []
+    }
+
+    static func loadNotes() -> [String: String] {
+        guard let data = try? Data(contentsOf: notesURL),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String] else {
+            // 兜底：从 commissions.json 里找（iOS 备份是一份文件装全部）
+            guard let data = try? Data(contentsOf: dataURL),
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let notes = obj["artistNotes"] as? [String: String] else { return [:] }
+            return notes
+        }
+        return obj
+    }
+
+    static func saveNotes(_ notes: [String: String]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: notes, options: [.prettyPrinted]) else { return }
+        try? data.write(to: notesURL, options: .atomic)
+    }
+
+    static func sampleCommissions() -> [Commission] {
+        var a = Commission()
+        a.artist = String(localized: "示例 · 蓝莓")
+        a.title = String(localized: "示例 · 全身立绘")
+        a.total = 300; a.deposit = 150; a.status = .drawing
+        a.deadline = Date().addingTimeInterval(10 * 86400)
+        var b = Commission()
+        b.artist = String(localized: "示例 · 白茶")
+        b.title = String(localized: "示例 · Q版")
+        b.total = 80; b.deposit = 80; b.status = .delivered
+        b.date = Date().addingTimeInterval(-12 * 86400)
+        return [a, b]
+    }
+}
+
+// MARK: - 示例数据的 id（单开一个键，不动备份格式）
+
+enum DemoStore {
+    static let key = "demoIds"
+    static var ids: Set<UUID> {
+        Set((UserDefaults.standard.string(forKey: key) ?? "").split(separator: ",")
+            .compactMap { UUID(uuidString: String($0)) })
+    }
+    static func save(ids: [UUID]) {
+        UserDefaults.standard.set(ids.map { $0.uuidString }.joined(separator: ","), forKey: key)
+    }
+    static func forget() { UserDefaults.standard.removeObject(forKey: key) }
+}
