@@ -21,7 +21,6 @@
 		AABC1CAD3B58D40879524F89 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB4EC3451CD548F8CDD7B9D6 /* Models.swift */; };
 		AA0C0DB753950D1DEC451BB8 /* Nudge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBAFAF9F5FFE44CD5B14D768 /* Nudge.swift */; };
 		AABD4040926D53C2EF0FE599 /* NudgeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB7057FD4933D97D52053479 /* NudgeSheet.swift */; };
-		AA2EDA047EDBE86856DD058F /* Passcode.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB581040583BE93F61917807 /* Passcode.swift */; };
 		AAECC240B753675B80A680DE /* Photo.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB6F82AC9F945EACF5A92E50 /* Photo.swift */; };
 		AA5D60EB07DE4C045321FEFB /* Phrases.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB98C2B798B1507405B3ABCB /* Phrases.swift */; };
 		AA51EF2B844CFF3DBC7D593F /* Popups.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB63E7DE15F59CEE1762A261 /* Popups.swift */; };
@@ -54,7 +53,6 @@
 		BB4EC3451CD548F8CDD7B9D6 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		BBAFAF9F5FFE44CD5B14D768 /* Nudge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Nudge.swift; sourceTree = "<group>"; };
 		BB7057FD4933D97D52053479 /* NudgeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NudgeSheet.swift; sourceTree = "<group>"; };
-		BB581040583BE93F61917807 /* Passcode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Passcode.swift; sourceTree = "<group>"; };
 		BB6F82AC9F945EACF5A92E50 /* Photo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Photo.swift; sourceTree = "<group>"; };
 		BB98C2B798B1507405B3ABCB /* Phrases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phrases.swift; sourceTree = "<group>"; };
 		BB63E7DE15F59CEE1762A261 /* Popups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Popups.swift; sourceTree = "<group>"; };
@@ -109,7 +107,6 @@
 				BB4EC3451CD548F8CDD7B9D6 /* Models.swift */,
 				BBAFAF9F5FFE44CD5B14D768 /* Nudge.swift */,
 				BB7057FD4933D97D52053479 /* NudgeSheet.swift */,
-				BB581040583BE93F61917807 /* Passcode.swift */,
 				BB6F82AC9F945EACF5A92E50 /* Photo.swift */,
 				BB98C2B798B1507405B3ABCB /* Phrases.swift */,
 				BB63E7DE15F59CEE1762A261 /* Popups.swift */,
@@ -218,7 +215,6 @@
 				AABC1CAD3B58D40879524F89 /* Models.swift in Sources */,
 				AA0C0DB753950D1DEC451BB8 /* Nudge.swift in Sources */,
 				AABD4040926D53C2EF0FE599 /* NudgeSheet.swift in Sources */,
-				AA2EDA047EDBE86856DD058F /* Passcode.swift in Sources */,
 				AAECC240B753675B80A680DE /* Photo.swift in Sources */,
 				AA5D60EB07DE4C045321FEFB /* Phrases.swift in Sources */,
 				AA51EF2B844CFF3DBC7D593F /* Popups.swift in Sources */,

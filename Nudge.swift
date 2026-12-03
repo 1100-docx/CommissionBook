@@ -46,4 +46,4 @@ func cbSanitizeMoney(_ s: String) -> String {
     return out
 }
 
-/// 锁屏时糊住内容的那层（Face ID 解锁入口由 Passcode 处理）
+/// 锁屏时糊住内容的那层（Face ID 解锁入口在 Lock.swift）

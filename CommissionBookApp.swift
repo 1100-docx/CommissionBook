@@ -4,10 +4,8 @@ import UserNotifications
 @main
 struct CommissionBookApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
-    @AppStorage("lockEnabled") private var lockEnabled = true
     @AppStorage(ModeStore.chosenKey) private var modeChosen = false
     @AppStorage(ModeStore.key) private var appModeRaw = AppMode.buyer.rawValue
-    @State private var unlocked = false
 
     init() {
         Haptics.migrateLegacySwitchIfNeeded()
@@ -29,11 +27,6 @@ struct CommissionBookApp: App {
                         appModeRaw = chosen.rawValue
                         modeChosen = true
                     }
-                }
-
-                // 锁屏盖在最上层
-                if lockEnabled && Passcode.isSet && !unlocked {
-                    PasscodeLockScreen { unlocked = true }
                 }
             }
             .onOpenURL { url in
