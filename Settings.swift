@@ -758,8 +758,9 @@ struct SettingsView: View {
                             }
                     }
                 case .feedback:
+                    // 反馈：点一下就跳到系统邮件 App（见 Feedback.swift）
                     NavigationStack {
-                        FeedbackView()
+                        FeedbackView { sheet = nil }
                     }
                 case .calculator:
                     QuoteCalculatorView()

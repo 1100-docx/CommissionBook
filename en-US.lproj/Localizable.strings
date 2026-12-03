@@ -833,3 +833,38 @@
 
 /* 2026-12-03 补：多语言接进工程时发现这 1 条源码在用但三份文件都没有 */
 "一年的画报：今年一共多少、已交付几单、平均每单、最常合作的人、单笔最大、最忙的月份、未付多少。能存成图片发出去；顶上能翻上一年 / 下一年。" = "A poster for the year: the total, how many were delivered, the average, your most frequent collaborator, the single biggest, the busiest month and what's still unpaid. Save or share it as an image, and flip between years at the top.";
+
+
+// MARK: - 二维码传输（2026-12-03 补：这个功能原来是占位，真实现搬回来后一起补的文案）
+// MARK: - 反馈跳邮箱（2026-12-03 改）
+"导不出备份" = "Couldn't export a backup";
+"正在准备…" = "Getting ready…";
+"这台手机没连 Wi-Fi —— 两台手机先连同一个 Wi-Fi" = "This phone isn't on Wi-Fi — connect both phones to the same Wi-Fi first";
+"等他扫码…" = "Waiting for the other phone to scan…";
+"开不了端口：%@" = "Couldn't open a port: %@";
+"这张码已经失效了" = "This code has expired";
+"已经发出去了（%lld KB）" = "Sent (%lld KB)";
+"对准旧机上的二维码" = "Point at the QR code on the old phone";
+"没有相机权限，去「设置 → 隐私与安全性 → 相机」开一下" = "No camera access — turn it on in Settings → Privacy & Security → Camera";
+"相机用不了" = "The camera isn't available";
+"连上了，正在接收…" = "Connected, receiving…";
+"地址里的端口不对" = "That address has a bad port";
+"连不上：%@。两台手机先连同一个 Wi-Fi" = "Can't connect: %@. Connect both phones to the same Wi-Fi first";
+"连接断了，重来一次" = "The connection dropped — try again";
+"读回来是空的" = "Nothing came back";
+"收到的内容不像备份" = "What came back doesn't look like a backup";
+"收到了 %lld KB" = "Received %lld KB";
+"这张码已经被人用过了，让旧机重新出一次" = "This code was already used — show a new one on the old phone";
+"这个码过期了，让旧机重新出一次" = "This code has expired — show a new one on the old phone";
+"对面回的是 HTTP %lld" = "The other phone replied HTTP %lld";
+"本机地址：%@:%lld" = "This phone: %@:%lld";
+"这场传完了，码已作废" = "Transfer done — this code is now void";
+"还有 %@ 有效" = "%@ left";
+"旧机：让新机扫这个码" = "Old phone: let the new phone scan this";
+"两台手机要连同一个 Wi-Fi。码 5 分钟内有效，扫一次就作废。" = "Both phones must be on the same Wi-Fi. The code is good for 5 minutes and works only once.";
+"重新出码" = "Show a new code";
+"把旧机上的码对准框里" = "Line up the code on the old phone";
+"重来" = "Try again";
+"打开相机扫码" = "Open camera and scan";
+"这份备份读不出来（格式不对）" = "Couldn't read this backup (wrong format)";
+"App 不联网，反馈是用你手机上的邮件 App 发给作者 —— 点一下就替你写好正文。" = "The app is offline: feedback goes to the author through the Mail app on your phone — one tap and the message is written for you.";

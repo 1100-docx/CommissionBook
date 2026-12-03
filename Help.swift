@@ -188,7 +188,7 @@ enum HelpBook {
             HelpGroup(id: "other", title: String(localized: "其他"), entries: [
                 HelpEntry(id: "feedback",
                           title: String(localized: "反馈与建议"),
-                          desc: String(localized: "App 不联网，所以反馈是把内容复制下来、你自己贴到 GitHub Issue 给我。"),
+                          desc: String(localized: "App 不联网，反馈是用你手机上的邮件 App 发给作者 —— 点一下就替你写好正文。"),
                           path: String(localized: "设置 → 关于 → 反馈与建议")),
                 HelpEntry(id: "privacy",
                           title: String(localized: "隐私政策"),
@@ -284,28 +284,7 @@ struct PrivacyPolicyView: View {
 }
 
 // MARK: - 反馈
-
-struct FeedbackView: View {
-    @State private var text = ""
-    @State private var sent = false
-
-    var body: some View {
-        List {
-            Section {
-                TextEditor(text: $text).frame(minHeight: 120)
-                Button(String(localized: "复制反馈内容")) {
-                    UIPasteboard.general.string = text
-                    sent = true
-                }
-                if sent {
-                    Text(String(localized: "已复制，可以贴到 GitHub Issue 发给我"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            } footer: {
-                Text("github.com/1100-docx/CommissionBook/issues")
-            }
-        }
-        .navigationTitle(String(localized: "反馈"))
-    }
-}
+//
+// ⚠️ 2026-12-03 挪走了：整个反馈页搬到独立的 `Feedback.swift`
+//    （逸风：「反馈功能应该是直接跳转到邮箱进行反馈」，那是重写，不是改文案）。
+//    这个文件只管「怎么用」和隐私政策，别再往这儿塞界面。
