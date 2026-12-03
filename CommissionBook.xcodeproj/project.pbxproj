@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AA0000000000000000DB0001 /* AdaptiveLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000DB0001 /* AdaptiveLayout.swift */; };
+		AA0000000000000000DB0002 /* Biometrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000DB0002 /* Biometrics.swift */; };
+		AA0000000000000000DB0003 /* DeviceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000DB0003 /* DeviceModel.swift */; };
 		AA0000000000000000AC0001 /* Assets.car in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000AC0001 /* Assets.car */; };
 		AA0000000000000000CA0001 /* Categories.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000CA0001 /* Categories.swift */; };
 		AA0000000000000000CA0002 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000CA0002 /* Feedback.swift */; };
@@ -47,6 +50,9 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		BB0000000000000000DB0001 /* AdaptiveLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveLayout.swift; sourceTree = "<group>"; };
+		BB0000000000000000DB0002 /* Biometrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Biometrics.swift; sourceTree = "<group>"; };
+		BB0000000000000000DB0003 /* DeviceModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceModel.swift; sourceTree = "<group>"; };
 		BB0000000000000000AC0001 /* Assets.car */ = {isa = PBXFileReference; lastKnownFileType = file; path = Assets.car; sourceTree = "<group>"; };
 		BB0000000000000000CA0001 /* Categories.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Categories.swift; sourceTree = "<group>"; };
 		BB0000000000000000CA0002 /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
@@ -120,6 +126,9 @@
 				BB0000000000000000CA0002 /* Feedback.swift */,
 				BB0000000000000000CA0003 /* Privacy.swift */,
 				BB0000000000000000CA0004 /* PrivacyGate.swift */,
+				BB0000000000000000DB0001 /* AdaptiveLayout.swift */,
+				BB0000000000000000DB0002 /* Biometrics.swift */,
+				BB0000000000000000DB0003 /* DeviceModel.swift */,
 				BB0000000000000000CA0005 /* SettingsSearch.swift */,
 				BB08A22579D0A03C82676473 /* AppIcon.swift */,
 				BBECF6684EC07B9494D89055 /* Artists.swift */,
@@ -268,6 +277,9 @@
 				AA86DA88407451D9E5226AFE /* Unpaid.swift in Sources */,
 				AA12D70D09672B4ED9BA4E06 /* Watermark.swift in Sources */,
 				AA0CC11542ED3D2F92EB7EF0 /* YearReport.swift in Sources */,
+				AA0000000000000000DB0001 /* AdaptiveLayout.swift in Sources */,
+				AA0000000000000000DB0002 /* Biometrics.swift in Sources */,
+				AA0000000000000000DB0003 /* DeviceModel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

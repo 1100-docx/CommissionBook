@@ -383,7 +383,11 @@ struct SettingsView: View {
                     // ⚠️ 2026-12-03：「关掉前先验一次」这个 onChange 挪到 List 上了
                     //    （见 body 末尾）—— 搜索面板里也能拨这个开关，
                     //    行为挂在行上就只对那一行生效，两处迟早打架。
-                    Toggle("用 Face ID 保护", isOn: $lockEnabled)
+                    // ⚠️ 2026-12-03：标题不能再写「用 Face ID 保护」——
+                    //    iPhone Duo 是指纹机，写死就是喊错话。走 Biometrics.kind()。
+                    Toggle(isOn: $lockEnabled) {
+                        Text(Biometrics.kind().protectTitle)
+                    }
 
                     // 后台模糊只在「保护开着」的时候才有意义 ——
                     // 保护一关，就既不锁也不糊，所以这个开关也跟着藏起来
@@ -402,17 +406,12 @@ struct SettingsView: View {
                         }
 
                         if !hideDescriptions {
-                        Text("""
-                            关闭「用 Face ID 保护」之前，要先验一次本人——免得手机在别人手上被随手关掉。
-
-                            打开 App、或从后台切回来时，要刷脸才能看。
-
-                            「切到后台时模糊」挡的是系统给 App 拍的那张后台快照——不糊的话，金额会被印在后台任务卡片上。
-
-                            设备没设 Face ID、也没设锁屏密码的话，这项不会生效——免得把自己锁在外面。
-
-                            人脸数据一直待在手机的安全芯片里，App 拿不到，只会收到一个「是 / 否」。
-                            """)
+                        // ⚠️ 2026-12-03：这段原来写死「用 Face ID 保护 / 刷脸 / 设备没设 Face ID」，
+                        //    在指纹机上三句话全是错的。改用语言包里那条通用的 %@ 文案
+                        //    （「要验证本人（面容 / 指纹 / 密码）」那种），开关名按机型动态填。
+                        Text(String(
+                            format: String(localized: "关闭「%@」之前，要先验一次本人——免得手机在别人手上被随手关掉。\n\n打开 App、或从后台切回来时，要验证本人（面容 / 指纹 / 密码）。\n\n「切到后台时模糊」挡的是系统给 App 拍的那张后台快照——不糊的话，金额会被印在后台任务卡片上。\n\n设备没设面容 / 指纹、也没设锁屏密码的话，这项不会生效——免得把自己锁在外面。\n\n生物识别数据一直待在手机的安全芯片里，App 拿不到，只会收到一个「是 / 否」。"),
+                            Biometrics.kind().protectTitle))
                         }
                     }
                 }
@@ -883,7 +882,7 @@ struct SettingsView: View {
             //    两处各管一半必然打架。挪到 List 上：不管从哪儿拨，都走同一条路。
             .onChange(of: lockEnabled) { _, isOn in
                 guard !isOn else { return }          // 只在「被关掉」的时候拦
-                verifyIdentity(String(localized: "用 Face ID 保护"),
+                verifyIdentity(Biometrics.kind().protectTitle,
                                refused: { lockEnabled = true })
             }
             .onChange(of: autoBackup) { _, on in
@@ -961,9 +960,9 @@ struct SettingsView: View {
                   }),
 
             .init(id: "lock",
-                  title: String(localized: "用 Face ID 保护"),
+                  title: Biometrics.kind().protectTitle,
                   section: String(localized: "隐私"),
-                  keywords: "面容 指纹 锁 密码 加锁 保护 face id",
+                  keywords: "面容 指纹 锁 密码 加锁 保护 face id touch id 刷脸 指纹解锁",
                   kind: .toggle($lockEnabled)),
 
             .init(id: "blur",

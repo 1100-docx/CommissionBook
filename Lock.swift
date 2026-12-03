@@ -1,10 +1,17 @@
 //
 //  Lock.swift
 //
-//  Face ID 锁屏（2026-12-03 按逸风的截图重画）。
+//  Face ID / Touch ID 锁屏（2026-12-03 按逸风的截图重画，当天晚些再改成自动认机型）。
 //
 //  截图里的样子：洁白底，中间一枚蓝色 faceid 线稿 + 「约稿账本已锁定」+
 //  「刷脸才能看」，底部一颗蓝色胶囊「用 Face ID 解锁」。
+//
+//  ⚠️ 2026-12-03（第二次改）：**「Face ID」三个字不许再写死。**
+//     原来图标会变（faceid / touchid），底下那行字却永远是「用 Face ID 解锁」。
+//     iPhone Duo 是指纹机（本机 SDK 档案里 iPhone 家族只有它带 com.apple.touch-id），
+//     装上去就是对着用户喊错话。现在图标、副标题、按钮字全部从
+//     `Biometrics.kind()` 出来：刷脸 / 指纹 / 密码 / 中性四档。
+//     判定逻辑和「为什么不靠机型表猜」见 Biometrics.swift 和 DeviceModel.swift。
 //
 //  ⚠️ 2026-12-03 晚：顶上那个黑底绿笑脸的方块**删掉了**。
 //     那是 iPhone 的**灵动岛**（截图第 3 张里它中间还挂着个绿色对勾），
@@ -21,6 +28,10 @@ import SwiftUI
 struct LockScreen: View {
     let onFaceID: () -> Void
 
+    /// 每次出现重算一次：用户可能刚去系统设置里录了指纹 / 开了面容。
+    /// 平时是缓存值，不反复问 LAContext（那个调用要几毫秒，别放在 body 里跑）。
+    @State private var kind: BiometricKind = Biometrics.kind()
+
     var body: some View {
         ZStack {
             Color(.systemBackground).ignoresSafeArea()
@@ -30,16 +41,18 @@ struct LockScreen: View {
 
                 // 中间：蓝色线稿 + 两行字
                 VStack(spacing: 14) {
-                    Image(systemName: Biometrics.symbol)
+                    Image(systemName: kind.symbol)
                         // ⚠️ 2026-12-03：逸风「Face ID 的图标调到 75 大小」（原来是 54）
                         .font(.system(size: 75, weight: .light))
                         .foregroundStyle(.tint)
+                        // 指纹机 ↔ 面容机切换时图标平滑换掉，别硬跳
+                        .contentTransition(.symbolEffect(.replace))
 
                     VStack(spacing: 6) {
                         Text(String(localized: "约稿账本已锁定"))
                             .font(.title2.bold())
                             .foregroundStyle(.primary)
-                        Text(String(localized: "刷脸才能看"))
+                        Text(kind.lockHint)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -52,9 +65,9 @@ struct LockScreen: View {
                     onFaceID()
                 } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: Biometrics.symbol)
+                        Image(systemName: kind.symbol)
                             .font(.system(size: 17, weight: .semibold))
-                        Text(String(localized: "用 Face ID 解锁"))
+                        Text(kind.unlockTitle)
                             .font(.headline)
                     }
                     .foregroundStyle(.white)
@@ -65,8 +78,12 @@ struct LockScreen: View {
                 .buttonStyle(.plain)
                 .padding(.horizontal, 56)
                 .padding(.bottom, 64)
+                // 折叠屏（iPhone Duo 展开）时屏很宽，按钮别横到一整个屏 ——
+                // 卡在 560pt 居中，单手也够得着。窄屏碰不到上限，等于没加。
+                .readableWidth()
             }
         }
+        .onAppear { kind = Biometrics.kind(refresh: true) }
     }
 }
 

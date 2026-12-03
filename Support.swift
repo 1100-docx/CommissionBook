@@ -260,40 +260,13 @@ enum PhotoStore {
     }
 }
 
-// MARK: - 生物识别（面容 / 指纹）
+// MARK: - 生物识别
 
-enum Biometrics {
-    /// 系统验证界面是否正在显示（避免把系统验证造成的「退后台」当成真的离开）
-    static var inFlight = false
+// 2026-12-03：`Biometrics` 整块搬去 Biometrics.swift 了 ——
+// 原来只吐一个 symbol，锁屏却把「用 Face ID 解锁」写死，遇上 iPhone Duo
+// 这种指纹机就对着用户喊错话。现在它要分 faceID / touchID / passcode 三档，
+// 还要出图标和文案，已经不是「一小段工具函数」的量级。
 
-    static func available() -> Bool {
-        let ctx = LAContext()
-        var err: NSError?
-        return ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err)
-    }
-
-    static var symbol: String {
-        let ctx = LAContext()
-        if ctx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) {
-            if #available(iOS 16.0, *) {
-                return ctx.biometryType == .faceID ? "faceid" : "touchid"
-            }
-            return "touchid"
-        }
-        return "lock"
-    }
-
-    static func authenticate(reason: String, completion: @escaping (Bool) -> Void) {
-        let ctx = LAContext()
-        inFlight = true
-        ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, _ in
-            DispatchQueue.main.async {
-                inFlight = false
-                completion(ok)
-            }
-        }
-    }
-}
 
 // MARK: - 崩溃日志
 

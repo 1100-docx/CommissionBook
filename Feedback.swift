@@ -153,7 +153,9 @@ struct FeedbackView: View {
             "——————————",
             "下面这几行是自动填的，不想发可以删掉：",
             "版本：约稿账本 iOS \(version)（\(build)）",
-            "机型：\(device.model)",
+            // 2026-12-03：原来这里写的是 device.model，它只会给「iPhone」三个字，
+            // 等于没填。改成机型标识 + 机型名，谁看得出是哪台。
+            "机型：\(DeviceModel.prettyDescription)",
             "系统：\(device.systemName) \(device.systemVersion)",
             "模式：\(mode)",
             "条数：\(Storage.load().count)",

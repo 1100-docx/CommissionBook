@@ -883,3 +883,14 @@
 "点一下收起" = "Tap to dismiss";
 "搜设置" = "Search settings";
 "找到 %lld 位" = "Found %lld";
+
+/* 2026-12-03 加：面容 / 指纹 / 密码三档文案（iPhone Duo 是指纹机） */
+"用 Touch ID 解锁" = "Unlock with Touch ID";
+"用 Touch ID 保护" = "Protect with Touch ID";
+"用 Optic ID 解锁" = "Unlock with Optic ID";
+"用 Optic ID 保护" = "Protect with Optic ID";
+"看一眼才能看" = "Glance to unlock";
+"需要密码才能看" = "Passcode required";
+"用密码保护" = "Protect with Passcode";
+"验证后才能看" = "Verify to view";
+"设置 → 隐私 → %@" = "Settings → Privacy → %@";

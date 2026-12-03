@@ -152,9 +152,11 @@ enum HelpBook {
 
             HelpGroup(id: "safety", title: String(localized: "保护和提醒"), entries: [
                 HelpEntry(id: "faceid",
-                          title: String(localized: "用 Face ID 保护"),
+                          // 2026-12-03：标题和路径都跟着机型变（指纹机要写 Touch ID）
+                          title: Biometrics.kind().protectTitle,
                           desc: String(localized: "每次进 App 先验一下脸（指纹机就是指纹），别人拿到手机也看不到内容。"),
-                          path: String(localized: "设置 → 隐私 → 用 Face ID 保护")),
+                          path: String(format: String(localized: "设置 → 隐私 → %@"),
+                                       Biometrics.kind().protectTitle)),
                 HelpEntry(id: "blur",
                           title: String(localized: "切到后台时模糊"),
                           desc: String(localized: "切出去的一瞬间内容糊掉，多任务界面里不会露出账本。"),

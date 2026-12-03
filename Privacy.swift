@@ -189,6 +189,8 @@ struct PrivacyContent: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 16)
+            // 折叠屏（iPhone Duo 展开）上屏很宽，长文拉成一条线很难读 —— 卡个可读宽度
+            .readableWidth(AdaptiveLayout.longTextWidth)
     }
 
     var body: some View {
