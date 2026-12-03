@@ -1,37 +1,13 @@
 //
-//  CBApp.swift  ·  App 入口 + 全局状态 + 底部悬浮导航
+//  App.swift  ·  入口 + 底部导航
 //
 
 import SwiftUI
-
-// MARK: - 全局状态
-
-@MainActor
-final class CBState: ObservableObject {
-    @Published var commissions: [Commission] = []
-    @Published var mode: AppMode = .buyer
-
-    init() {
-        commissions = CBState.demo
-    }
-
-    /// 先把界面对出来用的假数据（跟截图那一屏一致）
-    static var demo: [Commission] {
-        let cal = Calendar.current
-        let d = cal.date(from: DateComponents(year: 2026, month: 11, day: 16)) ?? Date()
-        return [
-            Commission(artist: "星辉 Xinghui", title: "无偿",
-                       total: 0, deposit: 0,
-                       status: .drawing, date: d),
-        ]
-    }
-}
 
 // MARK: - 底部导航
 
 enum AppTab: String, CaseIterable, Identifiable {
     case ledger, artists, stats, settings
-
     var id: String { rawValue }
 
     var icon: String {
@@ -53,7 +29,7 @@ enum AppTab: String, CaseIterable, Identifiable {
     }
 }
 
-struct CBBottomBar: View {
+struct BottomBar: View {
     @Binding var tab: AppTab
 
     var body: some View {
@@ -89,29 +65,12 @@ struct CBBottomBar: View {
     }
 }
 
-// MARK: - 占位页
-
-struct CBPlaceholder: View {
-    let title: String
-    var body: some View {
-        VStack(spacing: 10) {
-            Text(title)
-                .font(.system(size: 34, weight: .bold))
-                .foregroundStyle(CBColor.textPrimary)
-            Text(String(localized: "还没做"))
-                .font(.system(size: 15))
-                .foregroundStyle(CBColor.textSecond)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(CBColor.bg)
-    }
-}
-
 // MARK: - 根视图
 
 struct RootView: View {
-    @StateObject private var state = CBState()
+    @StateObject private var store = Store()
     @State private var tab: AppTab = .ledger
+    @State private var loaded = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -120,21 +79,25 @@ struct RootView: View {
             Group {
                 switch tab {
                 case .ledger:   LedgerScreen()
-                case .artists:  CBPlaceholder(title: String(localized: "画师"))
-                case .stats:    CBPlaceholder(title: String(localized: "统计"))
-                case .settings: CBPlaceholder(title: String(localized: "设置"))
+                case .artists:  ArtistsScreen()
+                case .stats:    StatsScreen()
+                case .settings: SettingsScreen()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            CBBottomBar(tab: $tab)
+            BottomBar(tab: $tab)
         }
-        .environmentObject(state)
+        .environmentObject(store)
         .preferredColorScheme(.dark)
+        .onAppear {
+            guard !loaded else { return }
+            loaded = true
+            store.load()
+            Haptics.level = Haptics.level
+        }
     }
 }
-
-// MARK: - 入口
 
 @main
 struct CommissionBookApp: App {

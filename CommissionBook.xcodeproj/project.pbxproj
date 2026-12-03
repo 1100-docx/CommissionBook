@@ -7,18 +7,40 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		AA0000000000000000000001 /* CBApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000001 /* CBApp.swift */; };
-		AA0000000000000000000002 /* CBModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000002 /* CBModels.swift */; };
-		AA0000000000000000000003 /* CBLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000003 /* CBLedger.swift */; };
-		AA0000000000000000000004 /* CBStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000004 /* CBStyle.swift */; };
+		AA81EFD2915086BD80EA778E /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB5F29BABBF04EBA1F2C300C /* App.swift */; };
+		AA86BC42E737B817B640FCB3 /* Artists.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBECF6684EC07B9494D89055 /* Artists.swift */; };
+		AAD255D9071A8DB39FF63B86 /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBFF55960EA6E7CD3F76C3B9 /* Backup.swift */; };
+		AA86A0FC4BA1F2E4BE7720FA /* Celebrate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB12EE8532F2AB578D6527D3 /* Celebrate.swift */; };
+		AAD922944CED767457F5BA88 /* Design.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB6BC018E0888CF6C458578D /* Design.swift */; };
+		AA746B9E4EFBEDD73DB8761F /* Editor.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBE659DA30CD0C5493C3888A /* Editor.swift */; };
+		AA90BAC5A08D26CB1D0F26DA /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB7EF0EC6A6D2AD0175C616 /* Haptics.swift */; };
+		AAB678E079B84A78F865D004 /* Ledger.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBC0B3483DEE51FA2C54526C /* Ledger.swift */; };
+		AABC1CAD3B58D40879524F89 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB4EC3451CD548F8CDD7B9D6 /* Models.swift */; };
+		AA0C0DB753950D1DEC451BB8 /* Nudge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBAFAF9F5FFE44CD5B14D768 /* Nudge.swift */; };
+		AA8C5B8859AE0B32F2A7AFEC /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1407E6989AFB1EAA4222E2 /* Settings.swift */; };
+		AA25609D542942A8A686C4F0 /* ShareCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0D49A5714CB7A11E20BFDC /* ShareCard.swift */; };
+		AAFABC8E781134D0EC84A692 /* Stats.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0CBB1545A00C0D153E8EE2 /* Stats.swift */; };
+		AA7351196D98BA563B09F132 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB929270FEBACA8D86C54D59 /* Store.swift */; };
+		AAA6C99E9FA0F69AA52AD2AF /* SwipeCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB2339B63DFCAE9F8DA0A4BE /* SwipeCard.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		BB0000000000000000000001 /* CBApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CBApp.swift; sourceTree = "<group>"; };
-		BB0000000000000000000002 /* CBModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CBModels.swift; sourceTree = "<group>"; };
-		BB0000000000000000000003 /* CBLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CBLedger.swift; sourceTree = "<group>"; };
-		BB0000000000000000000004 /* CBStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CBStyle.swift; sourceTree = "<group>"; };
-		BB0000000000000000000010 /* CommissionBook.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CommissionBook.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BB5F29BABBF04EBA1F2C300C /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		BBECF6684EC07B9494D89055 /* Artists.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Artists.swift; sourceTree = "<group>"; };
+		BBFF55960EA6E7CD3F76C3B9 /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
+		BB12EE8532F2AB578D6527D3 /* Celebrate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Celebrate.swift; sourceTree = "<group>"; };
+		BB6BC018E0888CF6C458578D /* Design.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Design.swift; sourceTree = "<group>"; };
+		BBE659DA30CD0C5493C3888A /* Editor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Editor.swift; sourceTree = "<group>"; };
+		BBB7EF0EC6A6D2AD0175C616 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
+		BBC0B3483DEE51FA2C54526C /* Ledger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ledger.swift; sourceTree = "<group>"; };
+		BB4EC3451CD548F8CDD7B9D6 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		BBAFAF9F5FFE44CD5B14D768 /* Nudge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Nudge.swift; sourceTree = "<group>"; };
+		BB1407E6989AFB1EAA4222E2 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		BB0D49A5714CB7A11E20BFDC /* ShareCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareCard.swift; sourceTree = "<group>"; };
+		BB0CBB1545A00C0D153E8EE2 /* Stats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stats.swift; sourceTree = "<group>"; };
+		BB929270FEBACA8D86C54D59 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		BB2339B63DFCAE9F8DA0A4BE /* SwipeCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeCard.swift; sourceTree = "<group>"; };
+		BBE6BFEC3554AD79B1574505 /* CommissionBook.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CommissionBook.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -43,10 +65,21 @@
 		CC0000000000000000000002 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
-				BB0000000000000000000002 /* CBModels.swift */,
-				BB0000000000000000000004 /* CBStyle.swift */,
-				BB0000000000000000000003 /* CBLedger.swift */,
-				BB0000000000000000000001 /* CBApp.swift */,
+				BB5F29BABBF04EBA1F2C300C /* App.swift */,
+				BBECF6684EC07B9494D89055 /* Artists.swift */,
+				BBFF55960EA6E7CD3F76C3B9 /* Backup.swift */,
+				BB12EE8532F2AB578D6527D3 /* Celebrate.swift */,
+				BB6BC018E0888CF6C458578D /* Design.swift */,
+				BBE659DA30CD0C5493C3888A /* Editor.swift */,
+				BBB7EF0EC6A6D2AD0175C616 /* Haptics.swift */,
+				BBC0B3483DEE51FA2C54526C /* Ledger.swift */,
+				BB4EC3451CD548F8CDD7B9D6 /* Models.swift */,
+				BBAFAF9F5FFE44CD5B14D768 /* Nudge.swift */,
+				BB1407E6989AFB1EAA4222E2 /* Settings.swift */,
+				BB0D49A5714CB7A11E20BFDC /* ShareCard.swift */,
+				BB0CBB1545A00C0D153E8EE2 /* Stats.swift */,
+				BB929270FEBACA8D86C54D59 /* Store.swift */,
+				BB2339B63DFCAE9F8DA0A4BE /* SwipeCard.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -54,7 +87,7 @@
 		CC0000000000000000000003 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				BB0000000000000000000010 /* CommissionBook.app */,
+				BBE6BFEC3554AD79B1574505 /* CommissionBook.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -76,7 +109,7 @@
 			);
 			name = CommissionBook;
 			productName = CommissionBook;
-			productReference = BB0000000000000000000010 /* CommissionBook.app */;
+			productReference = BBE6BFEC3554AD79B1574505 /* CommissionBook.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -127,10 +160,21 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				AA0000000000000000000002 /* CBModels.swift in Sources */,
-				AA0000000000000000000004 /* CBStyle.swift in Sources */,
-				AA0000000000000000000003 /* CBLedger.swift in Sources */,
-				AA0000000000000000000001 /* CBApp.swift in Sources */,
+				AA81EFD2915086BD80EA778E /* App.swift in Sources */,
+				AA86BC42E737B817B640FCB3 /* Artists.swift in Sources */,
+				AAD255D9071A8DB39FF63B86 /* Backup.swift in Sources */,
+				AA86A0FC4BA1F2E4BE7720FA /* Celebrate.swift in Sources */,
+				AAD922944CED767457F5BA88 /* Design.swift in Sources */,
+				AA746B9E4EFBEDD73DB8761F /* Editor.swift in Sources */,
+				AA90BAC5A08D26CB1D0F26DA /* Haptics.swift in Sources */,
+				AAB678E079B84A78F865D004 /* Ledger.swift in Sources */,
+				AABC1CAD3B58D40879524F89 /* Models.swift in Sources */,
+				AA0C0DB753950D1DEC451BB8 /* Nudge.swift in Sources */,
+				AA8C5B8859AE0B32F2A7AFEC /* Settings.swift in Sources */,
+				AA25609D542942A8A686C4F0 /* ShareCard.swift in Sources */,
+				AAFABC8E781134D0EC84A692 /* Stats.swift in Sources */,
+				AA7351196D98BA563B09F132 /* Store.swift in Sources */,
+				AAA6C99E9FA0F69AA52AD2AF /* SwipeCard.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

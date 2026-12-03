@@ -1,10 +1,9 @@
 //
-//  CBModels.swift  ·  数据模型（第一版：只为把界面搭起来）
+//  Models.swift  ·  数据模型
 //
-//  口径继承自安卓版 Models.kt：JSON 键名 / 存盘值逐字对齐，以后备份才能互导。
-//   ① 存盘值不许本地化：状态存中文字面量，usage / slot 存英文 key
+//  口径以安卓 Models.kt 为准：JSON 键名 / 存盘值逐字对齐，两端备份可互导。
+//   ① 存盘值不许本地化（状态存中文字面量、usage/slot 存英文 key）
 //   ② JSON 键名一个字都不能改
-//   ③ 界面上的字一律 String(localized:)，中文原文就是 key
 //
 
 import Foundation
@@ -21,18 +20,14 @@ enum AppMode: String, CaseIterable, Identifiable {
         AppMode(rawValue: key ?? "") ?? .buyer
     }
 
-    /// 模式是分开的两摞：切过去只看那一摞
     var emptyText: String {
-        switch self {
-        case .buyer:  return String(localized: "还没有约稿")
-        case .artist: return String(localized: "还没有接稿")
-        }
+        self == .buyer ? String(localized: "还没有约稿") : String(localized: "还没有接稿")
     }
 }
 
 // MARK: - 进度状态
 
-/// `rawValue` = 存盘值 = 安卓的 `CommissionStatus.label`，一个字节都不许改。
+/// `rawValue` = 存盘值 = 安卓 `CommissionStatus.label`，一个字节都不许改。
 enum CommissionStatus: String, CaseIterable, Identifiable {
     case quoting = "待报价"
     case depositPaid = "已付定金"
@@ -41,7 +36,7 @@ enum CommissionStatus: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var stageIndex: Int { CommissionStatus.allCases.firstIndex(of: self) ?? 0 }
+    var ordinal: Int { CommissionStatus.allCases.firstIndex(of: self) ?? 0 }
     static let stageCount = 4
 
     var display: String {
@@ -51,6 +46,17 @@ enum CommissionStatus: String, CaseIterable, Identifiable {
         case .drawing:     return String(localized: "绘制中")
         case .delivered:   return String(localized: "已交付")
         }
+    }
+
+    var next: CommissionStatus? {
+        let all = CommissionStatus.allCases
+        let i = ordinal
+        return i + 1 < all.count ? all[i + 1] : nil
+    }
+
+    var previous: CommissionStatus? {
+        let i = ordinal
+        return i > 0 ? CommissionStatus.allCases[i - 1] : nil
     }
 
     static func from(_ label: String?) -> CommissionStatus {
@@ -130,12 +136,9 @@ struct Commission: Codable, Identifiable, Equatable {
     var deadline: Date? = nil
     var note: String = ""
     var mode: AppMode = .buyer
-    /// 存 `UsageRight.rawValue`
     var usage: String = UsageRight.none.rawValue
-    /// 存 `DeliverySlot.rawValue`
     var slot: String = DeliverySlot.none.rawValue
     var photos: [PhotoItem] = []
-    // 参考图水印：每条自己一套
     var wm: Bool = false
     var wmText: String = ""
     var wmColor: Int = 0xFFFF3B30
@@ -180,7 +183,6 @@ struct Commission: Codable, Identifiable, Equatable {
         wmColor = try c.decodeIfPresent(Int.self, forKey: .wmColor) ?? 0xFFFF3B30
         wmPercent = try c.decodeIfPresent(Int.self, forKey: .wmPercent) ?? 40
 
-        // 参考图：新格式 [{name,caption}]，老格式 ["p1.jpg"]，两种都认
         if let list = try? c.decodeIfPresent([PhotoItem].self, forKey: .photos) {
             photos = list
         } else if let names = try? c.decodeIfPresent([String].self, forKey: .photos) {
@@ -213,18 +215,43 @@ struct Commission: Codable, Identifiable, Equatable {
         try c.encode(wmPercent, forKey: .wmPercent)
     }
 
-    // MARK: 算出来的东西
+    // MARK: 算出来的
 
     var unpaid: Double { max(total - deposit, 0) }
     var usageRight: UsageRight { UsageRight.from(usage) }
     var slotKind: DeliverySlot { DeliverySlot.from(slot) }
 
+    /// 还剩几天（负数 = 超期）。按本地日历日对齐零点，避免差一小时算错一天
     func daysLeft(now: Date = Date()) -> Int? {
         guard let deadline else { return nil }
         let cal = Calendar.current
-        let a = cal.startOfDay(for: now)
-        let b = cal.startOfDay(for: deadline)
-        return cal.dateComponents([.day], from: a, to: b).day
+        return cal.dateComponents([.day],
+                                  from: cal.startOfDay(for: now),
+                                  to: cal.startOfDay(for: deadline)).day
+    }
+
+    /// 时间走过几成
+    func timeProgress(now: Date = Date()) -> Double? {
+        guard let deadline else { return nil }
+        let span = deadline.timeIntervalSince(date)
+        guard span > 0 else { return 1 }
+        return min(max(now.timeIntervalSince(date) / span, 0), 1)
+    }
+
+    /// 「还剩 3 天 / 今天到期 / 已经超期 2 天」
+    func deadlineText() -> (String, Bool)? {
+        guard let d = daysLeft() else { return nil }
+        if d < 0 { return (String(format: String(localized: "已经超期 %@ 天"), "\(-d)"), true) }
+        if d == 0 { return (String(localized: "今天到期"), true) }
+        return (String(format: String(localized: "还剩 %@ 天"), "\(d)"), false)
+    }
+
+    /// 话术里那句时间状态
+    var whenWord: String {
+        guard let d = daysLeft() else { return String(localized: "约定时间快到了") }
+        if d < 0 { return String(format: String(localized: "已经超期 %@ 天"), "\(-d)") }
+        if d == 0 { return String(localized: "今天到期") }
+        return String(format: String(localized: "还剩 %@ 天"), "\(d)")
     }
 }
 
@@ -257,22 +284,25 @@ enum Terms {
         m == .buyer ? String(localized: "约稿记录") : String(localized: "接稿记录")
     }
 
-    static func topSpender(_ m: AppMode) -> String {
-        m == .buyer ? String(localized: "花得最多的画师") : String(localized: "赚得最多的客户")
-    }
-
     static func totalLabel(_ m: AppMode) -> String {
         m == .buyer ? String(localized: "总支出") : String(localized: "总稿酬")
+    }
+
+    static func topSpender(_ m: AppMode) -> String {
+        m == .buyer ? String(localized: "花得最多的画师") : String(localized: "赚得最多的客户")
     }
 
     static func searchHint(_ m: AppMode) -> String {
         String(localized: "搜\(other(m))、内容或备注")
     }
+
+    static func newRecord(_ m: AppMode) -> String {
+        m == .buyer ? String(localized: "新增约稿") : String(localized: "新增接稿")
+    }
 }
 
 // MARK: - 金额格式
 
-/// 整数不写小数点，有小数才两位（跟安卓 cbMoney 一个口径）
 enum Money {
     static func text(_ v: Double) -> String {
         if abs(v.rounded() - v) < 0.005 {
