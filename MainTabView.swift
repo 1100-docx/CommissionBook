@@ -42,6 +42,10 @@ struct RootTabView: View {
     @State private var showHelp = false
     /// 首启第二层那个弹窗要不要显示
     @State private var showGuide = false
+    /// 点了「现在去看」、但帮助页还没掀开（等弹窗收完再掀）
+    @State private var wantHelpAfterGuide = false
+    /// 帮助 Sheet 真的出现在屏幕上了没有 —— 用来判断系统有没有把这次弹窗吞掉
+    @State private var helpDidAppear = false
     /// 当前模式那一摞：买家约的稿 / 画师接的单，各记各的
     private var modeItems: [Commission] { items.filter { $0.mode == appMode } }
     @State private var locked = false
@@ -71,6 +75,9 @@ struct RootTabView: View {
                     }
                 }
         }
+        // 记一笔「真掀起来了」—— 后面靠它判断这次有没有被系统吞掉
+        .onAppear { helpDidAppear = true }
+        .onDisappear { helpDidAppear = false }
     }
 
     /// 锁屏 / 后台隐私遮罩（抽出来减轻编译器对 overlay 链的推断负担）
@@ -88,14 +95,41 @@ struct RootTabView: View {
         .animation(.easeInOut(duration: 0.15), value: scenePhase)
     }
 
-    /// 引导弹窗「现在去看」：先跳设置页，推一帧再掀帮助 Sheet（否则会被吞）
+    /// 引导弹窗「现在去看」：这一下**只切页签**，别在同一个 tick 里再要 Sheet。
+    ///
+    /// ⚠️ 2026-12-03 修（逸风：「点击了现在就去看这个按钮不会自动跳转到帮助页面」）。
+    ///    原来这里是「切页签 + 硬等 450ms 再掀 Sheet」，那个固定等待是靠猜的：
+    ///      ① 切页签会重建 TabView 里的内容，同一个 tick 里再请求弹窗会被丢掉；
+    ///      ② 弹窗自己的收起动画还没走完，系统也不接受新的 presentation；
+    ///      ③ 450ms 这个数是老 iOS 上试出来的，换到 iOS 26 上不够长了。
+    ///    现在改成**事件驱动**：切页签 → 等弹窗真的收完（onChange(showGuide)）→
+    ///    再掀 Sheet，并且用 `helpDidAppear` 复核一次，真被吞了就再抬一次。
     private func openGuideFromAlert() {
         guideShown = true
         helpSeen = true
+        wantHelpAfterGuide = true
         tab = 3
+    }
+
+    /// 弹窗收完之后，把欠着的那张帮助 Sheet 掀开（带一次兜底重试）
+    private func openPendingHelpIfNeeded() {
+        guard wantHelpAfterGuide else { return }
+        wantHelpAfterGuide = false
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 450_000_000)
+            // 一帧给 TabView 换完页，一帧给弹窗收尾
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            helpDidAppear = false
             showHelp = true
+
+            // 复核：系统要真把这次 presentation 吞了，就把开关放下再抬一次。
+            // ⚠️ 只在这张 Sheet 还「欠着」的时候补（showHelp 还是 true）——
+            //    要是用户在这 700ms 里自己把它关了，就别再给他弹回来。
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            if showHelp, !helpDidAppear {
+                showHelp = false
+                try? await Task.sleep(nanoseconds: 150_000_000)
+                showHelp = true
+            }
         }
     }
 
@@ -138,7 +172,10 @@ struct RootTabView: View {
                 Button("现在去看", action: openGuideFromAlert)
                 Button("知道了", role: .cancel) { guideShown = true }
             } message: { Text(Self.guideMessage) }
-            .sheet(isPresented: $showHelp, content: helpSheet)
+            // 弹窗收完了 → 这时候才允许掀帮助（先切页签、再掀 Sheet，顺序不能反）
+            .onChange(of: showGuide) { _, presented in
+                if !presented { openPendingHelpIfNeeded() }
+            }
             .onChange(of: deadlineReminders, perform: onDeadlineRemindersChanged)
             .onReceive(NotificationCenter.default.publisher(for: .dataRestored), perform: onDataRestored)
             .onOpenURL(perform: handleOpenURL)
@@ -148,6 +185,11 @@ struct RootTabView: View {
             .overlay { lockOverlay }
             .onAppear(perform: lockNow)
             .onChange(of: scenePhase, perform: onScenePhaseChanged)
+            // ⚠️ 帮助 Sheet 挂在**最外层**（2026-12-03 挪这儿）。
+            //    以前它夹在两个 .alert 中间：那是「同一个视图身上既挂 alert 又挂 sheet」，
+            //    SwiftUI 在这种叠法下容易把弹窗请求丢掉 —— 症状正是「点了按钮没反应」。
+            //    挂到最外圈以后，presenter 换成最稳定的那一层，切页签也不会把它带走。
+            .sheet(isPresented: $showHelp, content: helpSheet)
     }
 
     // MARK: - body 内联动作（抽成方法，避免 SwiftUI 推断超时）
