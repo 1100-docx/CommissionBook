@@ -4,8 +4,6 @@ import UserNotifications
 @main
 struct CommissionBookApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
-    @AppStorage(ModeStore.chosenKey) private var modeChosen = false
-    @AppStorage(ModeStore.key) private var appModeRaw = AppMode.buyer.rawValue
     /// 外观（浅色 / 暗色 / 跟随系统）
     ///
     /// ⚠️ 2026-12-03 修：设置页那个「外观」三选一**从重建起就是死的** ——
@@ -16,32 +14,23 @@ struct CommissionBookApp: App {
 
     init() {
         Haptics.migrateLegacySwitchIfNeeded()
-        // 问通知权限（等权限问完再弹模式选择，顺序才不乱）
-        Task { await Reminders.askPermission() }
         // 每周自动备份：注册 handler 并续排（开关开着才排）
         BackupScheduler.register()
         BackupScheduler.schedule()
+
+        // ⚠️ 2026-12-03 挪走两件事（逸风：「顺序乱了，应该开屏显示隐私政策，依次是别的」）：
+        //
+        //   ① 原来在这里 `Task { await Reminders.askPermission() }` —— App 一 init 就
+        //      弹系统的「允许通知吗」，**压在隐私政策前面**，把人劈头拦一下。
+        //      现在挪到 RootTabView 的启动顺序里，等模式选完再问。
+        //   ② 原来「你用这个 App 做什么？」那个模式弹窗挂在 WindowGroup 根上 ——
+        //      它的层级比 RootTabView 里的全屏隐私门**还高**，会盖在政策上面。
+        //      现在也交给 RootTabView 的顺序机，一次只说一件事。
     }
 
     var body: some Scene {
         WindowGroup {
             RootTabView()
-                // 第一次打开：问买家 / 画师
-                //
-                // 2026-12-03 改：原来是自绘的一张「卡片蒙层」，逸风要**原生弹窗**。
-                // 换成 .alert 之后白拿三样东西：系统的圆角卡片、系统的按钮排布、
-                // 以及**不能被滑掉**（自绘那张能往下拽走，拽走就等于没选）。
-                .alert(String(localized: "你用这个 App 做什么？"),
-                       isPresented: Binding(get: { !modeChosen }, set: { _ in })) {
-                    Button(String(localized: "买家 · 我约别人画")) {
-                        choose(.buyer)
-                    }
-                    Button(String(localized: "画师 · 别人找我画")) {
-                        choose(.artist)
-                    }
-                } message: {
-                    Text(String(localized: "随时可以在设置里改，不会动任何数据。"))
-                }
                 .onOpenURL { url in
                     Backup.restore(from: url)
                 }
@@ -49,11 +38,6 @@ struct CommissionBookApp: App {
                 // 「跟随系统」交出去的 nil 是**有意义的** —— 不是「没设」，是「听系统的」。
                 .preferredColorScheme((AppAppearance(rawValue: appearanceRaw) ?? .system).colorScheme)
         }
-    }
-
-    private func choose(_ mode: AppMode) {
-        appModeRaw = mode.rawValue
-        modeChosen = true
     }
 }
 

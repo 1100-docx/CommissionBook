@@ -50,6 +50,13 @@ struct RootTabView: View {
     @State private var privacyAgreed = PrivacyPolicy.agreed
     /// 开屏隐私门要不要显示
     @State private var showPrivacyGate = false
+    /// 「你用这个 App 做什么？」那个模式弹窗要不要显示
+    /// ⚠️ 2026-12-03 从窗口根挪进来 —— 挂在外面的层级比隐私门还高，会盖在政策上面。
+    @State private var showModePicker = false
+    /// 通知权限问过了没有（只在第一次问，问完记一笔）
+    @AppStorage("notifyPermissionAsked") private var notifyAsked = false
+    /// 开屏顺序走到哪一步了（见 `advanceLaunch()`）
+    @State private var launchStep: LaunchStep = .privacy
     /// 当前模式那一摞：买家约的稿 / 画师接的单，各记各的
     private var modeItems: [Commission] { items.filter { $0.mode == appMode } }
     @State private var locked = false
@@ -63,6 +70,24 @@ struct RootTabView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private static let guideMessage = "功能会越加越多，怕你摸不着 —— 每个功能干啥用、从哪儿点进去，都写在「设置 → 帮助」里，一条就两句话。"
+
+    /// 开屏那五件事的先后（2026-12-03 加）。
+    ///
+    /// ⚠️ 起因：逸风说「顺序乱了，应该开屏显示隐私政策，依次是别的」。
+    ///    原来这四样东西各自为政、同时往外弹：
+    ///      · 隐私门（RootTabView 里的 fullScreenCover）
+    ///      · 模式弹窗（挂在 WindowGroup 根上，**层级比隐私门还高**，会盖住政策）
+    ///      · 通知权限（App.init 里就问，劈头拦一下）
+    ///      · 锁屏刷脸（onAppear 立刻弹，压在政策上面）
+    ///    现在全部交给下面这台顺序机：**同一时刻只有一件事占着屏幕**，前一件收了才说下一件。
+    private enum LaunchStep {
+        case privacy    // ① 读隐私政策（读到底点 ✓）
+        case unlock     // ② 解锁（开了锁屏保护才会走）
+        case mode       // ③ 问买家 / 画师
+        case notify     // ④ 问通知权限
+        case guide      // ⑤ 「不会用？都在设置里」
+        case done
+    }
 
     /// 恢复结果提示的显示绑定
     private var restoreNoteBinding: Binding<Bool> {
@@ -171,7 +196,6 @@ struct RootTabView: View {
             .onChange(of: items, perform: onItemsChanged)
             .task(loadReminders)
             .onChange(of: modeChosen, perform: onModeChosenChanged)
-            .task(showGuideIfNeeded)
             .alert("不会用？都在设置里", isPresented: $showGuide) {
                 Button("现在去看", action: openGuideFromAlert)
                 Button("知道了", role: .cancel) { guideShown = true }
@@ -180,6 +204,13 @@ struct RootTabView: View {
             .onChange(of: showGuide) { _, presented in
                 if !presented { openPendingHelpIfNeeded() }
             }
+            // 第一次打开：问买家 / 画师（2026-12-03 从窗口根挪进来，归顺序机管）
+            .alert(String(localized: "你用这个 App 做什么？"), isPresented: $showModePicker) {
+                Button(String(localized: "买家 · 我约别人画")) { chooseMode(.buyer) }
+                Button(String(localized: "画师 · 别人找我画")) { chooseMode(.artist) }
+            } message: {
+                Text(String(localized: "随时可以在设置里改，不会动任何数据。"))
+            }
             .onChange(of: deadlineReminders, perform: onDeadlineRemindersChanged)
             .onReceive(NotificationCenter.default.publisher(for: .dataRestored), perform: onDataRestored)
             .onOpenURL(perform: handleOpenURL)
@@ -187,7 +218,12 @@ struct RootTabView: View {
                 Button("好") { openNote = nil }
             } message: { Text(openNote ?? "") }
             .overlay { lockOverlay }
-            .onAppear(perform: lockNow)
+            // ⚠️ 锁屏不再「一出现就刷脸」（2026-12-03）：那是开屏顺序里的第②步，
+            //    由 `advanceLaunch()` 决定什么时候叫。原来 `.onAppear(perform: lockNow)`
+            //    会和隐私门抢同一个瞬间，刷脸界面直接压在隐私政策上面。
+            .onChange(of: locked) { _, isLocked in
+                if !isLocked { afterUnlock() }
+            }
             .onChange(of: scenePhase, perform: onScenePhaseChanged)
             // 帮助 Sheet 挂在**最外层**（2026-12-03 挪这儿）。
             //    以前它夹在两个 .alert 中间：那是「同一个视图身上既挂 alert 又挂 sheet」，
@@ -196,6 +232,7 @@ struct RootTabView: View {
             .sheet(isPresented: $showHelp, content: helpSheet)
             // 开屏隐私门（2026-12-03 加，见 PrivacyGate.swift）。
             // 全屏、不许下滑关掉，必须滚到底再点右上角那颗 ✓。
+            // 它是开屏顺序的第①步 —— 挂最外层，保证压在所有东西上面。
             .fullScreenCover(isPresented: $showPrivacyGate, onDismiss: afterPrivacyGate) {
                 PrivacyGateView {
                     PrivacyPolicy.markAgreed()
@@ -203,7 +240,7 @@ struct RootTabView: View {
                     showPrivacyGate = false
                 }
             }
-            .onAppear(perform: openPrivacyGateIfNeeded)
+            .onAppear(perform: advanceLaunch)
     }
 
     // MARK: - body 内联动作（抽成方法，避免 SwiftUI 推断超时）
@@ -218,37 +255,115 @@ struct RootTabView: View {
     }
 
     private func onModeChosenChanged(_ chosen: Bool) {
-        guard chosen, !guideShown, privacyAgreed else { return }
-        Task {
-            try? await Task.sleep(nanoseconds: 600_000_000)
-            showGuide = true
+        guard chosen else { return }
+        if launchStep == .mode {
+            // 开屏顺序走到第③步，用户刚选完 → 往下走
+            launchStep = .notify
+            advanceLaunch()
+        } else if !guideShown {
+            // 后来在设置里改的模式 —— 也给他看一眼引导
+            scheduleGuide()
         }
     }
 
-    private func showGuideIfNeeded() async {
-        // ⚠️ 隐私门还盖着的时候别把那层引导弹出来 —— 它自己会浮到门上面去，
-        //    看着像「隐私政策上压了个弹窗」。等门关了再说（见 afterPrivacyGate）。
-        guard modeChosen, !guideShown, privacyAgreed else { return }
-        try? await Task.sleep(nanoseconds: 1_200_000_000)
-        guard privacyAgreed, !guideShown else { return }
-        showGuide = true
+    // MARK: 开屏顺序机
+
+    /// 从当前这一步往下走，直到走到一件需要用户动手的事为止。
+    ///
+    /// 顺序：隐私政策 → 解锁 → 选模式 → 通知权限 → 引导。已完成的事自动跳过，
+    /// 所以老用户开 App 只会走到 `.guide`（大概率也早就看过了，那就直接进 App）。
+    private func advanceLaunch() {
+        switch launchStep {
+        case .privacy:
+            guard privacyAgreed else {
+                showPrivacyGate = true          // 停在这儿，等 PrivacyGate 的 ✓
+                return
+            }
+            launchStep = .unlock
+            advanceLaunch()
+
+        case .unlock:
+            // 开了锁屏保护、设备也确实设了面容 / 密码，才需要刷卡
+            guard lockEnabled, Biometrics.available(), !locked else {
+                launchStep = .mode
+                advanceLaunch()
+                return
+            }
+            // ⚠️ 锁屏要**当场**盖上去，刷脸才延后。
+            //    反过来的话（先等 400ms 再锁）会有一瞬间露出账本内容 —— 那是真漏。
+            //    刷脸那一问得等全屏那扇门收完，同一个 tick 里要 LAContext 会被吞掉。
+            locked = true
+            shouldAutoPrompt = true
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                askUnlock()                     // 停在这儿，等 onChange(of: locked)
+            }
+
+        case .mode:
+            guard !modeChosen else {
+                launchStep = .notify
+                advanceLaunch()
+                return
+            }
+            showModePicker = true               // 停在这儿，等 onChange(of: modeChosen)
+
+        case .notify:
+            guard !notifyAsked else {
+                launchStep = .guide
+                advanceLaunch()
+                return
+            }
+            notifyAsked = true
+            launchStep = .guide
+            // 等模式弹窗收完再让系统问权限（不然两个弹窗叠一起）
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                await Reminders.askPermission()
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                advanceLaunch()
+            }
+
+        case .guide:
+            launchStep = .done
+            guard !guideShown else { return }
+            scheduleGuide()
+
+        case .done:
+            break
+        }
     }
 
-    // MARK: 开屏隐私门
-
-    /// 这一版政策没读过 → 开门
-    private func openPrivacyGateIfNeeded() {
-        guard !privacyAgreed else { return }
-        showPrivacyGate = true
-    }
-
-    /// 门关上了 —— 这时才轮到「不会用？都在设置里」那层引导
-    private func afterPrivacyGate() {
-        guard privacyAgreed, modeChosen, !guideShown else { return }
+    /// 把「不会用？都在设置里」这层引导排上（等前面所有弹窗都收干净）
+    private func scheduleGuide() {
+        guard !guideShown, privacyAgreed else { return }
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 400_000_000)
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            guard !guideShown else { return }
             showGuide = true
         }
+    }
+
+    /// 隐私门关上了 → 往下走（解锁 / 选模式 / 通知 / 引导）
+    private func afterPrivacyGate() {
+        guard privacyAgreed, launchStep == .privacy else { return }
+        launchStep = .unlock
+        advanceLaunch()
+    }
+
+    /// 锁开了 → 往下走（选模式 …）
+    private func afterUnlock() {
+        guard launchStep == .unlock else { return }
+        launchStep = .mode
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            advanceLaunch()
+        }
+    }
+
+    /// 选完买家 / 画师
+    private func chooseMode(_ mode: AppMode) {
+        appModeRaw = mode.rawValue
+        modeChosen = true          // 这个一写，onChange(of: modeChosen) 会接着往下走
     }
 
     private func onDeadlineRemindersChanged(_ isOn: Bool) {
@@ -269,6 +384,9 @@ struct RootTabView: View {
     }
 
     private func onScenePhaseChanged(_ phase: ScenePhase) {
+        // ⚠️ 隐私门还盖着的时候不锁、也不刷脸（2026-12-03）——
+        //    开屏只该有那扇门；这里要是插一脚，刷脸界面又会压到政策上面去。
+        if showPrivacyGate { return }
         if phase == .background {
             if Biometrics.inFlight { return }
             guard lockEnabled else { return }
@@ -282,15 +400,10 @@ struct RootTabView: View {
 
     // MARK: - 锁
 
-    private func lockNow() {
-        guard lockEnabled else { return }
-        // 设备压根没设 Face ID、也没设锁屏密码 → 干脆不锁。
-        // 否则一旦锁上就永远进不来了（新手最常踩的坑）
-        guard Biometrics.available() else { return }
-        locked = true
-        shouldAutoPrompt = true
-        askUnlock()
-    }
+    // ⚠️ 原来的 `lockNow()` 删掉了（2026-12-03）：开屏锁不锁、什么时候刷脸，
+    //    现在全归 `advanceLaunch()` 的 `.unlock` 一步管，留着它就是第二个入口。
+    //    它原本做三件事：置 `locked`、武装 `shouldAutoPrompt`、问一次刷脸 ——
+    //    前两件在原地做（要一帧不差地盖上），刷脸那一下延后 400ms（等隐私门收完）。
 
     // 用户可能抬手取消刷脸 —— 取消之后就停在锁屏，
     // 让他自己点「用 Face ID 解锁」或「用密码解锁」再试，别自动追着弹
