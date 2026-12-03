@@ -820,3 +820,7 @@
 "%@页 → 点进某个人 → 最上面那格「头像」" = "%@ page → tap a person → the “Avatar” row at the top";
 "换头像" = "Set avatar";
 "给%@设一张头像。挂在名字上，这个人的每一条都跟着用；换手机时头像也跟着备份走。" = "Set an avatar for a %@. It hangs off the name, so every commission with them picks it up — and it travels with your backup.";
+
+/* 2026-12-03 补：多语言接进工程时发现这 2 条源码在用但三份文件都没有 */
+"存不进相册 —— 去「设置 → 隐私 → 照片」里把「添加照片」打开" = "Couldn't save to Photos — open Settings → Privacy → Photos and allow “Add Photos Only”.";
+"没生成出来，再试一次" = "Couldn't generate it — try again";

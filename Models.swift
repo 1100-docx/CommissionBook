@@ -64,6 +64,8 @@ enum AppMode: String, CaseIterable, Identifiable {
     var otherBlank: String { self == .buyer ? String(localized: "未填画师") : String(localized: "未填客户") }
     /// 已收/已付那格
     var paidWord: String { self == .buyer ? String(localized: "已付") : String(localized: "已收定金") }
+    /// 还差多少那格（分享卡上「已付 ¥x · 未付 ¥y」右边那个词）
+    var unpaidWord: String { self == .buyer ? String(localized: "未付") : String(localized: "待收尾款") }
     var unpaidNoneWord: String { self == .buyer ? String(localized: "全付清了") : String(localized: "全收齐了") }
     var emptyWord: String { self == .buyer ? String(localized: "还没有约稿") : String(localized: "还没有约稿") }
     var archivedEmptyWord: String { String(localized: "还没有归档的约稿") }

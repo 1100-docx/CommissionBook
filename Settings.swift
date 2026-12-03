@@ -14,10 +14,14 @@ import UIKit
 ///    用法：塞进**已有的那个** `sheet` 开关里，别在设置页再挂第二个 `.sheet`
 ///    （9/29 那条教训：三个 sheet 挂一起会出「第一次点没反应」的时序怪事）。
 struct ActivityView: UIViewControllerRepresentable {
-    let url: URL
+    /// 要分享的东西：可以是 URL（备份文件），也可以是 UIImage（分享卡）
+    let items: [Any]
+
+    init(url: URL) { items = [url] }
+    init(items: [Any]) { self.items = items }
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
     }
 
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
