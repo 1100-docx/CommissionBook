@@ -11,19 +11,45 @@ import UniformTypeIdentifiers
 
 // MARK: - 小弹层
 
+/// 推到「已交付」那一下的小庆祝。
+///
+/// ⚠️ 2026-12-03 修（逸风：「已交付小浮窗需要点击才会消失」）：
+///    原来 `onTapGesture` **只挂在背后那层黑底上** —— 卡片自己盖在它上面，
+///    手指落在卡片上正好被吃掉，点半天没反应（人本能点的就是卡片）。
+///    现在整块区域都能点：黑底、卡片、留白，点哪儿都是收掉。
+///
+///    同时**刻意不加自动消失的定时器**：交付是件值得看一眼的事，
+///    什么时候收掉由你决定。归档 / 删除那种日常动作才有 1.4 秒自动走（见 ActionPopup）。
 struct CelebrateOverlay: View {
     let label: String
     let done: () -> Void
     @State private var scale: CGFloat = 0.8
+
     var body: some View {
         ZStack {
-            Color.black.opacity(0.25).ignoresSafeArea().onTapGesture(perform: done)
+            Color.black.opacity(0.25).ignoresSafeArea()
+
             VStack(spacing: 12) {
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 48)).foregroundStyle(.green)
-                Text(label).font(.headline)
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 48))
+                    .foregroundStyle(.green)
+                Text(label)
+                    .font(.headline)
+                Text(String(localized: "点一下收起"))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
             }
-            .padding(28).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-            .scaleEffect(scale).onAppear { withAnimation(.spring) { scale = 1 } }
+            .padding(.horizontal, 32)
+            .padding(.vertical, 26)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .scaleEffect(scale)
+        }
+        // 整块都能点 —— contentShape 把留白也算进可点区域
+        .contentShape(Rectangle())
+        .onTapGesture(perform: done)
+        .onAppear {
+            Haptics.fire(.medium)
+            withAnimation(.spring(response: 0.34, dampingFraction: 0.66)) { scale = 1 }
         }
     }
 }
