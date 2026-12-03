@@ -57,3 +57,9 @@ enum AvatarStore {
 enum PhraseBook {
     static func load() -> [String] { [] }
 }
+
+/// 真 App 里 `PhotoStore.dir` 是 `Documents/photos/`（Support.swift）。
+/// 这里做成可改的，测试才能指到临时目录去。
+enum PhotoStore {
+    static var dir: URL = FileManager.default.temporaryDirectory
+}

@@ -22,6 +22,7 @@
 		AA0C0DB753950D1DEC451BB8 /* Nudge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBAFAF9F5FFE44CD5B14D768 /* Nudge.swift */; };
 		AA0CC11542ED3D2F92EB7EF0 /* YearReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBD4E295117FC172683EC705 /* YearReport.swift */; };
 		AA12D70D09672B4ED9BA4E06 /* Watermark.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBCB59FDACD95758B7241436 /* Watermark.swift */; };
+		AA0000000000000000CB0001 /* PhotoBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000CB0001 /* PhotoBackup.swift */; };
 		AA14583D215CBB61E934DEE7 /* CrashLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBFB0A69B1BCAF3E597DF3C6 /* CrashLog.swift */; };
 		AA169EAF5A66770F7E57A05C /* ShareImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB49D920AEA0E7F45DF0DAC /* ShareImage.swift */; };
 		AA181239EBA0B306C2AF61E5 /* Avatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9536981BD7A234F6DA5413 /* Avatar.swift */; };
@@ -87,6 +88,7 @@
 		BBB49D920AEA0E7F45DF0DAC /* ShareImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareImage.swift; sourceTree = "<group>"; };
 		BBC0B3483DEE51FA2C54526C /* Ledger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ledger.swift; sourceTree = "<group>"; };
 		BBCB59FDACD95758B7241436 /* Watermark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Watermark.swift; sourceTree = "<group>"; };
+		BB0000000000000000CB0001 /* PhotoBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoBackup.swift; sourceTree = "<group>"; };
 		BBD4E295117FC172683EC705 /* YearReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearReport.swift; sourceTree = "<group>"; };
 		BBDCE34E8738444726030525 /* CommissionBookApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommissionBookApp.swift; sourceTree = "<group>"; };
 		BBE659DA30CD0C5493C3888A /* Editor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Editor.swift; sourceTree = "<group>"; };
@@ -158,6 +160,7 @@
 				BB3E8266ADE9465FBBEC26BD /* Support.swift */,
 				BB1516DF21E58C17193DA2CA /* Unpaid.swift */,
 				BBCB59FDACD95758B7241436 /* Watermark.swift */,
+				BB0000000000000000CB0001 /* PhotoBackup.swift */,
 				BBD4E295117FC172683EC705 /* YearReport.swift */,
 			);
 			sourceTree = "<group>";
@@ -276,6 +279,7 @@
 				AA02BA6604A623034C005ADE /* Support.swift in Sources */,
 				AA86DA88407451D9E5226AFE /* Unpaid.swift in Sources */,
 				AA12D70D09672B4ED9BA4E06 /* Watermark.swift in Sources */,
+				AA0000000000000000CB0001 /* PhotoBackup.swift in Sources */,
 				AA0CC11542ED3D2F92EB7EF0 /* YearReport.swift in Sources */,
 				AA0000000000000000DB0001 /* AdaptiveLayout.swift in Sources */,
 				AA0000000000000000DB0002 /* Biometrics.swift in Sources */,
@@ -354,7 +358,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 4Q7HU76P87;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
@@ -383,7 +387,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 4Q7HU76P87;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;

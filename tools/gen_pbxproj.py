@@ -9,6 +9,7 @@
 """
 import hashlib
 import pathlib
+import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT   # 拆完文件都在工程根目录
@@ -19,7 +20,31 @@ def oid(seed: str, name: str) -> str:
     return (seed + hashlib.md5(f"{seed}{name}".encode()).hexdigest()).upper()[:24]
 
 
+def current_build() -> str:
+    """保留已有的 build 号。
+
+    ⚠️ 2026-12-03 加：这个脚本以前把 CURRENT_PROJECT_VERSION 写死成 1，
+    跑一次就把手机上的 build 6 悄悄变回 1 —— 装上去根本分不清新旧。
+    """
+    if OUT.exists():
+        m = re.search(r"CURRENT_PROJECT_VERSION = (\d+);", OUT.read_text(encoding="utf-8"))
+        if m:
+            return m.group(1)
+    return "1"
+
+
 def main() -> None:
+    # ⚠️ 2026-12-03 加这道闸：这个脚本**只登记 .swift**，不登记资源
+    #    （Assets.car / Localizable.strings / InfoPlist.strings 那几项是手写进去的）。
+    #    直接跑会把 6 条 Resources 全删掉 —— 打出来的包没图标、没多语言，而且
+    #    编译照样 SUCCEEDED，肉眼极难发现。所以现在只要检测到现有 pbxproj 里有
+    #    资源条目，就直接拒绝运行，逼人手工加文件引用。
+    if OUT.exists() and "in Resources" in OUT.read_text(encoding="utf-8"):
+        raise SystemExit(
+            "拒跑：现有 project.pbxproj 里有 Resources 条目，这个脚本不会保留它们。\n"
+            "新增 .swift 请手工加四处引用（PBXBuildFile / PBXFileReference / 分组 / Sources）。"
+        )
+
     files = sorted(p.name for p in SRC.glob("*.swift"))   # 只扫根目录，tools/ 里没有
     if not files:
         raise SystemExit("工程根目录里没有 .swift 文件")
@@ -44,8 +69,8 @@ def main() -> None:
     group_children = "\n".join(f"\t\t\t\t{fr[f]} /* {f} */," for f in files)
     phase_files = "\n".join(f"\t\t\t\t{bf[f]} /* {f} in Sources */," for f in files)
 
-    target_settings = """\t\t\t\tCODE_SIGN_STYLE = Automatic;
-\t\t\t\tCURRENT_PROJECT_VERSION = 1;
+    target_settings = f"""\t\t\t\tCODE_SIGN_STYLE = Automatic;
+\t\t\t\tCURRENT_PROJECT_VERSION = {current_build()};
 \t\t\t\tDEVELOPMENT_TEAM = 4Q7HU76P87;
 \t\t\t\tGENERATE_INFOPLIST_FILE = YES;
 \t\t\t\tINFOPLIST_KEY_CFBundleDisplayName = "约稿账本";

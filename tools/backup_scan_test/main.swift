@@ -109,6 +109,61 @@ if let c = list.first(where: { $0.url.lastPathComponent == "坏掉的.json" }) {
 // ⑧ 备份子文件夹里的内容闸
 check(list.allSatisfy { $0.url.lastPathComponent != "avatars.json" }, "备份文件夹里的假 avatars.json 也不出现")
 
+// ─────────────────────────────────────────────────────────────
+// ⑨ 参考图进出备份（2026-12-03 补：以前 artistPhotos 写死成空字典）
+// ─────────────────────────────────────────────────────────────
+print("\n参考图进出备份：")
+
+let photosDir = root.appendingPathComponent("photos")
+try! fm.createDirectory(at: photosDir, withIntermediateDirectories: true)
+PhotoStore.dir = photosDir
+
+// 两张「假 jpg」—— 故意用二进制字节，验证 base64 往返一个字节都不差
+let jpegA = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10] + (0..<300).map { UInt8($0 % 251) })
+let jpegB = Data([0xFF, 0xD8, 0xFF, 0xE1] + (0..<77).map { UInt8(($0 * 7) % 253) })
+try! jpegA.write(to: photosDir.appendingPathComponent("pA.jpg"))
+try! jpegB.write(to: photosDir.appendingPathComponent("pB.jpg"))
+// 非图片文件不该被打包
+try! "not a photo".write(to: photosDir.appendingPathComponent("readme.txt"),
+                         atomically: true, encoding: .utf8)
+
+let payload = Backup.makePayload([])
+let packed = payload["artistPhotos"] as? [String: String] ?? [:]
+check(packed.count == 2, "打包时把 2 张图都收进去了", "实际 \(packed.count) 张：\(packed.keys.sorted())")
+check(!packed.keys.contains("readme.txt"), "非图片文件没被打包")
+
+// ⑨-a 老备份（artistPhotos 是 {}）绝不许把本地图删掉
+let oldStyle = root.appendingPathComponent("老备份-空artistPhotos.json")
+try! #"{"commissions":[],"artistPhotos":{}}"#.write(to: oldStyle, atomically: true, encoding: .utf8)
+_ = Backup.restore(from: oldStyle)
+let stillThere = (try? fm.contentsOfDirectory(atPath: photosDir.path)) ?? []
+check(stillThere.contains("pA.jpg") && stillThere.contains("pB.jpg"),
+      "老备份里 artistPhotos 是空字典时，本地图没被删",
+      "现在剩 \(stillThere.sorted())")
+
+// ⑨-b 换机场景：本地图没了，从带图的备份恢复 → 图回来、字节一致
+try? fm.removeItem(at: photosDir.appendingPathComponent("pA.jpg"))
+try? fm.removeItem(at: photosDir.appendingPathComponent("pB.jpg"))
+let withPhotos = root.appendingPathComponent("带图备份.json")
+let jsonData = try! JSONSerialization.data(withJSONObject: payload)
+try! jsonData.write(to: withPhotos)
+_ = Backup.restore(from: withPhotos)
+let restoredA = try? Data(contentsOf: photosDir.appendingPathComponent("pA.jpg"))
+let restoredB = try? Data(contentsOf: photosDir.appendingPathComponent("pB.jpg"))
+check(restoredA == jpegA, "换机恢复后 pA.jpg 跟原文件字节完全一致",
+      "落盘 \(restoredA?.count ?? -1) 字节 / 原 \(jpegA.count) 字节")
+check(restoredB == jpegB, "换机恢复后 pB.jpg 跟原文件字节完全一致",
+      "落盘 \(restoredB?.count ?? -1) 字节 / 原 \(jpegB.count) 字节")
+
+// ⑨-c 备份是外部文件，里面的文件名不许把文件写到目录外面去
+let evilDir = root.appendingPathComponent("evil")
+try! fm.createDirectory(at: evilDir, withIntermediateDirectories: true)
+let wrote = PhotoBackup.write(["../../escaped.jpg": jpegA.base64EncodedString()], into: evilDir)
+let escaped = root.appendingPathComponent("escaped.jpg")
+let landed = evilDir.appendingPathComponent("escaped.jpg")
+check(wrote == 1 && fm.fileExists(atPath: landed.path) && !fm.fileExists(atPath: escaped.path),
+      "带 ../ 的文件名被掐成纯文件名，没写到目录外面")
+
 try? fm.removeItem(at: root)
 
 print("")

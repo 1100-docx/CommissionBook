@@ -62,7 +62,9 @@ enum Backup {
             "artistNotes": Storage.loadNotes(),
             "artistAvatars": AvatarStore.allBase64(),
             "phrases": PhraseBook.load(),
-            "artistPhotos": [:],
+            // 参考图（2026-12-03 补）：这里以前写死成 `[:]` ——
+            // 界面保证「导出备份时会一起打包进去」，实际换机后图全丢。
+            "artistPhotos": PhotoBackup.read(dir: PhotoStore.dir),
             "artistCategories": cat.artistMap,
             "artistCategoryDefs": jsonArray(cat.artistDefs),
             "clientCategories": cat.clientMap,
@@ -226,6 +228,12 @@ enum Backup {
         // 老备份没有 `artistAvatars`，无脑覆盖会把本地头像清空。
         if let avatars = obj["artistAvatars"] as? [String: String] {
             AvatarStore.replaceAll(avatars)
+        }
+        // 参考图（2026-12-03 补）：备份里有图就写回 `Documents/photos/`。
+        // ⚠️ 只在**带了这个键、而且不是空字典**时才动 —— 我们自己前几版写出去的
+        //    备份里 `artistPhotos` 是 `{}`，无脑覆盖会把本地图全删掉。
+        if let photos = obj["artistPhotos"] as? [String: String], !photos.isEmpty {
+            PhotoBackup.write(photos, into: PhotoStore.dir)
         }
         // 通知界面重新读盘（不然还显示内存里那份旧的）
         NotificationCenter.default.post(name: .dataRestored, object: nil)
