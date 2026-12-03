@@ -266,25 +266,12 @@ struct HelpView: View {
 }
 
 // MARK: - 隐私政策
-
-struct PrivacyPolicyView: View {
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(String(localized: "隐私政策")).font(.title2.bold())
-                Text(String(localized: "本 App 是个人做的小工具，免费分享，不盈利，不为商业目的收集任何数据。"))
-                Text(String(localized: "你的约稿记录、画师备注、参考图只存在这台设备上，不会上传到任何服务器。"))
-                Text(String(localized: "备份文件由你自己导出、自己保存；如果设置了密码，备份会用 AES-256-GCM 加密。"))
-                Text(String(localized: "App 不使用任何统计或广告 SDK，不申请通讯录、定位等无关权限。"))
-            }
-            .padding()
-        }
-        .navigationTitle(String(localized: "隐私政策"))
-    }
-}
+//
+// ⚠️ 2026-12-03 挪走了：隐私政策整个搬到独立的 `Privacy.swift`（重写成九节）。
+//    这里只留帮助页。
 
 // MARK: - 反馈
 //
 // ⚠️ 2026-12-03 挪走了：整个反馈页搬到独立的 `Feedback.swift`
 //    （逸风：「反馈功能应该是直接跳转到邮箱进行反馈」，那是重写，不是改文案）。
-//    这个文件只管「怎么用」和隐私政策，别再往这儿塞界面。
+//    这个文件只管「怎么用」，别再往这儿塞界面。

@@ -869,3 +869,7 @@
 "这份备份读不出来（格式不对）" = "Couldn't read this backup (wrong format)";
 "App 不联网，反馈是用你手机上的邮件 App 发给作者 —— 点一下就替你写好正文。" = "The app is offline: feedback goes to the author through the Mail app on your phone — one tap and the message is written for you.";
 "都在同一个 Wi-Fi 却一直连不上？去「设置 → 隐私与安全性 → 本地网络」，把约稿账本打开。" = "On the same Wi-Fi but still can't connect? Open Settings → Privacy & Security → Local Network and turn on Commission Ledger.";
+"最后更新：2026 年 12 月 3 日（第七版 —— 反馈改成跳邮件、二维码传输说明书对齐）" = "Last updated: 3 December 2026 (7th edition — feedback now opens your mail app; QR transfer docs brought in line)";
+"相册（只写不读）" = "Photos (write-only)";
+"本地网络" = "Local network";
+"单条记录左滑就能删；批量删在列表右上角进「多选」。删掉的记录不会偷偷留在别处 —— 也没有别处。" = "Swipe a record left to delete it; tap Multi-select in the list's top-right corner to delete in bulk. Deleted records aren't quietly kept anywhere else — there is no anywhere else.";
