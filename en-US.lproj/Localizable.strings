@@ -933,3 +933,7 @@
 /* 2026-12-04 加：备份加密（分享备份要设密码）＋ 隐私政策第八版 */
 "发出去之前会让你设个密码（至少 6 位），文件里存的是密文 —— 只有知道密码的人才打得开，安卓版也能解。⚠️ 密码没有找回，忘了就永久打不开。" = "You'll be asked to set a password (6+ characters) before sending — the file holds ciphertext that only someone with the password can open, and the Android version can open it too. ⚠️ There is no recovery if you forget it.";
 "会列出一份候选单让你自己挑。标橙色的有三种：空的（0 条）、读不出来的、加密的（要输密码）。" = "A list of candidates is shown so you can pick one. Orange rows come in three kinds: empty (0 records), unreadable, or encrypted (password required).";
+
+/* 2026-12-04 加：备份加密（分享备份要设密码）＋ 隐私政策第八版 */
+"内置 5 套语言包（简体中文 / 繁體中文（台灣）/ 繁體中文（香港）/ English (US) / English (GB)）随安装文件一起打包，不联网下载，也不上传任何内容。" = "Five language packs (Simplified Chinese / Traditional Chinese (Taiwan) / Traditional Chinese (Hong Kong) / English (US) / English (GB)) ship inside the app — nothing is downloaded over the network and nothing is uploaded.";
+"最后更新：2026 年 12 月 4 日（第九版 —— 语言列表按 5 种逐一列出，跟实际打包一致）" = "Last updated: December 4, 2026 (v9 — the language list now names all five languages that actually ship)";

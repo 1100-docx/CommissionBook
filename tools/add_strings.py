@@ -171,6 +171,21 @@ NEW = {
         "zh-TW": "會列出一份候選清單讓你自己挑。標橘色的有三種：空的（0 筆）、讀不出來的、加密的（要輸入密碼）。",
         "en-US": "A list of candidates is shown so you can pick one. Orange rows come in three kinds: empty (0 records), unreadable, or encrypted (password required).",
     },
+    # ---- 隐私政策第九版：语言列表按 5 种逐一列出 ----
+    "内置 5 套语言包（简体中文 / 繁體中文（台灣）/ 繁體中文（香港）/ English (US) / English (GB)）随安装文件一起打包，不联网下载，也不上传任何内容。": {
+        "zh-Hans": "内置 5 套语言包（简体中文 / 繁體中文（台灣）/ 繁體中文（香港）/ English (US) / English (GB)）随安装文件一起打包，不联网下载，也不上传任何内容。",
+        "zh-TW": "內建 5 套語言包（簡體中文 / 繁體中文（台灣）/ 繁體中文（香港）/ English (US) / English (GB)）隨安裝檔一起打包，不連網下載，也不上傳任何內容。",
+        "zh-HK": "內置 5 套語言包（簡體中文 / 繁體中文（台灣）/ 繁體中文（香港）/ English (US) / English (GB)）跟安裝檔一齊打包，唔會上網下載，亦唔會上傳任何內容。",
+        "en-US": "Five language packs (Simplified Chinese / Traditional Chinese (Taiwan) / Traditional Chinese (Hong Kong) / English (US) / English (GB)) ship inside the app — nothing is downloaded over the network and nothing is uploaded.",
+        "en-GB": "Five language packs (Simplified Chinese / Traditional Chinese (Taiwan) / Traditional Chinese (Hong Kong) / English (US) / English (GB)) ship inside the app — nothing is downloaded over the network and nothing is uploaded.",
+    },
+    "最后更新：2026 年 12 月 4 日（第九版 —— 语言列表按 5 种逐一列出，跟实际打包一致）": {
+        "zh-Hans": "最后更新：2026 年 12 月 4 日（第九版 —— 语言列表按 5 种逐一列出，跟实际打包一致）",
+        "zh-TW": "最後更新：2026 年 12 月 4 日（第九版 —— 語言列表按 5 種逐一列出，跟實際打包一致）",
+        "zh-HK": "最後更新：2026 年 12 月 4 日（第九版 —— 語言列表按 5 種逐一列出，同實際打包一致）",
+        "en-US": "Last updated: December 4, 2026 (v9 — the language list now names all five languages that actually ship)",
+        "en-GB": "Last updated: 4 December 2026 (v9 — the language list now names all five languages that actually ship)",
+    },
 }
 
 LINE = re.compile(r'^\s*"((?:[^"\\]|\\.)*)"\s*=\s*"')
@@ -232,7 +247,7 @@ def main() -> int:
     for lang in LANGS:
         print(f"{lang:<8} 现在 {len(after[lang])} 条")
     diff = set.union(*after.values()) - set.intersection(*after.values())
-    print("三份键集", "一致 ✅" if not diff else f"不一致 ❌ 差 {sorted(diff)[:5]}")
+    print("五份键集", "一致 ✅" if not diff else f"不一致 ❌ 差 {sorted(diff)[:5]}")
     return 0
 
 

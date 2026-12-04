@@ -119,7 +119,7 @@ struct PrivacyContent: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
 
-                    Text(String(localized: "最后更新：2026 年 12 月 4 日（第八版 —— 分享备份可以设密码了）"))
+                    Text(String(localized: "最后更新：2026 年 12 月 4 日（第九版 —— 语言列表按 5 种逐一列出，跟实际打包一致）"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -127,7 +127,10 @@ struct PrivacyContent: View {
                 section(String(localized: "一、我们不收集任何信息")) {
                     para(String(localized: "最能说明问题的一点：这个 App **没有服务器、没有账号**，代码里唯一会碰网络的只有「二维码传输」—— 那也只是两台手机在同一个 Wi-Fi 内直传，不出网、不经任何第三方。"))
                     para(String(localized: "你可以自己核对：App 的「设置 → 通用 → 后台 App 刷新」里没有它，「隐私与安全性 → 分析与改进」里也查不到它的上传记录。"))
-                    para(String(localized: "内置语言包（简体中文 / 繁體中文（香港、台灣）/ English）随安装文件一起打包，不联网下载，也不上传任何内容。"))
+                    // ⚠️ 2026-12-04 逸风核对：这里原来只写「繁體中文（香港、台灣）/ English」，
+                    //    把 5 种语言含糊成了 3 段。现在按嘴里说的那样一种一种列出来 ——
+                    //    也跟设置 → 语言 那段页脚（简体中文 · 繁體中文（香港 / 台灣）· English (UK / US)）对齐。
+                    para(String(localized: "内置 5 套语言包（简体中文 / 繁體中文（台灣）/ 繁體中文（香港）/ English (US) / English (GB)）随安装文件一起打包，不联网下载，也不上传任何内容。"))
                     para(String(localized: "本 App 是个人做的小工具，免费分享，不盈利，不为商业目的收集任何数据。"))
                 }
 
