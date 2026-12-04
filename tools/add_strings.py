@@ -7,7 +7,13 @@
 import re
 import sys
 
-LANGS = ["zh-Hans", "zh-TW", "en-US"]
+# ⚠️ 2026-12-04：原来只有 3 种。原版 3.9.48 是 **5 种**
+#    （en-GB / en-US / zh-Hans / zh-HK / zh-TW），重建时把 en-GB 和 zh-HK 丢了，
+#    逸风报的「重大 bug」。补回来的两份由 `gen_extra_locales.py` 生成。
+LANGS = ["zh-Hans", "zh-TW", "zh-HK", "en-US", "en-GB"]
+
+# 新文案只写简繁英三份也行，缺的语言按这张表顶：港式先跟台湾、英式先跟美式
+FALLBACK = {"zh-HK": "zh-TW", "en-GB": "en-US"}
 
 # 新增文案：以简体原文为 key，三语对照
 # ⚠️ 带插值的要写成 %@（字符串）/ %lld（整数），跟 Swift 自动生成的 key 对上。
@@ -201,7 +207,12 @@ def main() -> int:
     for lang in LANGS:
         path = f"{lang}.lproj/Localizable.strings"
         have = sets[lang]
-        todo = [(k, v[lang]) for k, v in NEW.items() if k not in have]
+        if lang in FALLBACK:
+            # 港/英式没有专门译文时，先拿繁体台湾 / 美式英文顶着（别留空）
+            todo = [(k, v.get(lang) or v[FALLBACK[lang]])
+                    for k, v in NEW.items() if k not in have]
+        else:
+            todo = [(k, v[lang]) for k, v in NEW.items() if k not in have]
         if not todo:
             print(f"{lang:<8} 不用补")
             continue

@@ -68,6 +68,10 @@
 		BB0000000000000000DF0006 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		BB0000000000000000DF0007 /* zh-TW */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-TW"; path = "zh-TW.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		BB0000000000000000DF0008 /* en-US */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-US"; path = "en-US.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		BB0000000000000000DF0009 /* zh-HK */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-HK"; path = "zh-HK.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		BB0000000000000000DF000A /* en-GB */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-GB"; path = "en-GB.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		BB0000000000000000DF000B /* zh-HK */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-HK"; path = "zh-HK.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		BB0000000000000000DF000C /* en-GB */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-GB"; path = "en-GB.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		BB05C1C95C842B20081B134C /* Quotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Quotes.swift; sourceTree = "<group>"; };
 		BB0874E7985AF4F905D23639 /* SaneTextField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaneTextField.swift; sourceTree = "<group>"; };
 		BB08A22579D0A03C82676473 /* AppIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIcon.swift; sourceTree = "<group>"; };
@@ -222,7 +226,9 @@
 				Base,
 				"zh-Hans",
 				"zh-TW",
+				"zh-HK",
 				"en-US",
+				"en-GB",
 			);
 			mainGroup = CC0000000000000000000001;
 			productRefGroup = CC0000000000000000000003 /* Products */;
@@ -303,7 +309,9 @@
 			children = (
 				BB0000000000000000DF0003 /* zh-Hans */,
 				BB0000000000000000DF0004 /* zh-TW */,
+				BB0000000000000000DF0009 /* zh-HK */,
 				BB0000000000000000DF0005 /* en-US */,
+				BB0000000000000000DF000A /* en-GB */,
 			);
 			name = Localizable.strings;
 			sourceTree = "<group>";
@@ -313,7 +321,9 @@
 			children = (
 				BB0000000000000000DF0006 /* zh-Hans */,
 				BB0000000000000000DF0007 /* zh-TW */,
+				BB0000000000000000DF000B /* zh-HK */,
 				BB0000000000000000DF0008 /* en-US */,
+				BB0000000000000000DF000C /* en-GB */,
 			);
 			name = InfoPlist.strings;
 			sourceTree = "<group>";
@@ -366,7 +376,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = 4Q7HU76P87;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
@@ -395,7 +405,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = 4Q7HU76P87;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
