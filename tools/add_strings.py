@@ -10,87 +10,160 @@ import sys
 LANGS = ["zh-Hans", "zh-TW", "en-US"]
 
 # 新增文案：以简体原文为 key，三语对照
+# ⚠️ 带插值的要写成 %@（字符串）/ %lld（整数），跟 Swift 自动生成的 key 对上。
 NEW = {
-    "用 Touch ID 解锁": {
-        "zh-Hans": "用 Touch ID 解锁",
-        "zh-TW": "用 Touch ID 解鎖",
-        "en-US": "Unlock with Touch ID",
+    # ---- 2026-12-04：备份加密（分享备份要设密码）----
+    "分享备份（加密 · 发给自己 / 微信）": {
+        "zh-Hans": "分享备份（加密 · 发给自己 / 微信）",
+        "zh-TW": "分享備份（加密 · 傳給自己 / 微信）",
+        "en-US": "Share Backup (Encrypted · to yourself / WeChat)",
     },
-    "用 Touch ID 保护": {
-        "zh-Hans": "用 Touch ID 保护",
-        "zh-TW": "用 Touch ID 保護",
-        "en-US": "Protect with Touch ID",
+    "已加密写出 ✓ %@": {
+        "zh-Hans": "已加密写出 ✓ %@",
+        "zh-TW": "已加密寫出 ✓ %@",
+        "en-US": "Encrypted and saved ✓ %@",
     },
-    "用 Optic ID 解锁": {
-        "zh-Hans": "用 Optic ID 解锁",
-        "zh-TW": "用 Optic ID 解鎖",
-        "en-US": "Unlock with Optic ID",
+    "加密写出失败 —— 看一眼存储空间还剩多少": {
+        "zh-Hans": "加密写出失败 —— 看一眼存储空间还剩多少",
+        "zh-TW": "加密寫出失敗 —— 看一下儲存空間還剩多少",
+        "en-US": "Encryption failed — check how much storage is left",
     },
-    "用 Optic ID 保护": {
-        "zh-Hans": "用 Optic ID 保护",
-        "zh-TW": "用 Optic ID 保護",
-        "en-US": "Protect with Optic ID",
+    "加密备份 · 要密码": {
+        "zh-Hans": "加密备份 · 要密码",
+        "zh-TW": "加密備份 · 需要密碼",
+        "en-US": "Encrypted backup · password needed",
     },
-    "看一眼才能看": {
-        "zh-Hans": "看一眼才能看",
-        "zh-TW": "看一眼才能看",
-        "en-US": "Glance to unlock",
+    "密码不对，或者这份文件坏了 —— **现有数据一点都没动**": {
+        "zh-Hans": "密码不对，或者这份文件坏了 —— **现有数据一点都没动**",
+        "zh-TW": "密碼不對，或這份檔案壞了 —— **現有資料一點都沒動**",
+        "en-US": "Wrong password, or the file is damaged — **your existing data was not touched**",
     },
-    "需要密码才能看": {
-        "zh-Hans": "需要密码才能看",
-        "zh-TW": "需要密碼才能看",
-        "en-US": "Passcode required",
+    "备份密码": {
+        "zh-Hans": "备份密码",
+        "zh-TW": "備份密碼",
+        "en-US": "Backup password",
     },
-    "用密码保护": {
-        "zh-Hans": "用密码保护",
-        "zh-TW": "用密碼保護",
-        "en-US": "Protect with Passcode",
+    "密码（至少 6 位）": {
+        "zh-Hans": "密码（至少 6 位）",
+        "zh-TW": "密碼（至少 6 位）",
+        "en-US": "Password (6+ characters)",
     },
-    "验证后才能看": {
-        "zh-Hans": "验证后才能看",
-        "zh-TW": "驗證後才能看",
-        "en-US": "Verify to view",
+    "再输一次": {
+        "zh-Hans": "再输一次",
+        "zh-TW": "再輸入一次",
+        "en-US": "Type it again",
     },
-    "设置 → 隐私 → %@": {
-        "zh-Hans": "设置 → 隐私 → %@",
-        "zh-TW": "設定 → 隱私 → %@",
-        "en-US": "Settings → Privacy → %@",
+    "给这份备份设个密码": {
+        "zh-Hans": "给这份备份设个密码",
+        "zh-TW": "給這份備份設個密碼",
+        "en-US": "Set a password for this backup",
     },
-    # ---- 生物识别诊断（2026-12-03 加，装上 iPhone 13 发现走的是密码档）----
-    "重新检测": {
-        "zh-Hans": "重新检测",
-        "zh-TW": "重新檢測",
-        "en-US": "Re-check",
+    "设个备份密码": {
+        "zh-Hans": "设个备份密码",
+        "zh-TW": "設定備份密碼",
+        "en-US": "Set Backup Password",
     },
-    "面容 / 指纹还没录入 —— 去「设置 → 面容 ID 与密码」录一下，回来点下面的重新检测": {
-        "zh-Hans": "面容 / 指纹还没录入 —— 去「设置 → 面容 ID 与密码」录一下，回来点下面的重新检测",
-        "zh-TW": "面容 / 指紋還沒錄入 —— 去「設定 → Face ID 與密碼」錄一下，回來點下面的重新檢測",
-        "en-US": "Face ID / Touch ID isn't set up yet — add it in Settings → Face ID & Passcode, then tap Re-check below",
+    "加密导出": {
+        "zh-Hans": "加密导出",
+        "zh-TW": "加密匯出",
+        "en-US": "Encrypt & Export",
     },
-    "本 App 的生物识别权限被关了 —— 去「设置 → 面容 ID 与密码 → 其他 App」把「约稿账本」打开": {
-        "zh-Hans": "本 App 的生物识别权限被关了 —— 去「设置 → 面容 ID 与密码 → 其他 App」把「约稿账本」打开",
-        "zh-TW": "本 App 的生物辨識權限被關了 —— 去「設定 → Face ID 與密碼 → 其他 App」把「約稿賬本」打開",
-        "en-US": "Biometrics is turned off for this app — open Settings → Face ID & Passcode → Other Apps and switch Commission Ledger on",
+    "解密": {
+        "zh-Hans": "解密",
+        "zh-TW": "解密",
+        "en-US": "Decrypt",
     },
-    "生物识别被锁住了 —— 先用密码解锁一次手机，再回来重试": {
-        "zh-Hans": "生物识别被锁住了 —— 先用密码解锁一次手机，再回来重试",
-        "zh-TW": "生物辨識被鎖住了 —— 先用密碼解鎖一次手機，再回來重試",
-        "en-US": "Biometrics is locked out — unlock the phone once with its passcode, then try again",
+    "继续": {
+        "zh-Hans": "继续",
+        "zh-TW": "繼續",
+        "en-US": "Continue",
     },
-    "这台手机没设锁屏密码，只能用别的方式保护": {
-        "zh-Hans": "这台手机没设锁屏密码，只能用别的方式保护",
-        "zh-TW": "這支手機沒設螢幕鎖定密碼，只能用別的方式保護",
-        "en-US": "This phone has no passcode set, so another way of protecting is needed",
+    "还差 %lld 位": {
+        "zh-Hans": "还差 %lld 位",
+        "zh-TW": "還差 %lld 位",
+        "en-US": "%lld more characters needed",
     },
-    "现在只能走密码（错误码 %d）—— 去「设置 → 面容 ID 与密码」看看有没有开启": {
-        "zh-Hans": "现在只能走密码（错误码 %d）—— 去「设置 → 面容 ID 与密码」看看有没有开启",
-        "zh-TW": "現在只能走密碼（錯誤碼 %d）—— 去「設定 → Face ID 與密碼」看看有沒有開啟",
-        "en-US": "Only the passcode is available right now (error %d) — check Settings → Face ID & Passcode",
+    "密码至少要 %lld 位": {
+        "zh-Hans": "密码至少要 %lld 位",
+        "zh-TW": "密碼至少要 %lld 位",
+        "en-US": "Password must be at least %lld characters",
     },
-    "这台手机既没设生物识别，也没设锁屏密码，锁不上": {
-        "zh-Hans": "这台手机既没设生物识别，也没设锁屏密码，锁不上",
-        "zh-TW": "這支手機既沒設生物辨識，也沒設螢幕鎖定密碼，鎖不上",
-        "en-US": "This phone has neither biometrics nor a passcode, so it can't be locked",
+    "两次输的不一样，再对一遍": {
+        "zh-Hans": "两次输的不一样，再对一遍",
+        "zh-TW": "兩次輸入的不一樣，再對一次",
+        "en-US": "The two entries don't match — check again",
+    },
+    "加了密码的备份，只有知道密码的人才能打开。安卓版和 iOS 版是同一个加密格式，两边互解。": {
+        "zh-Hans": "加了密码的备份，只有知道密码的人才能打开。安卓版和 iOS 版是同一个加密格式，两边互解。",
+        "zh-TW": "加了密碼的備份，只有知道密碼的人才能打開。Android 版和 iOS 版是同一個加密格式，兩邊互解。",
+        "en-US": "An encrypted backup can only be opened by someone who knows the password. Android and iOS use the same format, so either side can open it.",
+    },
+    "⚠️ 密码**没有找回**。忘了就永久打不开这份文件 —— 建议用你自己记得住、但别人猜不到的一串。": {
+        "zh-Hans": "⚠️ 密码**没有找回**。忘了就永久打不开这份文件 —— 建议用你自己记得住、但别人猜不到的一串。",
+        "zh-TW": "⚠️ 密碼**沒有找回**。忘了就永久打不開這份檔案 —— 建議用你自己記得住、但別人猜不到的一串。",
+        "en-US": "⚠️ There is **no password recovery**. Forget it and this file can never be opened — pick something you'll remember but others can't guess.",
+    },
+    "这份备份加密了": {
+        "zh-Hans": "这份备份加密了",
+        "zh-TW": "這份備份加密了",
+        "en-US": "This backup is encrypted",
+    },
+    "分享前先看一眼": {
+        "zh-Hans": "分享前先看一眼",
+        "zh-TW": "分享前先看一眼",
+        "en-US": "A Quick Look Before Sharing",
+    },
+    "这份备份里有你的约稿记录、金额、备注、画师联系方式和参考图。\\n\\n下一步给它设个密码（跟安卓版同一个加密格式），设好之后只有知道密码的人能打开 —— 请把密码记牢。": {
+        "zh-Hans": "这份备份里有你的约稿记录、金额、备注、画师联系方式和参考图。\\n\\n下一步给它设个密码（跟安卓版同一个加密格式），设好之后只有知道密码的人才能打开 —— 请把密码记牢。",
+        "zh-TW": "這份備份裡有你的約稿記錄、金額、備註、畫師聯絡方式和參考圖。\\n\\n下一步給它設個密碼（跟 Android 版同一個加密格式），設好之後只有知道密碼的人才能打開 —— 請把密碼記牢。",
+        "en-US": "This backup contains your commission records, amounts, notes, artist contacts and reference images.\\n\\nNext you'll set a password for it (same encrypted format as the Android version) — after that only someone with the password can open it. Remember that password.",
+    },
+    "用导出这份备份时设的那个密码来打开。密码不对就什么都读不出来 —— **现有数据不会被改动**。": {
+        "zh-Hans": "用导出这份备份时设的那个密码来打开。密码不对就什么都读不出来 —— **现有数据不会被改动**。",
+        "zh-TW": "用匯出這份備份時設的那個密碼來打開。密碼不對就什麼都讀不出來 —— **現有資料不會被改動**。",
+        "en-US": "Open it with the password you set when exporting this backup. A wrong password reads nothing — **your existing data is not modified**.",
+    },
+    "点哪一份就恢复哪一份。「约稿账本」这一层和里面的「约稿账本备份」文件夹都会扫。标橙色的：空的（0 条）、读不出来的，或者**加密的**（下一步会让你输密码）。": {
+        "zh-Hans": "点哪一份就恢复哪一份。「约稿账本」这一层和里面的「约稿账本备份」文件夹都会扫。标橙色的：空的（0 条）、读不出来的，或者**加密的**（下一步会让你输密码）。",
+        "zh-TW": "點哪一份就恢復哪一份。「約稿賬本」這一層和裡面的「約稿賬本備份」資料夾都會掃。標橘色的：空的（0 筆）、讀不出來的，或者**加密的**（下一步會讓你輸入密碼）。",
+        "en-US": "Tap a file to restore it. Both the 「约稿账本」 folder and the 「约稿账本备份」 folder inside it are scanned. Orange rows are: empty (0 records), unreadable, or **encrypted** (you'll be asked for the password next).",
+    },
+    # ---- 隐私政策第八版（第六节改了三段）----
+    "最后更新：2026 年 12 月 4 日（第八版 —— 分享备份可以设密码了）": {
+        "zh-Hans": "最后更新：2026 年 12 月 4 日（第八版 —— 分享备份可以设密码了）",
+        "zh-TW": "最後更新：2026 年 12 月 4 日（第八版 —— 分享備份可以設密碼了）",
+        "en-US": "Last updated: December 4, 2026 (v8 — sharing a backup can now be password-protected)",
+    },
+    "· **「分享备份」出去的那一份必须设密码**（至少 6 位，AES-256-GCM + PBKDF2 20 万次）：设了密码，文件里存的就是密文，只有知道密码的人才打得开。安卓版和 iOS 版用的是同一个加密格式，两边可以互解。": {
+        "zh-Hans": "· **「分享备份」出去的那一份必须设密码**（至少 6 位，AES-256-GCM + PBKDF2 20 万次）：设了密码，文件里存的就是密文，只有知道密码的人才打得开。安卓版和 iOS 版用的是同一个加密格式，两边可以互解。",
+        "zh-TW": "· **透過「分享備份」送出去的那一份必須設密碼**（至少 6 位，AES-256-GCM + PBKDF2 20 萬次）：設了密碼，檔案裡存的就是密文，只有知道密碼的人才打得開。Android 版和 iOS 版用的是同一個加密格式，兩邊可以互解。",
+        "en-US": "· **Anything sent out via \"Share Backup\" must be password-protected** (6+ characters, AES-256-GCM + PBKDF2 with 200,000 rounds): with a password set, the file holds ciphertext that only someone with the password can open. Android and iOS use the same encrypted format and can open each other's files.",
+    },
+    "· **密码没有找回**：忘了就永久打不开那份文件，App 也帮不了你。密码只在你手上的那台设备里用一次就丢，不存进系统、不上传，所以别指望能查到。": {
+        "zh-Hans": "· **密码没有找回**：忘了就永久打不开那份文件，App 也帮不了你。密码只在你手上的那台设备里用一次就丢，不存进系统、不上传，所以别指望能查到。",
+        "zh-TW": "· **密碼沒有找回**：忘了就永久打不開那份檔案，App 也幫不了你。密碼只在你手上的那台裝置裡用一次就丟，不存進系統、不上傳，所以別指望能查到。",
+        "en-US": "· **There is no password recovery**: forget it and the file can never be opened — the App can't help. The password is used once on your device and then discarded; it is not stored in the system and never uploaded, so there is nowhere to look it up.",
+    },
+    "· **不设密码的备份是明文的**：「立即备份一份」和 App 自动留在本机的快照都不套密码 —— 它们不出手机。这类文件里有你的约稿记录、金额、备注、画师联系方式，参考图也在里头（base64 编码）。一旦把它发给别人，就等于把这些全交出去，请自己收好。": {
+        "zh-Hans": "· **不设密码的备份是明文的**：「立即备份一份」和 App 自动留在本机的快照都不套密码 —— 它们不出手机。这类文件里有你的约稿记录、金额、备注、画师联系方式，参考图也在里头（base64 编码）。一旦把它发给别人，就等于把这些全交出去，请自己收好。",
+        "zh-TW": "· **不設密碼的備份是明文的**：「立即備份一份」和 App 自動留在本機的快照都不套密碼 —— 它們不出手機。這類檔案裡有你的約稿記錄、金額、備註、畫師聯絡方式，參考圖也在裡頭（base64 編碼）。一旦把它發給別人，就等於把這些全交出去，請自己收好。",
+        "en-US": "· **Backups without a password are plaintext**: \"Back up now\" and the automatic on-device snapshots are not encrypted — they never leave your phone. Such files contain your commission records, amounts, notes and artist contacts, plus reference images (base64-encoded). Send one to someone and you hand all of that over.",
+    },
+    "· 加密的那份发给别人时，密码要**另外**告诉他 —— 别把密码和文件放在同一条消息里，那样等于没加密": {
+        "zh-Hans": "· 加密的那份发给别人时，密码要**另外**告诉他 —— 别把密码和文件放在同一条消息里，那样等于没加密",
+        "zh-TW": "· 把加密的那份發給別人時，密碼要**另外**告訴他 —— 別把密碼和檔案放在同一條訊息裡，那樣等於沒加密",
+        "en-US": "· When sending an encrypted backup, pass the password **separately** — never in the same message as the file, or the encryption buys you nothing",
+    },
+    # ---- 帮助页那两条（跟着备份加密一起改的）----
+    "发出去之前会让你设个密码（至少 6 位），文件里存的是密文 —— 只有知道密码的人才打得开，安卓版也能解。⚠️ 密码没有找回，忘了就永久打不开。": {
+        "zh-Hans": "发出去之前会让你设个密码（至少 6 位），文件里存的是密文 —— 只有知道密码的人才打得开，安卓版也能解。⚠️ 密码没有找回，忘了就永久打不开。",
+        "zh-TW": "送出去之前會讓你設個密碼（至少 6 位），檔案裡存的是密文 —— 只有知道密碼的人才打得開，Android 版也能解。⚠️ 密碼沒有找回，忘了就永久打不開。",
+        "en-US": "You'll be asked to set a password (6+ characters) before sending — the file holds ciphertext that only someone with the password can open, and the Android version can open it too. ⚠️ There is no recovery if you forget it.",
+    },
+    "会列出一份候选单让你自己挑。标橙色的有三种：空的（0 条）、读不出来的、加密的（要输密码）。": {
+        "zh-Hans": "会列出一份候选单让你自己挑。标橙色的有三种：空的（0 条）、读不出来的、加密的（要输密码）。",
+        "zh-TW": "會列出一份候選清單讓你自己挑。標橘色的有三種：空的（0 筆）、讀不出來的、加密的（要輸入密碼）。",
+        "en-US": "A list of candidates is shown so you can pick one. Orange rows come in three kinds: empty (0 records), unreadable, or encrypted (password required).",
     },
 }
 
@@ -133,9 +206,12 @@ def main() -> int:
             print(f"{lang:<8} 不用补")
             continue
         with open(path, "a", encoding="utf-8") as fh:
-            fh.write("\n/* 2026-12-03 加：面容 / 指纹 / 密码三档文案（iPhone Duo 是指纹机） */\n")
+            fh.write("\n/* 2026-12-04 加：备份加密（分享备份要设密码）＋ 隐私政策第八版 */\n")
             for k, v in todo:
-                fh.write(f'"{k}" = "{v}";\n')
+                # ⚠️ 值里的双引号必须转义成 \" —— 不然 .strings 直接解析失败
+                #    （2026-12-04 踩过：en-US 里两句英文用了裸引号，plutil 报
+                #     "Unexpected character at line 1"，编译虽过但这条翻译读不到）
+                fh.write(f'"{k}" = "{v.replace(chr(34), chr(92) + chr(34))}";\n')
         print(f"{lang:<8} 补了 {len(todo)} 条：{[k for k, _ in todo]}")
         added_total += len(todo)
 

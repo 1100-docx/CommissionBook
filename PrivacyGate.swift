@@ -23,8 +23,10 @@ import SwiftUI
 
 enum PrivacyPolicy {
     /// 政策版本。改一次隐私政策就改这里 —— 用户下次开 App 会被要求重读一遍。
-    /// ⚠️ 必须跟 `Privacy.swift` 里那句「最后更新：…（第七版）」对得上，别只改一头。
-    static let version = "2026-12-03-v7"
+    /// ⚠️ 必须跟 `Privacy.swift` 里那句「最后更新：…（第八版）」对得上，别只改一头。
+    /// 2026-12-04 v8：分享备份加了密码（政策第六节改了三段）。版本一变，
+    /// 已经读过老版本的手机下次开 App 会被**重新要求读到底**——这是刻意做的，别嫌烦。
+    static let version = "2026-12-04-v8"
 
     private static let agreedKey = "privacyAgreedVersion"
 

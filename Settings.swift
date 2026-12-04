@@ -126,6 +126,18 @@ struct SettingsView: View {
     // 起因是他为了截屏删光条目后恢复不回来 —— 空备份的时间永远最新，一直被选中。
     @State private var restoreCandidates: [BackupCandidate] = []
 
+    /// 恢复一份**加密**备份时，等他输密码（2026-12-04 加）。
+    /// 用原生 `.alert` 挂在「选一份恢复」那一屏上 —— 不另开 Sheet，
+    /// 免得在一张 Sheet 还没关掉的时候又弹第二张（那正是 9 月踩过的坑）。
+    @State private var askRestorePwd = false
+    @State private var enterPwd = ""
+    @State private var pendingSealed: BackupCandidate?
+
+    /// 这个 Sheet 关掉之后要接着弹哪一个（2026-12-04 加）。
+    /// 「设密码 → 分享面板」必须分成两步：同一次 runloop 里换 item，
+    /// SwiftUI 会把第二张吞掉（弹出来是空白）。
+    @State private var pendingSheet: SettingsSheet?
+
     /// 设置页上的几个 Sheet —— **一个开关 + 一个 enum**，别拿三个布尔各管一个。
     ///
     /// 2026-09-29 晚重构。起因是逸风报：「划掉 App 重新进，第一次点『从文件夹恢复』，
@@ -138,6 +150,7 @@ struct SettingsView: View {
         case feedback   // 反馈与建议
         case calculator // 报价计算器（2026-09-30 第三批）
         case shareBackup // 分享那份 JSON 备份（2026-10-05 加）
+        case setPassword // 分享前给备份设个密码（2026-12-04 加，跟安卓对齐）
         case easter     // 彩蛋（2026-10-06 加）：连点七下版本号
         case crashLog   // 崩溃记录（2026-10-07 加）：手动翻 / 发
         case phrases    // 常用语（2026-10-09 加，#7）：增删改
@@ -528,17 +541,17 @@ struct SettingsView: View {
                         Label("立即备份一份", systemImage: "externaldrive.badge.plus")
                     }
 
-                    if exportURL != nil {
-                        // 2026-10-05 改：原来这儿是 `ShareLink`，点一下就直接开分享面板 ——
-                        // 逸风要「分享 json 的时候弹窗提醒请妥善保管，因为里面存了隐私信息」，
-                        // 中间得插一道确认。ShareLink 插不进确认框，所以换成
-                        // Button → 原生 .alert → 确认后走下面那个 UIActivityViewController 的 Sheet。
-                        // ⚠️ 分享面板别用它存回本 App 的文件夹 —— 同名文件已经在那儿，会失败。
-                        Button {
-                            askSharePrivacy = true
-                        } label: {
-                            Label("分享备份（发给自己 / 微信）", systemImage: "square.and.arrow.up")
-                        }
+                    // 2026-10-05：`ShareLink` 点一下就开面板，中间插不进确认框 ——
+                    //   逸风要「分享前提醒请妥善保管」，所以换成 Button → 原生 .alert → 面板。
+                    // 2026-12-04：中间再加一道**设密码**（跟安卓一致）。所以这条路是
+                    //   .alert（提醒）→ .setPassword（设密码、现场生成加密文件）→ .shareBackup（面板）。
+                    //   ⚠️ 分享面板别用它存回本 App 的文件夹 —— 同名文件已经在那儿，会失败。
+                    //   ⚠️ 这一行不再挂在 `exportURL != nil` 下面：加密文件是点的时候才生成的，
+                    //      跟「有没有导出过」无关。
+                    Button {
+                        askSharePrivacy = true
+                    } label: {
+                        Label("分享备份（加密 · 发给自己 / 微信）", systemImage: "square.and.arrow.up")
                     }
 
                     // 导出 Excel 报表（2026-10-07 加）→ **2026-10-07 当天就撤了**，
@@ -758,7 +771,11 @@ struct SettingsView: View {
             .navigationTitle("设置")
             // 进设置页时先把备份文件备好 —— 这样点一下就分享，不用先「准备」
             .task {
-                if exportURL == nil { exportURL = Backup.makeFile(manual: true) }
+                // 2026-12-04 改：以前进设置页就默默写一份**带时间戳的明文**备份 ——
+                // 每进一次设置就多一个文件，而且那份是明文的。
+                // 现在只刷固定名快照（不出手机），真正要发出去的那份由
+                // 「分享备份」现场加密生成（`Backup.makeSealedFile`）。
+                if exportURL == nil { exportURL = Backup.refreshSnapshot() }
                 crashCount = CrashLog.allRecords().count
                 // 「备份文件夹」那行：读盘 + 解析 JSON，别挂在 body 里每帧算
                 backupSummary = Self.backupSummaryText()
@@ -766,11 +783,7 @@ struct SettingsView: View {
             // 崩溃记录那一屏关上时重新数一遍 —— 用户可能在里头点了「清空全部记录」，
             // 不重数的话「关于」右边会一直挂着一个已经清掉的数字。
             .onChange(of: sheet) { _, now in
-                if now == nil {
-                    crashCount = CrashLog.allRecords().count
-                    // 恢复 / 备份都在这几个 Sheet 里发生 —— 关掉时重算份数
-                    backupSummary = Self.backupSummaryText()
-                }
+                if now == nil { sheetDidDismiss() }
             }
             // 三个 Sheet 合成一个（2026-09-29 晚重构）。见 `SettingsSheet` 那段注释：
             // 逸风报「划掉 App 重进，第一次点开那张单子是空的、点第二次才有」——
@@ -836,6 +849,11 @@ struct SettingsView: View {
                     }
                 case .calculator:
                     QuoteCalculatorView()
+                case .setPassword:
+                    // 设密码 → 现场封一份 → 关掉这屏再弹分享面板（见 `pendingSheet`）。
+                    // 内容抽到 `setPasswordSheet` —— 直接写在这儿会把整个 `body` 的
+                    // 类型检查压超时（编译器原话：unable to type-check in reasonable time）。
+                    setPasswordSheet
                 case .shareBackup:
                     if let exportURL {
                         ActivityView(url: exportURL)
@@ -902,13 +920,14 @@ struct SettingsView: View {
                 Text("新手机负责扫，旧手机负责出码。")
             }
             // 分享备份前的隐私提醒（2026-10-05 加，逸风要的）—— 用**原生弹窗**。
-            // 备份是明文 JSON：画师联系方式、金额、备注、参考图（base64）全在里面，
-            // 发出去就等于全交出去，所以分享前先拦一句。
+            // 备份里是画师联系方式、金额、备注、参考图（base64）—— 发出去就等于全交出去。
+            // 2026-12-04 起下一步会让人**设个密码**再封包，所以这里只说清「发的是什么」，
+            // 别再说「明文」了（设了密码就不是明文）。
             .alert("分享前先看一眼", isPresented: $askSharePrivacy) {
                 Button("取消", role: .cancel) {}
-                Button("继续分享") { sheet = .shareBackup }
+                Button("继续") { sheet = .setPassword }
             } message: {
-                Text("备份是一份明文的 JSON 文件：里面有你的约稿记录、金额、备注、画师联系方式，参考图也在里头（base64 编码）。发给谁，就等于把这些全交给他了 —— 请妥善保管这份文件。")
+                Text("这份备份里有你的约稿记录、金额、备注、画师联系方式和参考图。\n\n下一步给它设个密码（跟安卓版同一个加密格式），设好之后只有知道密码的人能打开 —— 请把密码记牢。")
             }
             // （导报表前那句提醒已随功能撤掉，2026-10-07）
             //
@@ -1050,15 +1069,15 @@ struct SettingsView: View {
                   kind: .open { backupNow() }),
 
             .init(id: "shareBackup",
-                  title: String(localized: "分享备份（发给自己 / 微信）"),
+                  title: String(localized: "分享备份（加密 · 发给自己 / 微信）"),
                   section: String(localized: "备份与恢复"),
-                  keywords: "分享 发出去 微信 隔空投送 备份",
+                  keywords: "分享 发出去 微信 隔空投送 备份 密码 加密 设密码 上锁",
                   kind: .open { askSharePrivacy = true }),
 
             .init(id: "restore",
                   title: String(localized: "从「我的 iPhone」文件夹恢复"),
                   section: String(localized: "备份与恢复"),
-                  keywords: "恢复 导入 还原 备份 读回来",
+                  keywords: "恢复 导入 还原 备份 读回来 密码 解密 加密",
                   kind: .open { importFromOwnFolder() }),
 
             .init(id: "qr",
@@ -1138,6 +1157,42 @@ struct SettingsView: View {
                      ?? String(localized: "写入失败 —— 看看下面那行「备份文件夹」里有几份")
     }
 
+    // MARK: - 备份加密（2026-12-04 加，跟安卓对齐）
+
+    /// 「设密码」那一屏。抽成属性而不是直接写在 body 的 switch 里 ——
+    /// 塞进去之后整个 `body` 会编译超时（unable to type-check in reasonable time）。
+    private var setPasswordSheet: some View {
+        BackupPasswordSheet(onConfirm: { pwd in
+            sealAndShare(pwd)
+        }, onCancel: {
+            sheet = nil
+        })
+    }
+
+    /// 现场封一份加密备份，然后接着弹分享面板
+    private func sealAndShare(_ password: String) {
+        if let url = Backup.makeSealedFile(password: password) {
+            exportURL = url
+            backupSummary = Self.backupSummaryText()
+            backupNote = String(localized: "已加密写出 ✓ \(url.lastPathComponent)")
+            // 分享面板得等这一屏收完再弹（同一次 runloop 里换 item 会被吞掉）
+            pendingSheet = .shareBackup
+        } else {
+            backupNote = String(localized: "加密写出失败 —— 看一眼存储空间还剩多少")
+        }
+        sheet = nil
+    }
+
+    /// Sheet 收起来之后要做的三件事：重数崩溃记录、重算备份份数、接着弹下一张。
+    private func sheetDidDismiss() {
+        crashCount = CrashLog.allRecords().count
+        backupSummary = Self.backupSummaryText()
+        if let next = pendingSheet {
+            pendingSheet = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { sheet = next }
+        }
+    }
+
     // MARK: - 备份
 
     // MARK: - 恢复
@@ -1191,6 +1246,15 @@ struct SettingsView: View {
     private var restorePicker: some View {
         NavigationStack {
             List {
+                // 上一把的结果（比如「密码不对」）留在这张单子上 —— 别让人输错密码后
+                // 什么都看不到（2026-12-04）
+                if let importNote {
+                    Section {
+                        Text(importNote)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 Section {
                     // 空的时候别给一张白单子 —— 说清「为什么空、下一步干什么」
                     if restoreCandidates.isEmpty {
@@ -1220,7 +1284,7 @@ struct SettingsView: View {
                                     Text("·")
                                         .foregroundStyle(.secondary)
                                     Text(countText(c))
-                                        .foregroundStyle(c.isEmpty ? Color.orange : Color.secondary)
+                                        .foregroundStyle(c.warn ? Color.orange : Color.secondary)
                                 }
                                 .font(.caption)
                             }
@@ -1230,7 +1294,7 @@ struct SettingsView: View {
                 } header: {
                     Text("找到的备份（新 → 旧）")
                 } footer: {
-                    Text("点哪一份就恢复哪一份。「约稿账本」这一层和里面的「约稿账本备份」文件夹都会扫。标橙色的那份要么是空的（0 条），要么读不出来 —— 别选它。")
+                    Text("点哪一份就恢复哪一份。「约稿账本」这一层和里面的「约稿账本备份」文件夹都会扫。标橙色的：空的（0 条）、读不出来的，或者**加密的**（下一步会让你输密码）。")
                 }
             }
             .navigationTitle("选一份恢复")
@@ -1239,6 +1303,20 @@ struct SettingsView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { sheet = nil }
                 }
+            }
+            // 加密备份要密码（2026-12-04）。挂在**这一屏**上、不开新 Sheet：
+            // 原生 `.alert` 能叠在 Sheet 上面，输错了还能原地重试。
+            .alert("这份备份加密了", isPresented: $askRestorePwd) {
+                SecureField(String(localized: "备份密码"), text: $enterPwd)
+                    .textContentType(.password)
+                Button("取消", role: .cancel) { pendingSealed = nil }
+                Button("解密") {
+                    guard let c = pendingSealed else { return }
+                    // 成功就收起来；失败就留在这一屏，让他改一遍再试
+                    if applyRestore(c, password: enterPwd) { sheet = nil }
+                }
+            } message: {
+                Text("用导出这份备份时设的那个密码来打开。密码不对就什么都读不出来 —— **现有数据不会被改动**。")
             }
             // ⚠️ 关键的一行（2026-09-29 晚加）：**每次弹出来都自己重扫一遍文件夹**。
             //
@@ -1263,6 +1341,8 @@ struct SettingsView: View {
 
     /// 候选行里的条数
     private func countText(_ c: BackupCandidate) -> String {
+        // 加密备份（2026-12-04）：没密码就数不出条数，别写成「读不出来」——那是另一回事
+        if c.encrypted { return String(localized: "加密备份 · 要密码") }
         if let n = c.count { return String(localized: "\(n) 条约稿") }
         return String(localized: "读不出来（可能不是本 App 的备份）")
     }
@@ -1275,14 +1355,33 @@ struct SettingsView: View {
 
     /// 真去恢复某一份
     private func restore(_ c: BackupCandidate) {
+        // 加密备份：先在这张 Sheet 里问密码（原生 `.alert`，不另开一层）
+        if c.encrypted {
+            pendingSealed = c
+            enterPwd = ""
+            askRestorePwd = true
+            return
+        }
         sheet = nil
-        if let n = Backup.restore(from: c.url) {
+        applyRestore(c, password: nil)
+    }
+
+    /// 真落库。返回 true 表示成功了（恢复页据此决定要不要收起来）
+    @discardableResult
+    private func applyRestore(_ c: BackupCandidate, password: String?) -> Bool {
+        if let n = Backup.restore(from: c.url, password: password) {
             exportURL = Backup.refreshSnapshot()   // 快照跟着更新（不再多攒文件）
             backupSummary = Self.backupSummaryText()
             importNote = String(localized: "已恢复 \(n) 条约稿 ✅（来自「\(c.url.lastPathComponent)」）")
+            return true
+        }
+        if c.encrypted {
+            // 密码不对 / 文件坏了 —— 一个口径，不区分（跟安卓一致，别给猜密码的人递线索）
+            importNote = String(localized: "密码不对，或者这份文件坏了 —— **现有数据一点都没动**")
         } else {
             importNote = String(localized: "「\(c.url.lastPathComponent)」读不出来 —— 可能不是本 App 的备份")
         }
+        return false
     }
 
     // MARK: - startImport（已删除）

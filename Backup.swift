@@ -11,8 +11,11 @@ struct BackupCandidate: Identifiable {
     let encrypted: Bool
     /// 文件修改时间（列表里显示的时间）
     let modified: Date
-    /// 空备份（0 条），列表里标橙色提醒别选
-    var isEmpty: Bool { (count ?? 0) == 0 }
+    /// 该标橙提醒的：空的（0 条）、读不出来的（条数未知）、或者加密的（得先有密码）。
+    /// 2026-12-04：原来这个判断叫 `isEmpty`（`(count ?? 0) == 0`），加密之后
+    /// 条数本来就是 nil，会被当成「空」—— 名字和含义都对不上了，改叫 `warn`。
+    /// **只留这一个**开关，别再并一个 `isEmpty` 出来。
+    var warn: Bool { (count ?? 0) == 0 }
 }
 
 /// 备份与恢复
@@ -45,6 +48,31 @@ enum Backup {
         return (try? data.write(to: url, options: .atomic)) == nil ? nil : url
     }
 
+    /// 写出一份**加密的**手动备份（「分享备份」走这条）。
+    ///
+    /// 2026-12-04 加。跟安卓同口径：只有**手动导出去**的那一份套密码，
+    /// 本机自动快照和「立即备份一份」留明文 —— 那些不出手机，套了只是给自己添麻烦。
+    ///
+    /// - Returns: 密码空 / 写盘失败 → nil
+    @discardableResult
+    static func makeSealedFile(password: String) -> URL? {
+        // 先把明文 JSON 摊出来（这一步跟 makeFile 完全一样，参考图也带上了）
+        guard let plain = plainText() else { return nil }
+        guard let sealed = BackupCrypto.seal(plain, password: password) else { return nil }
+        let url = folder.appendingPathComponent("约稿账本-\(stamp())-加密.json")
+        guard let data = sealed.data(using: .utf8) else { return nil }
+        return (try? data.write(to: url, options: .atomic)) == nil ? nil : url
+    }
+
+    /// 摊成一行明文 JSON 文本（加密之前的那份，也是「立即备份一份」写盘的内容）
+    static func plainText(pretty: Bool = true) -> String? {
+        let payload = makePayload(Storage.load())
+        guard JSONSerialization.isValidJSONObject(payload) else { return nil }
+        let opts: JSONSerialization.WritingOptions = pretty ? [.prettyPrinted] : []
+        guard let data = try? JSONSerialization.data(withJSONObject: payload, options: opts) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
     /// 刷新固定名快照（职责：让文件夹在「文件」App 里显出来）
     @discardableResult
     static func refreshSnapshot() -> URL? { makeFile(manual: false) }
@@ -65,7 +93,7 @@ enum Backup {
         // 分类（2026-12-03 补回来）：之前这四行是写死的空值 ——
         // 备份出去等于把分类全丢了。现在摊真数据进去，形状跟原版/安卓一致。
         let cat = CategoryStore.load()
-        var payload: [String: Any] = [
+        let payload: [String: Any] = [
             "commissions": arrWithPhotos,
             "artistNotes": Storage.loadNotes(),
             "artistAvatars": AvatarStore.allBase64(),
@@ -75,10 +103,10 @@ enum Backup {
             "clientCategories": cat.clientMap,
             "clientCategoryDefs": jsonArray(cat.clientDefs),
         ]
-        if BackupCrypto.hasPassword {
-            payload["isSealed"] = true
-            payload["encrypted"] = true
-        }
+        // ⚠️ 2026-12-04：这里原来有一段「设过密码就写 encrypted = true」——
+        //    写的是明文、标的是已加密，而且是死代码（没有任何地方写过那个密码 key）。
+        //    加密现在发生在**写盘那一步**（`makeSealedFile`），payload 本身永远是明文，
+        //    所以这里什么都不加。别再加回来了。
         return payload
     }
 
@@ -94,7 +122,7 @@ enum Backup {
     ///
     /// - 光秃秃数组 → 是（老版本 iOS / 安卓直接导出的形状）
     /// - 字典里有 `commissions` → 是
-    /// - 字典里有 `ciphertext` → 是（加密备份），解得开就报条数，解不开就报读不出来
+    /// - 加密信封（`enc` + `salt` + `data`）→ 是，但**没密码数不出条数**
     /// - 解析得出来但一样都不占 → **不是**（`avatars.json` 的「画师名 → base64」、
     ///   `categories.json`、`crashlog.json` 全落在这一档）
     /// - 完全解析不出来（`nil`，比如 JSON 被截断）→ 仍然当候选，界面显示「读不出来」，
@@ -103,17 +131,12 @@ enum Backup {
         guard let json else { return (true, nil, false) }
         if let arr = json as? [Any] { return (true, arr.count, false) }
         guard let obj = json as? [String: Any] else { return (false, nil, false) }
-        let encrypted = obj["encrypted"] as? Bool ?? false
-        if let arr = obj["commissions"] as? [Any] { return (true, arr.count, encrypted) }
-        if let cipher = obj["ciphertext"] as? String {
-            if let plain = BackupCrypto.decrypt(cipher),
-               let inner = (try? JSONSerialization.jsonObject(with: plain)) as? [String: Any],
-               let arr = inner["commissions"] as? [Any] {
-                return (true, arr.count, encrypted)
-            }
-            return (true, nil, encrypted)
-        }
-        return (false, nil, encrypted)
+        // 加密信封（2026-12-04 起 iOS 跟安卓同一个形状）：认得出，但数不出条数 ——
+        // 条数得等用户输了密码才知道。旧那套「`encrypted` + `ciphertext`」的判据删了：
+        // 那个形状**从来没有任何一版写出过**，留着只会误导。
+        if BackupCrypto.isSealed(obj) { return (true, nil, true) }
+        if let arr = obj["commissions"] as? [Any] { return (true, arr.count, false) }
+        return (false, nil, false)
     }
 
     /// 列出所有候选备份（固定名快照排除；按时间倒序）
@@ -198,15 +221,22 @@ enum Backup {
 
     /// 从某份备份恢复，返回恢复了几条；读不出来返回 nil
     @discardableResult
-    static func restore(from url: URL) -> Int? {
-        guard let data = try? Data(contentsOf: url),
-              var obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
-        // 加密备份（若设过密码）
-        if obj["encrypted"] as? Bool == true, let cipher = obj["ciphertext"] as? String {
-            guard let plain = BackupCrypto.decrypt(cipher),
-                  let inner = (try? JSONSerialization.jsonObject(with: plain)) as? [String: Any] else { return nil }
-            obj = inner
+    static func restore(from url: URL, password: String? = nil) -> Int? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        // 加密备份（2026-12-04 起：跟安卓同一个信封，`enc` + `salt` + `data`）。
+        // 解不开就**什么都不动** —— 别让一份解不开的文件把现有数据洗了（跟安卓同一条规矩）。
+        if let text = String(data: data, encoding: .utf8), BackupCrypto.isSealed(text) {
+            guard let password, !password.isEmpty,
+                  let plain = BackupCrypto.open(text, password: password),
+                  let plainData = plain.data(using: .utf8) else { return nil }
+            return apply(plain: plainData)
         }
+        return apply(plain: data)
+    }
+
+    /// 真正落库的那一半：明文 JSON 进来，写进各个 store。
+    private static func apply(plain data: Data) -> Int? {
+        guard let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
         let dec = JSONDecoder()
         dec.dateDecodingStrategy = .deferredToDate
         let items: [Commission]
@@ -252,37 +282,10 @@ enum Backup {
     }
 }
 
-/// 备份加密：AES-256-GCM + PBKDF2 20 万次（跟安卓版同一套格式）
-enum BackupCrypto {
-    static var hasPassword: Bool {
-        !(UserDefaults.standard.string(forKey: "backupPassword") ?? "").isEmpty
-    }
-
-    static func decrypt(_ base64: String) -> Data? {
-        guard let password = UserDefaults.standard.string(forKey: "backupPassword"),
-              let raw = Data(base64Encoded: base64) else { return nil }
-        // 格式：salt(16) | iv(12) | ciphertext+tag
-        guard raw.count > 28 else { return nil }
-        let salt = raw.prefix(16)
-        let iv = raw.dropFirst(16).prefix(12)
-        let cipher = raw.dropFirst(28)
-        let tag = cipher.suffix(16)
-        let body = cipher.dropLast(16)
-        let key = SymmetricKey(data: pbkdf2(password: password, salt: salt))
-        return try? AES.GCM.open(AES.GCM.SealedBox(nonce: AES.GCM.Nonce(data: iv), ciphertext: body, tag: tag), using: key)
-    }
-
-    private static func pbkdf2(password: String, salt: Data) -> SymmetricKey {
-        var bytes = [UInt8](repeating: 0, count: 32)
-        let status = password.withCString { pwd in
-            CCKeyDerivationPBKDF(CCPBKDFAlgorithm(kCCPBKDF2), pwd, strlen(pwd),
-                                 [UInt8](salt), salt.count,
-                                 CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
-                                 200_000, &bytes, 32)
-        }
-        return SymmetricKey(data: Data(bytes))
-    }
-}
+// 备份加密（`BackupCrypto`）2026-12-04 搬到自己那个文件去了 —— 见 `BackupCrypto.swift`。
+// 老的那个只留着 `decrypt`、密码还是从 UserDefaults 里读（全工程没有任何地方写过那个 key，
+// 所以 `hasPassword` 永远 false，那条路根本走不到）。现在加密 / 解密成对放在一起，
+// 格式跟安卓 `BackupCrypto.kt` 逐字节对齐。
 
 // MARK: - 恢复完成通知
 

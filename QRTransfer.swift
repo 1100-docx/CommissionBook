@@ -68,22 +68,19 @@ struct TransferTicket: Equatable {
 // MARK: - 要传的东西 / 收到之后怎么落库
 //
 // ⚠️ 传输用的是**明文**（跟安卓一致）：两台手机在同一个局域网里点对点，
-//    数据不出网、不经服务器，所以不套那层备份密码。而且套了会撞上一个坑 ——
-//    `Backup.makeFile` 在设过密码时只写 `encrypted: true` 而没有 `ciphertext`，
-//    对面 `Backup.restore` 会因为找不到密文直接判成「读不出来」。
-//    这里干脆自己拼一份干净的 payload，把那三个加密标记摘掉。
+//    数据不出网、不经服务器，所以不套那层备份密码。备份密码只保护
+//    「导出去、发出去」的那一份（见 `Backup.makeSealedFile`）。
+//    2026-12-04：`makePayload` 里那几个假的加密标记（`isSealed` / `encrypted`）已经删了 ——
+//    加密现在发生在写盘那一步，payload 本身永远是明文，这里不用再摘。
 
 enum TransferPayload {
     static func make() -> Data? {
-        var payload = Backup.makePayload(Storage.load())
-        payload.removeValue(forKey: "isSealed")
-        payload.removeValue(forKey: "encrypted")
-        payload.removeValue(forKey: "ciphertext")
+        let payload = Backup.makePayload(Storage.load())
         guard JSONSerialization.isValidJSONObject(payload) else { return nil }
         return try? JSONSerialization.data(withJSONObject: payload)
     }
 
-    /// 收到之后：写到临时文件，交给 `Backup.restore` —— 分类 / 头像 / 加密备份 /
+    /// 收到之后：写到临时文件，交给 `Backup.restore` —— 分类 / 头像 / 照片 /
     /// 日期解码那些坑它都已经处理过了，这里不重复一遍。
     static func apply(_ data: Data) -> Int? {
         let tmp = FileManager.default.temporaryDirectory
