@@ -24,8 +24,25 @@ def read(path):
         return fh.read()
 
 
+def strip_line_comments(src):
+    """去掉 `//` 行注释（字符串里的 `//` 极少见，这里只做「够用」的处理）。
+
+    ⚠️ 2026-12-06 加：`parse_exclusions` 原来直接对着源码做非贪婪 `\\[(.*?)\\]`，
+       结果 8 行数组里只要有一句注释写了 `[文件名]` 这种方括号，
+       捕获就会**提前停在注释那个 `]` 上** —— 后面真正登记的名字全被漏掉，
+       于是这个闸对「新加的文件」发出了假的 ❌（我这边就把 artistPhotos.json
+       判成没登记，其实早就写进去了）。先剥注释再解析，才不会被文案绊倒。
+    """
+    out = []
+    for line in src.splitlines():
+        i = line.find("//")
+        out.append(line if i < 0 else line[:i])
+    return "\n".join(out)
+
+
 def parse_exclusions(src):
     """从 Backup.swift 里抠出 internalNames 集合和 internalPrefixes 数组。"""
+    src = strip_line_comments(src)
     names = set()
     m = re.search(r"let internalNames:\s*Set<String>\s*=\s*\[(.*?)\]", src, re.S)
     if m:

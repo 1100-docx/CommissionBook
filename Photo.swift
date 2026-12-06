@@ -95,6 +95,9 @@ struct PhotoViewerView: View {
     @Binding var photos: [PhotoItem]
     let startIndex: Int
     let watermark: WatermarkStyle?
+    /// 图从哪儿读。默认 `Documents/photos/`（参考图）；
+    /// 画师图片备注那边传 `ArtistPhotoNote.load(name:)` —— 同一套浏览体验，不复制第二份
+    let loader: (String) -> UIImage?
     @State private var index: Int
     /// 翻页方向：1 = 往后翻，-1 = 往前翻。只用来决定滑动动画从哪一边进来
     @State private var dir: Int = 1
@@ -102,16 +105,18 @@ struct PhotoViewerView: View {
     @State private var note: String?
     @Environment(\.dismiss) private var dismiss
 
-    init(photos: Binding<[PhotoItem]>, startIndex: Int, watermark: WatermarkStyle?) {
+    init(photos: Binding<[PhotoItem]>, startIndex: Int, watermark: WatermarkStyle?,
+         loader: @escaping (String) -> UIImage? = { PhotoStore.load(name: $0) }) {
         self._photos = photos
         self.startIndex = startIndex
         self.watermark = watermark
+        self.loader = loader
         self._index = State(initialValue: startIndex)
     }
 
     private var current: UIImage? {
         guard photos.indices.contains(index) else { return nil }
-        return PhotoStore.load(name: photos[index].name)
+        return loader(photos[index].name)
     }
 
     private var canPrev: Bool { index > 0 }

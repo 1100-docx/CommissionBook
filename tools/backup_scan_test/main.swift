@@ -7,9 +7,14 @@
 //  真机上没法断点，所以把 `Backup.scan` 拆出可传目录的版本，在这里用临时目录复现。
 //
 //  跑法（在工程根目录）：
-//      swiftc Backup.swift tools/backup_scan_test/stubs.swift \
-//             tools/backup_scan_test/main.swift -o /tmp/backup_scan_test
+//      swiftc -o /tmp/backup_scan_test Backup.swift BackupCrypto.swift PhotoBackup.swift \
+//             ArtistPhotoBackup.swift tools/backup_scan_test/stubs.swift \
+//             tools/backup_scan_test/main.swift
 //      /tmp/backup_scan_test
+//
+//  ⚠️ 2026-12-06：`Backup.swift` 后来又要用到 `BackupCrypto` / `PhotoBackup` /
+//     `ArtistPhotoBackup`，这三份都得一起编进来（原来那条命令只有 Backup.swift，
+//     早就编不过了）。这三个文件都只依赖 Foundation，所以能在 macOS 上真跑。
 //
 
 import Foundation
@@ -154,7 +159,7 @@ check(p1.count == 1 && p1[0]["name"] as? String == "丢失的.jpg" && p1[0]["b64
       "取不到图的照片只留 name、不带 b64（跟安卓一样，不让整份备份导不出去）")
 
 check(payload["artistPhotos"] == nil,
-      "绝不往顶层 artistPhotos 写东西（那是安卓的画师图片备注，写了会把它覆盖坏）",
+      "一张画师图片备注都没挂时，连 artistPhotos 键都不写（跟安卓一个规矩）",
       "实际有 \(String(describing: payload["artistPhotos"]))")
 
 // ⑨-b 换机场景：本地图没了，从「安卓导出的那种」备份恢复 → 图回来、字节一致
@@ -181,6 +186,63 @@ let escaped = root.appendingPathComponent("escaped.jpg")
 let landed = evilDir.appendingPathComponent("escaped.jpg")
 check(wrote == 1 && fm.fileExists(atPath: landed.path) && !fm.fileExists(atPath: escaped.path),
       "带 ../ 的文件名被掐成纯文件名，没写到目录外面")
+
+// ─────────────────────────────────────────────────────────────
+// ⑩ 画师图片备注进出备份（2026-12-06 加，形状照安卓逐字节对齐）
+//    `artistPhotos = { "画师名": [ {"name":"ap1.jpg","b64":"…"} ] }`
+// ─────────────────────────────────────────────────────────────
+print("\n画师图片备注进出备份：")
+
+ArtistPhotoBackup.docsRoot = root
+let apDir = ArtistPhotoBackup.dir
+let apA = Data([0xFF, 0xD8, 0xFF, 0xE0] + (0..<200).map { UInt8(($0 * 3) % 249) })
+let apB = Data([0xFF, 0xD8, 0xFF, 0xE2] + (0..<55).map { UInt8(($0 * 5) % 247) })
+try! apA.write(to: apDir.appendingPathComponent("apAAA.jpg"))
+try! apB.write(to: apDir.appendingPathComponent("apBBB.jpg"))
+ArtistPhotoBackup.setNames(["apAAA.jpg", "apBBB.jpg"], for: "画师甲")
+// 名字挂着但图没了的（手动清过沙盒那种）
+ArtistPhotoBackup.setNames(["apCCC.jpg"], for: "画师乙")
+
+let payload2 = Backup.makePayload([c1])
+guard let apObj = payload2["artistPhotos"] as? [String: Any] else {
+    print("  ❌ artistPhotos 键没写出来")
+    exit(1)
+}
+let apA1 = apObj["画师甲"] as? [[String: Any]] ?? []
+let apB1 = apObj["画师乙"] as? [[String: Any]] ?? []
+check(apA1.count == 2, "画师甲的 2 张都进备份了", "实际 \(apA1.count) 张")
+check(apA1.allSatisfy { $0["name"] != nil && $0["b64"] != nil },
+      "形状是 {name,b64}（安卓 export 的形状）",
+      "实际 \(apA1.map { Array($0.keys).sorted() })")
+check(apA1.first.flatMap { ($0["b64"] as? String).flatMap { Data(base64Encoded: $0) } } == apA,
+      "apAAA.jpg 的 b64 解码回去跟原文件字节一致")
+check(apB1.count == 1 && apB1[0]["name"] as? String == "apCCC.jpg" && apB1[0]["b64"] == nil,
+      "图丢了的只留 name、不带 b64（跟参考图一个兜底）")
+
+// 换机：本地全删 → 从「安卓导出的那种」备份恢复 → 图回来、索引回来、字节一致
+try? fm.removeItem(at: apDir.appendingPathComponent("apAAA.jpg"))
+try? fm.removeItem(at: apDir.appendingPathComponent("apBBB.jpg"))
+ArtistPhotoBackup.writeIndex([:])
+let apBackup = root.appendingPathComponent("带画师图片备注的备份.json")
+try! JSONSerialization.data(withJSONObject: payload2).write(to: apBackup)
+_ = Backup.restore(from: apBackup)
+let reA = try? Data(contentsOf: apDir.appendingPathComponent("apAAA.jpg"))
+check(reA == apA, "恢复后 apAAA.jpg 跟原文件字节完全一致",
+      "落盘 \(reA?.count ?? -1) 字节 / 原 \(apA.count) 字节")
+check(ArtistPhotoBackup.names(for: "画师甲") == ["apAAA.jpg", "apBBB.jpg"],
+      "恢复后索引回到「画师甲 → 两张」",
+      "实际 \(ArtistPhotoBackup.names(for: "画师甲"))")
+check(!fm.fileExists(atPath: apDir.appendingPathComponent("apCCC.jpg").path),
+      "只留名字没带 b64 的那张不会被凭空造出一个空文件")
+
+// 老备份没有 artistPhotos 键 → 本机挂着的那几张**不许被清空**
+ArtistPhotoBackup.setNames(["apAAA.jpg"], for: "画师丙")
+let oldBackup = root.appendingPathComponent("老式没有图片备注的备份.json")
+try! JSONSerialization.data(withJSONObject: ["commissions": []]).write(to: oldBackup)
+_ = Backup.restore(from: oldBackup)
+check(ArtistPhotoBackup.names(for: "画师丙") == ["apAAA.jpg"],
+      "老备份（没这个键）不会把本机的图片备注清空",
+      "实际 \(ArtistPhotoBackup.names(for: "画师丙"))")
 
 try? fm.removeItem(at: root)
 

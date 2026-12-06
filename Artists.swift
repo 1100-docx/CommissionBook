@@ -317,6 +317,16 @@ struct ArtistDetailView: View {
                         var n = Storage.loadNotes(); n[name] = v; Storage.saveNotes(n)
                     }
             }
+            // 图片备注（2026-12-06 加）：安卓早就有，iOS 一直缺 —— 见 ArtistPhotoNote.swift
+            if name != mode.otherBlank {
+                Section {
+                    ArtistPhotoStrip(artist: name)
+                } header: {
+                    Text(String(localized: "图片备注"))
+                } footer: {
+                    Text(String(localized: "图挂在名字上，导出备份会一起打包，换手机也不丢。"))
+                }
+            }
             Section(String(localized: "记录")) {
                 ForEach(mine) { c in
                     VStack(alignment: .leading) {

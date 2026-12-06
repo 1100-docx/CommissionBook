@@ -937,3 +937,8 @@
 /* 2026-12-04 加：备份加密（分享备份要设密码）＋ 隐私政策第八版 */
 "内置 5 套语言包（简体中文 / 繁體中文（台灣）/ 繁體中文（香港）/ English (US) / English (GB)）随安装文件一起打包，不联网下载，也不上传任何内容。" = "Five language packs (Simplified Chinese / Traditional Chinese (Taiwan) / Traditional Chinese (Hong Kong) / English (US) / English (GB)) ship inside the app — nothing is downloaded over the network and nothing is uploaded.";
 "最后更新：2026 年 12 月 4 日（第九版 —— 语言列表按 5 种逐一列出，跟实际打包一致）" = "Last updated: December 4, 2026 (v9 — the language list now names all five languages that actually ship)";
+/* 画师图片备注（2026-12-06 加） */
+"图片备注" = "Photo notes";
+"加一张图" = "Add a photo";
+"移除这张图" = "Remove this photo";
+"图挂在名字上，导出备份会一起打包，换手机也不丢。" = "Photos are tied to the name — they're packed into the backup, so switching phones won't lose them.";

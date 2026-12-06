@@ -93,7 +93,7 @@ enum Backup {
         // 分类（2026-12-03 补回来）：之前这四行是写死的空值 ——
         // 备份出去等于把分类全丢了。现在摊真数据进去，形状跟原版/安卓一致。
         let cat = CategoryStore.load()
-        let payload: [String: Any] = [
+        var payload: [String: Any] = [
             "commissions": arrWithPhotos,
             "artistNotes": Storage.loadNotes(),
             "artistAvatars": AvatarStore.allBase64(),
@@ -103,6 +103,13 @@ enum Backup {
             "clientCategories": cat.clientMap,
             "clientCategoryDefs": jsonArray(cat.clientDefs),
         ]
+        // 画师图片备注（2026-12-06 补）：安卓 2026-10-11 就有的键，之前 iOS 一直忽略它，
+        // 「过一遍 iOS 再导出」就会把这部分抹掉。现在按安卓形状原样带上 ——
+        // `{"画师名":[{"name":"ap1.jpg","b64":"/9j/4AA…"}]}`，一张都没挂就**连键都不写**。
+        // ⚠️ 别跟参考图混：参考图在 `commissions[].photos[].b64`，这个是顶层的另一个键。
+        if let artistPhotos = ArtistPhotoBackup.exportObject() {
+            payload["artistPhotos"] = artistPhotos
+        }
         // ⚠️ 2026-12-04：这里原来有一段「设过密码就写 encrypted = true」——
         //    写的是明文、标的是已加密，而且是死代码（没有任何地方写过那个密码 key）。
         //    加密现在发生在**写盘那一步**（`makeSealedFile`），payload 本身永远是明文，
@@ -174,7 +181,11 @@ enum Backup {
         //    回归检查：python3 tools/backup_internal_files_test.py
         let internalNames: Set<String> = ["commissions.json", "artistNotes.json",
                                           "categories.json", "crashlog.json",
-                                          "avatars.json"]
+                                          "avatars.json",
+                                          // 画师图片备注的索引（2026-12-06 加）。
+                                          // 形状是「画师名 → [文件名]」，classify() 认不出是备份，
+                                          // 但名字闸也一起登记上：两道闸都别漏。
+                                          "artistPhotos.json"]
         // 带前缀的临时件 / 病历本：扫码落地件、读不出来时留的坏文件副本
         let internalPrefixes = ["qr-incoming-", "commissions-读不出来-"]
         func isInternal(_ name: String) -> Bool {
@@ -275,6 +286,12 @@ enum Backup {
         }
         if !photoSource.isEmpty {
             PhotoBackup.restoreFromCommissions(photoSource, into: PhotoStore.dir)
+        }
+        // 画师图片备注（2026-12-06 补）：备份里**确实带了这个键**才动本地的 ——
+        // 老备份没有 `artistPhotos`，无脑覆盖会把本机挂好的图全清空（跟头像同一条规矩）。
+        // 形状 `{"画师名":[{"name":..,"b64":..}]}`，跟安卓一字不差。
+        if let artistPhotos = obj["artistPhotos"] as? [String: Any] {
+            ArtistPhotoBackup.importObject(artistPhotos)
         }
         // 通知界面重新读盘（不然还显示内存里那份旧的）
         NotificationCenter.default.post(name: .dataRestored, object: nil)
