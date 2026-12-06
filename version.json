@@ -1,0 +1,8 @@
+{
+  "versionCode": 129,
+  "versionName": "3.9.41",
+  "url": "https://raw.githubusercontent.com/1100-docx/CommissionBook/main/dist/CommissionBook_3.9.41.apk",
+  "size": 2520945,
+  "sha256": "d350e3c8e345676acfea25f1b5d3efba29940911fba1cdb69db860986219ce70",
+  "notes": "· 推到「已交付」那一下的小庆祝：碎光那一圈跟对勾圆同心了（原来光圈整个偏低一截）\n\n· 顺手把碎光改成跟勾一起缩放淡入，起手不会先亮一堆点\n\n· 其余照旧，数据、备份格式一个字都没动"
+}
