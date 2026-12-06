@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
@@ -165,23 +166,6 @@ fun CelebrateOverlay(show: Boolean, label: String = AppCtx.s(R.string.ledger_del
             ) { onDone() },
         contentAlignment = Alignment.Center,
     ) {
-        // 碎光：12 颗小圆，沿 12 个方向往外飘、同时淡掉
-        Canvas(Modifier.size(240.dp)) {
-            val ease = 1f - (1f - t) * (1f - t)
-            val r = size.minDimension * (0.16f + 0.30f * ease)
-            repeat(12) { i ->
-                val ang = i * 30.0 * Math.PI / 180.0
-                val cx = center.x + (r * cos(ang)).toFloat()
-                val cy = center.y + (r * sin(ang)).toFloat()
-                val dotColor = if (i % 2 == 0) IceBlue else IceBlueLight
-                drawCircle(
-                    color = dotColor.copy(alpha = (1f - t).coerceIn(0f, 1f) * 0.85f),
-                    radius = 5.5f * (1f - t * 0.5f),
-                    center = androidx.compose.ui.geometry.Offset(cx, cy),
-                )
-            }
-        }
-
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.graphicsLayer {
@@ -190,19 +174,59 @@ fun CelebrateOverlay(show: Boolean, label: String = AppCtx.s(R.string.ledger_del
                 alpha = pop
             },
         ) {
+            // 勾 + 碎光那一坨。
+            //
+            // ⚠️ 2026-12-06 改（筱樾：「圆点圈跟对勾号圆形同心圆会更好看点」）：
+            //
+            //    原来碎光的 `Canvas(240.dp)` 和勾的 `Column` 是**并列**两个子项，
+            //    靠外层 `Box` 的 `contentAlignment = Center` 各自居中 ——
+            //    可 `Column` 比勾高（下面还有 14dp 间距 + 一行 16sp 的字），
+            //    它的中心落在「勾 + 间距 + 文字」这一整块的正中，
+            //    于是勾其实被顶到中心上方去了，而碎光圈的圆心还在外面那个 Box 的正中。
+            //    结果就是**光点圈比勾低一截**，不同心。
+            //
+            //    现在碎光搬进「勾这个 Box」里面，跟勾共用一个圆心：
+            //      · 外层 `Box` 用 `.size(96.dp)` 把**布局尺寸**钉死在勾上
+            //        （不然 240 的 Canvas 会把 Column 撑高，文字被挤下去 ——
+            //         iOS 那边是靠 `.frame(96)` 干的同一件事）
+            //      · Canvas 用 `requiredSize(240.dp)` 无视父约束撑到 240，
+            //        只往外溢、不参与测量，Compose 默认也不裁，所以光点照样能飘到勾外面
+            //    缩放 / 透明度还是挂在 Column 上，观感跟之前完全一样。
             Box(
-                Modifier
-                    .size(96.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface),
+                Modifier.size(96.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    Icons.Outlined.CheckCircle,
-                    contentDescription = null,
-                    tint = statusColor(CommissionStatus.DELIVERED),
-                    modifier = Modifier.size(64.dp),
-                )
+                // 碎光：12 颗小圆，沿 12 个方向往外飘、同时淡掉
+                Canvas(Modifier.requiredSize(240.dp)) {
+                    val ease = 1f - (1f - t) * (1f - t)
+                    val r = size.minDimension * (0.16f + 0.30f * ease)
+                    repeat(12) { i ->
+                        val ang = i * 30.0 * Math.PI / 180.0
+                        val cx = center.x + (r * cos(ang)).toFloat()
+                        val cy = center.y + (r * sin(ang)).toFloat()
+                        val dotColor = if (i % 2 == 0) IceBlue else IceBlueLight
+                        drawCircle(
+                            color = dotColor.copy(alpha = (1f - t).coerceIn(0f, 1f) * 0.85f),
+                            radius = 5.5f * (1f - t * 0.5f),
+                            center = androidx.compose.ui.geometry.Offset(cx, cy),
+                        )
+                    }
+                }
+
+                Box(
+                    Modifier
+                        .size(96.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Outlined.CheckCircle,
+                        contentDescription = null,
+                        tint = statusColor(CommissionStatus.DELIVERED),
+                        modifier = Modifier.size(64.dp),
+                    )
+                }
             }
             Spacer(Modifier.height(14.dp))
             Text(
