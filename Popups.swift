@@ -97,45 +97,53 @@ struct CelebrateOverlay: View {
             Color.black.opacity(0.10 * fade)
                 .ignoresSafeArea()
 
-            ZStack {
-                // 碎光：12 颗小圆，沿 12 个方向往外飘、同时淡掉
-                Canvas { g, size in
-                    let r = min(size.width, size.height) * (0.16 + 0.30 * ease)
-                    let cx = size.width / 2
-                    let cy = size.height / 2
-                    let alpha = max(0, 1 - t) * 0.85
-                    let radius = 5.5 * (1 - t * 0.5)
-                    for i in 0..<12 {
-                        let ang = Double(i) * 30 * Double.pi / 180
-                        let x = cx + r * cos(ang)
-                        let y = cy + r * sin(ang)
-                        let dot = i % 2 == 0 ? iceBlue : iceBlueLight
-                        g.fill(
-                            Path(ellipseIn: CGRect(x: x - radius, y: y - radius,
-                                                   width: radius * 2, height: radius * 2)),
-                            with: .color(dot.opacity(alpha))
-                        )
+            VStack(spacing: 14) {
+                ZStack {
+                    // 碎光：12 颗小圆，沿 12 个方向往外飘、同时淡掉。
+                    //
+                    // ⚠️ 2026-12-06 改（逸风：「圆点圈跟对勾号圆形同心圆会更好看点」）：
+                    //    原来碎光那一层是**外层 ZStack 的兄弟**，圆心是「勾 + 文字」整块的
+                    //    中心 —— 文字在下面占了 14+行高，整块中心就比勾圆低了一截，
+                    //    于是光点那圈跟勾圆偏心，看着像歪的。
+                    //    现在塞进勾自己这个 ZStack 里，天然同心；再用 `.frame(96)` 把
+                    //    这层压回勾的尺寸，240 的 Canvas 只往外溢、不撑高布局，
+                    //    所以「勾」和「已交付」的间距跟以前一模一样。
+                    Canvas { g, size in
+                        let r = min(size.width, size.height) * (0.16 + 0.30 * ease)
+                        let cx = size.width / 2
+                        let cy = size.height / 2
+                        let alpha = max(0, 1 - t) * 0.85
+                        let radius = 5.5 * (1 - t * 0.5)
+                        for i in 0..<12 {
+                            let ang = Double(i) * 30 * Double.pi / 180
+                            let x = cx + r * cos(ang)
+                            let y = cy + r * sin(ang)
+                            let dot = i % 2 == 0 ? iceBlue : iceBlueLight
+                            g.fill(
+                                Path(ellipseIn: CGRect(x: x - radius, y: y - radius,
+                                                       width: radius * 2, height: radius * 2)),
+                                with: .color(dot.opacity(alpha))
+                            )
+                        }
                     }
-                }
-                .frame(width: 240, height: 240)
-                .allowsHitTesting(false)
+                    .frame(width: 240, height: 240)
+                    .allowsHitTesting(false)
 
-                VStack(spacing: 14) {
-                    ZStack {
-                        Circle()
-                            .fill(cardSurface)
-                            .frame(width: 96, height: 96)
-                        Image(systemName: "checkmark.circle")
-                            .font(.system(size: 64, weight: .regular))
-                            .foregroundStyle(delivered)
-                    }
-                    Text(label)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.primary)
+                    Circle()
+                        .fill(cardSurface)
+                        .frame(width: 96, height: 96)
+                    Image(systemName: "checkmark.circle")
+                        .font(.system(size: 64, weight: .regular))
+                        .foregroundStyle(delivered)
                 }
-                .scaleEffect(scale)
-                .opacity(pop)
+                .frame(width: 96, height: 96)
+
+                Text(label)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.primary)
             }
+            .scaleEffect(scale)
+            .opacity(pop)
         }
     }
 }

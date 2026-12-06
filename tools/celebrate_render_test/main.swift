@@ -9,7 +9,7 @@
 //      swiftc Popups.swift tools/celebrate_render_test/stubs.swift \
 //             tools/celebrate_render_test/main.swift -o /tmp/cb_celebrate
 //      /tmp/cb_celebrate
-//  输出：~/Desktop/界面截图/已交付动画-对照-v1.png
+//  输出：~/Desktop/界面截图/已交付动画-对照-v2.png
 //
 //  ⚠️ `TimelineView(.animation)` 在 ImageRenderer 里推不动时间，
 //     所以这里直接把 `t` 喂给 `content(t)` —— 渲的是**真代码**，不是另写一份。
@@ -108,7 +108,7 @@ func render() {
         exit(1)
     }
     let out = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Desktop/界面截图/已交付动画-对照-v1.png")
+        .appendingPathComponent("Desktop/界面截图/已交付动画-对照-v2.png")
     try? FileManager.default.createDirectory(at: out.deletingLastPathComponent(),
                                              withIntermediateDirectories: true)
     do {
