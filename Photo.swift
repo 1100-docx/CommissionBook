@@ -213,7 +213,15 @@ struct PhotoViewerView: View {
         }
     }
 
-    /// 液态玻璃圆按钮。iOS 26 起用系统 `.glass`，老系统退材质圆
+    /// 液态玻璃**圆形**按钮。iOS 26 起自己铺 `glassEffect(in: Circle())`，
+    /// 老系统退材质圆。
+    ///
+    /// ⚠️ 2026-12-06 修（筱樾：「左右切换按钮改成圆形」）：
+    ///    原来用的是 `.buttonStyle(.glass)` —— 那是**系统按钮样式**，它会按内容
+    ///    自己决定玻璃底板形状（46×46 的方框出来是个圆角方块，不是圆）。
+    ///    想要真正圆形，得绕开那个样式，自己在内容上铺玻璃并把形状钉成 `Circle`：
+    ///        `.glassEffect(.regular.interactive(), in: Circle())`
+    ///    `.interactive()` 保留按下去会缩/回弹的那点手感，跟系统玻璃按钮一致。
     @ViewBuilder
     private func glassArrow(_ name: String, label: String, enabled: Bool,
                             action: @escaping () -> Void) -> some View {
@@ -225,7 +233,8 @@ struct PhotoViewerView: View {
         Group {
             if #available(iOS 26.0, *) {
                 Button(action: action) { glyph }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: Circle())
             } else {
                 Button(action: action) {
                     glyph.background(.ultraThinMaterial, in: Circle())
@@ -233,6 +242,7 @@ struct PhotoViewerView: View {
                 .buttonStyle(.plain)
             }
         }
+        .clipShape(Circle())          // 兜一层：高亮态别溢出成方块
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.3)
         .accessibilityLabel(label)
