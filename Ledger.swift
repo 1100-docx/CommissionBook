@@ -441,20 +441,17 @@ struct CommissionListView: View {
             }
             // ② 交付那一下的小庆祝（2026-09-30 第三批）
             //
-            // ⚠️ 2026-12-03 逸风定：**自己会走**（不是等点击）。
-            //    两秒后自动收掉，中途点一下可以提前收 —— 两条路都留着。
-            //    计时用 `.task(id: celebrate)`，跟下面那条 toast 同一套写法：
-            //    id 变了旧任务自动作废，不会有两个定时器打架。
+            // ⚠️ 2026-12-06 改成照安卓来（逸风：「iOS 版已交付动画也按照 Android 版的来吧」）：
+            //    计时**归 `CelebrateOverlay` 自己**了 —— 安卓那边就是 950ms 动画 + 110ms
+            //    停留后自己 `onDone()`，不是外面拿定时器掐。原来这里有个两秒的
+            //    `.task(id: celebrate)`，跟视图里的 1.06 秒会打架（谁先到谁收，
+            //    结果碎光还在飘就被外面掐断），所以整段删掉了。
+            //    进出也不再套 `.transition` / 渐隐 —— 安卓是硬出现，
+            //    柔和的部分全在视图内部（缩放 + 底层淡黑 + 碎光）。
             .overlay {
                 if celebrate {
                     CelebrateOverlay(label: String(localized: "已交付")) { celebrate = false }
-                        .transition(.opacity)
                 }
-            }
-            .task(id: celebrate) {
-                guard celebrate else { return }
-                try? await Task.sleep(nanoseconds: 2_000_000_000)
-                withAnimation(.easeInOut(duration: 0.22)) { celebrate = false }
             }
             // ⑤ 做完动作的**居中弹窗**
             //
@@ -482,7 +479,6 @@ struct CommissionListView: View {
                 guard !Task.isCancelled else { return }
                 withAnimation(.easeInOut(duration: 0.22)) { toast = nil }
             }
-            .animation(.easeInOut(duration: 0.22), value: celebrate)
             .animation(.easeInOut(duration: 0.2), value: toast)
             // ④ 多选时底下浮出操作栏（2026-10-01 加）
             .safeAreaInset(edge: .bottom) {
