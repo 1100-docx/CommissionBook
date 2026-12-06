@@ -1,8 +1,8 @@
 {
-  "versionCode": 127,
-  "versionName": "3.9.39",
-  "url": "https://raw.githubusercontent.com/1100-docx/CommissionBook/main/dist/CommissionBook_3.9.39.apk",
-  "size": 2476045,
-  "sha256": "61e61e952e4d913349a0566e1517779feaa1b8337684805196436a9cd28b611b",
-  "notes": "· 设置页也能搜了：往下拉一下就有搜索框（或者点标题右边那颗放大镜），打「指纹」「备份」「提醒」「语言」这种词，只留下相关的那一块，别的一块都不占地方\n\n· 中文英文都能搜，不用管界面现在是哪种语言 —— 在中文界面里敲 face id 也找得到\n\n· 搜不到会直接说没找到，顺便给几个可以试的词\n\n· 其余照旧：搜索只管显示，一条设置都不会被改动"
+  "versionCode": 129,
+  "versionName": "3.9.41",
+  "url": "https://raw.githubusercontent.com/1100-docx/CommissionBook/main/dist/CommissionBook_3.9.41.apk",
+  "size": 2520945,
+  "sha256": "d350e3c8e345676acfea25f1b5d3efba29940911fba1cdb69db860986219ce70",
+  "notes": "· 推到「已交付」那一下的小庆祝：碎光那一圈跟对勾圆同心了（原来光圈整个偏低一截）\n\n· 顺手把碎光改成跟勾一起缩放淡入，起手不会先亮一堆点\n\n· 其余照旧，数据、备份格式一个字都没动"
 }
