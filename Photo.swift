@@ -73,19 +73,24 @@ struct PhotoStripView: View {
 
 // MARK: - 看大图
 //
-// ⚠️ 2026-12-06 改（筱樾：①左右切换按钮挨太近 ②切换要动画 ③没有分享按钮）：
+// ⚠️ 2026-12-06 二次改（筱樾的四条要求逐条对上）：
 //
-//   ① 原来两颗箭头塞在**同一个** `ToolbarItem(placement: .bottomBar)` 的 HStack 里。
-//      系统底部栏对单个 ToolbarItem 是「居中 + 内容自适应宽度」的，里面那个 Spacer()
-//      撑不开 —— 于是两个 20pt 的图标就粘在屏幕正中。现在改成两颗 44pt 圆形按钮，
-//      用 `.overlay(alignment: .leading / .trailing)` 钉在左右两边，跟系统相册一样贴边。
+//   ① 「完成」不再是文字按钮 → 右上角一颗**蓝底白勾**的圆按钮
+//   ② 分享单独挪到**左上角**（原来跟「完成」并排挤在右上）
+//   ③ 左右切换改成**液态玻璃按钮**（iOS 26 `.buttonStyle(.glass)`，老系统退
+//      `.ultraThinMaterial`），**上一张放左下角、下一张放右下角**
+//   ④ 滑动要**跟手** —— 这是这次最实质的一条：
+//      原来用 `DragGesture` + `onEnded` 才翻页，手指在走、图一动不动，
+//      松手才「唰」一下跳过去，手感是假的（阻力、回弹、边界全没有）。
+//      现在整页交给 `TabView(.page)`：分页 / 吸附 / 边界回弹全由系统做，
+//      拖动时图**贴着手指走**，拖到一半能看见相邻那张的边缘，松手按速度自己收。
+//      代价是不能再自己写 transition —— 换页的位移由分页器给，硬套 transition 会打架。
 //
-//   ② 切换原来是一帧硬切。现在 `index` 一变就走「滑入 + 淡入」：
-//      `dir` 记住往哪边翻，insertion 从对侧进来、removal 往同侧出去。
-//      顺带加了左右滑动手势（手机上没人愿意去点那两颗小箭头）。
-//
-//   ③ 原来这颗页面**只有**「2 / 2」标题和「完成」，没有任何分享/保存入口 ——
-//      所以只能看不能发。现在右上角补一颗 `square.and.arrow.up`。
+//   早前那两版的问题（都留在这儿，别再走回去）：
+//     · 最初两颗箭头塞在**同一个** `ToolbarItem(.bottomBar)` 的 HStack 里，
+//       系统底部栏对单个 ToolbarItem 是「居中 + 内容自适应宽度」，`Spacer()` 撑不开，
+//       两个图标就粘在屏幕正中；
+//     · 第二版改成 `.overlay(alignment:)` 贴边 + 松手翻页，位置对了但手势还是假的。
 //
 //   ⚠️ 分享出去的是**带水印的那一张**：屏幕上的水印和导出图用的是同一个
 //      `WatermarkOverlay`，只是在 `ImageRenderer` 里铺了一遍，不是另写一份画法。
@@ -99,8 +104,6 @@ struct PhotoViewerView: View {
     /// 画师图片备注那边传 `ArtistPhotoNote.load(name:)` —— 同一套浏览体验，不复制第二份
     let loader: (String) -> UIImage?
     @State private var index: Int
-    /// 翻页方向：1 = 往后翻，-1 = 往前翻。只用来决定滑动动画从哪一边进来
-    @State private var dir: Int = 1
     @State private var shareImage: UIImage?
     @State private var note: String?
     @Environment(\.dismiss) private var dismiss
@@ -127,59 +130,54 @@ struct PhotoViewerView: View {
             ZStack {
                 Color.black.ignoresSafeArea()
 
-                if let img = current {
-                    Image(uiImage: img)
-                        .resizable()
-                        .scaledToFit()
-                        .overlay {
-                            if let w = watermark {
-                                WatermarkOverlay(style: w)
-                            }
-                        }
-                        // id 一变 SwiftUI 就当「旧的走、新的来」处理，transition 才会跑
-                        .id(index)
-                        .transition(.asymmetric(
-                            insertion: .move(edge: dir > 0 ? .trailing : .leading)
-                                .combined(with: .opacity),
-                            removal: .move(edge: dir > 0 ? .leading : .trailing)
-                                .combined(with: .opacity)
-                        ))
-                }
-            }
-            // 左右滑切换（第二张往后才有意义）
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 24)
-                    .onEnded { g in
-                        guard abs(g.translation.width) > abs(g.translation.height) else { return }
-                        if g.translation.width < -40 { step(1) }
-                        else if g.translation.width > 40 { step(-1) }
+                // 跟手翻页：分页、吸附、边界回弹全交给系统（手指拖多少，图走多少）
+                TabView(selection: $index) {
+                    ForEach(photos.indices, id: \.self) { i in
+                        page(i).tag(i)
                     }
-            )
-            .overlay(alignment: .leading) {
-                if photos.count > 1 {
-                    arrow("chevron.left", enabled: canPrev) { step(-1) }
-                        .padding(.leading, 14)
                 }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                .ignoresSafeArea()
             }
-            .overlay(alignment: .trailing) {
-                if photos.count > 1 {
-                    arrow("chevron.right", enabled: canNext) { step(1) }
-                        .padding(.trailing, 14)
+            .overlay(alignment: .bottomLeading) {
+                glassArrow("chevron.left", label: String(localized: "上一张"), enabled: canPrev) {
+                    step(-1)
                 }
+                .padding(.leading, 18)
+                .padding(.bottom, 14)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                glassArrow("chevron.right", label: String(localized: "下一张"), enabled: canNext) {
+                    step(1)
+                }
+                .padding(.trailing, 18)
+                .padding(.bottom, 14)
             }
             .navigationTitle("\(index + 1) / \(photos.count)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
+                // 分享单独放左上角
+                ToolbarItem(placement: .topBarLeading) {
                     Button {
                         shareOut()
                     } label: {
                         Image(systemName: "square.and.arrow.up")
                     }
                     .accessibilityLabel(String(localized: "分享出去"))
-
-                    Button(String(localized: "完成")) { dismiss() }
+                }
+                // 「完成」→ 蓝底白勾
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 28, height: 28)
+                            .background(Color.accentColor, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "完成"))
                 }
             }
             .sheet(item: Binding(
@@ -198,27 +196,53 @@ struct PhotoViewerView: View {
         }
     }
 
-    /// 左右两侧那颗圆按钮。44pt 是手指舒服的最小尺寸，比原来的裸图标大一圈
-    private func arrow(_ name: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: name)
-                .font(.system(size: 19, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
-                .background(Color.black.opacity(0.45), in: Circle())
-                .overlay(Circle().stroke(Color.white.opacity(0.15), lineWidth: 0.5))
-                .contentShape(Circle())
+    /// 一页。水印照旧只铺在图上（`WatermarkOverlay` 自己不吃手势）
+    @ViewBuilder
+    private func page(_ i: Int) -> some View {
+        if photos.indices.contains(i), let img = loader(photos[i].name) {
+            Image(uiImage: img)
+                .resizable()
+                .scaledToFit()
+                .overlay {
+                    if let w = watermark {
+                        WatermarkOverlay(style: w)
+                    }
+                }
+        } else {
+            Color.black       // 图读不出来（文件被清过）就留黑，不要塌成 0 高
         }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.25)
-        .animation(.easeInOut(duration: 0.18), value: enabled)
     }
 
+    /// 液态玻璃圆按钮。iOS 26 起用系统 `.glass`，老系统退材质圆
+    @ViewBuilder
+    private func glassArrow(_ name: String, label: String, enabled: Bool,
+                            action: @escaping () -> Void) -> some View {
+        let glyph = Image(systemName: name)
+            .font(.system(size: 18, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 46, height: 46)
+
+        Group {
+            if #available(iOS 26.0, *) {
+                Button(action: action) { glyph }
+                    .buttonStyle(.glass)
+            } else {
+                Button(action: action) {
+                    glyph.background(.ultraThinMaterial, in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.3)
+        .accessibilityLabel(label)
+    }
+
+    /// 按钮翻页。`TabView` 自己会有位移过渡，这里只要给 `index` 套一层动画
     private func step(_ d: Int) {
-        guard photos.indices.contains(index + d) else { return }
-        dir = d
-        withAnimation(.easeInOut(duration: 0.26)) { index += d }
+        let target = index + d
+        guard photos.indices.contains(target) else { return }
+        withAnimation(.easeInOut(duration: 0.28)) { index = target }
     }
 
     // MARK: 分享

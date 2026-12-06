@@ -942,3 +942,6 @@
 "加一张图" = "Add a photo";
 "移除这张图" = "Remove this photo";
 "图挂在名字上，导出备份会一起打包，换手机也不丢。" = "Photos are tied to the name — they're packed into the backup, so switching phones won't lose them.";
+/* 看大图：左右切换按钮的无障碍标签（2026-12-06 加） */
+"上一张" = "Previous";
+"下一张" = "Next";
