@@ -1,8 +1,8 @@
 {
-  "versionCode": 129,
-  "versionName": "3.9.41",
-  "url": "https://raw.githubusercontent.com/1100-docx/CommissionBook/main/dist/CommissionBook_3.9.41.apk",
-  "size": 2520945,
-  "sha256": "d350e3c8e345676acfea25f1b5d3efba29940911fba1cdb69db860986219ce70",
-  "notes": "· 推到「已交付」那一下的小庆祝：碎光那一圈跟对勾圆同心了（原来光圈整个偏低一截）\n\n· 顺手把碎光改成跟勾一起缩放淡入，起手不会先亮一堆点\n\n· 其余照旧，数据、备份格式一个字都没动"
+  "versionCode": 136,
+  "versionName": "3.9.48",
+  "url": "https://raw.githubusercontent.com/1100-docx/CommissionBook/main/dist/CommissionBook_3.9.48.apk",
+  "size": 2525598,
+  "sha256": "cc7a36793938be0e38348cc234eacd43d85aa63a4a72bbe8f2ca510b2d8972b4",
+  "notes": "· 新建订单时「画师 / 客户」这一栏变成能选也能打的框：点右边箭头列出最近约过的 5 个人，直接打字会实时筛选；这个名字从没用过，就点底部的「新建联系人」，顺手还能记一段联系方式（QQ / 微信 随便写）\n\n· 联系方式按人记，跟着备份一起走，换手机不会丢\n\n· 参考图水印多了「正片叠底」这一档，颜色给了浅蓝 / 白 / 深墨三个预设，编辑器里直接标了推荐的浓淡范围\n\n· 修掉一处「打开帮忙页就闪退」的问题（3.9.46 留下的，撞上就退）\n\n· 其余照旧：老备份照样能读，数据只多了一段联系方式"
 }
