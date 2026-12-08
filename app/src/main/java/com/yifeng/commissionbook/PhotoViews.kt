@@ -400,27 +400,32 @@ fun PhotoViewer(
                                     // 水印层**固定按 1000 宽**渲一张（省内存），再拉伸铺满这块 ——
                                     // 排布是按「短边的比例」算的，缩放之后跟原图那张一模一样，
                                     // 所以这块小屏预览跟分享出去那张是同一个密度。
-                                    val layer = remember(items[page].name, watermark, dw, dh) {
-                                        Watermark.overlay(
+                                    val layers = remember(items[page].name, watermark, dw, dh) {
+                                        Watermark.overlayLayers(
                                             w = 1000,
                                             h = (1000f * dh / dw).toInt().coerceAtLeast(1),
                                             style = watermark,
                                         )
                                     }
-                                    if (layer != null) {
-                                        // 混合模式（2026-12-07 加）：水印层本身是一张**透明**的图，
-                                        // 正片叠底必须发生在「盖到照片上」这一步 ——
+                                    if (layers.isNotEmpty()) {
+                                        // 混合模式（2026-12-08 重做）：水印层是一张**透明**的图，
+                                        // 混合模式必须发生在「盖到照片上」这一步 ——
                                         // 也就是 drawImage 的 blendMode，而不是画水印时。
                                         // （透明底上直接画 MULTIPLY 会得到 alpha=0，等于什么都没画，
-                                        //   见 Watermark.drawImpl 那段注释）
-                                        val blend = if (watermark.blend == WatermarkBlend.MULTIPLY)
-                                            BlendMode.Multiply else BlendMode.SrcOver
+                                        //   见 Watermark.overlayLayers 那段注释）
+                                        // 正片叠底那档是**两层**：先 Multiply（压暗色）、再 Screen（补光淡印）。
                                         Canvas(Modifier.fillMaxSize()) {
-                                            drawImage(
-                                                image = layer.asImageBitmap(),
-                                                dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                                                blendMode = blend,
-                                            )
+                                            layers.forEach { l ->
+                                                drawImage(
+                                                    image = l.bitmap.asImageBitmap(),
+                                                    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                                                    blendMode = when (l.blend) {
+                                                        Watermark.LayerBlend.MULTIPLY -> BlendMode.Multiply
+                                                        Watermark.LayerBlend.SCREEN -> BlendMode.Screen
+                                                        else -> BlendMode.SrcOver
+                                                    },
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -470,7 +475,7 @@ fun PhotoHint(text: String) {
 /**
  * 水印小样（2026-10-07 加）：一块灰底当"照片"，上面盖一层真水印。
  *
- * ⚠️ 用的是 **[Watermark.overlay]** —— 跟看图页、分享出去那张**同一个函数**。
+ * ⚠️ 用的是 **[Watermark.overlayLayers]** —— 跟看图页、分享出去那张**同一个函数**。
  *    所以这块小样长什么样，发出去的就长什么样（别为了"好看"在这儿另画一套）。
  * 底色调成中性灰是有意的：白色水印、黑色水印在这块底上都看得出来。
  */
@@ -481,12 +486,10 @@ fun WmPreviewCard(text: String, colorArgb: Int, percent: Int,
     val density = LocalDensity.current
     val wPx = with(density) { 320.dp.toPx() }.toInt().coerceAtLeast(1)
     val hPx = with(density) { 130.dp.toPx() }.toInt().coerceAtLeast(1)
-    val layer = remember(wPx, hPx, style) { Watermark.overlay(wPx, hPx, style) }
-    // 正片叠底要跟**灰底**合成，所以灰底和这层水印必须画在**同一个画布**里 ——
+    val layers = remember(wPx, hPx, style) { Watermark.overlayLayers(wPx, hPx, style) }
+    // 混合模式要跟**灰底**合成，所以灰底和这些水印层必须画在**同一个画布**里 ——
     // 分两层（Box 背景 + 上面一个 Canvas）的话，Canvas 会自己成一个图层，
     // multiply 就只剩透明底可乘了，等于白配。
-    val layerBlend = if (blend == WatermarkBlend.MULTIPLY) BlendMode.Multiply else BlendMode.SrcOver
-
     Box(
         Modifier
             .fillMaxWidth()
@@ -495,11 +498,15 @@ fun WmPreviewCard(text: String, colorArgb: Int, percent: Int,
     ) {
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Color(0xFF8A93A0))
-            if (layer != null) {
+            layers.forEach { l ->
                 drawImage(
-                    image = layer.asImageBitmap(),
+                    image = l.bitmap.asImageBitmap(),
                     dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                    blendMode = layerBlend,
+                    blendMode = when (l.blend) {
+                        Watermark.LayerBlend.MULTIPLY -> BlendMode.Multiply
+                        Watermark.LayerBlend.SCREEN -> BlendMode.Screen
+                        else -> BlendMode.SrcOver
+                    },
                 )
             }
         }

@@ -155,6 +155,17 @@ fun helpGroups(mode: AppMode): List<HelpGroup> {
     }
 
     groups += HelpGroup(
+        AppCtx.s(R.string.wm_toggle),
+        listOf(
+            HelpItem(
+                AppCtx.s(R.string.help_wm_blend_title),
+                AppCtx.s(R.string.wm_guide),
+                AppCtx.s(R.string.help_wm_blend_where),
+            ),
+        ),
+    )
+
+    groups += HelpGroup(
         AppCtx.s(R.string.common_share),
         listOf(
             HelpItem(

@@ -25,6 +25,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -73,6 +75,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -85,6 +88,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -665,6 +669,10 @@ fun LedgerScreen(modifier: Modifier, state: AppState) {
             watermarkSeed = state.modeItems.lastOrNull { it.wmText.isNotBlank() },
             // 常用语（2026-10-09 加，#7）：全局那一份，表单里点「插入常用语」时用
             phrases = state.phrases,
+            // 名字候选 + 联系方式（2026-12-08 加）：当前模式、按时间新→旧
+            knownNames = state.modeItems.sortedByDescending { it.dateMillis }.map { it.artist },
+            contacts = state.contacts,
+            onSaveContact = { name, text -> state.setContact(name, text) },
         )
     }
 
@@ -676,6 +684,9 @@ fun LedgerScreen(modifier: Modifier, state: AppState) {
             onAddPhoto = { state.addPhoto(it) },
             photoPath = { state.photoFile(it).absolutePath },
             phrases = state.phrases,
+            knownNames = state.modeItems.sortedByDescending { it.dateMillis }.map { it.artist },
+            contacts = state.contacts,
+            onSaveContact = { name, text -> state.setContact(name, text) },
             onSave = { new ->
                 // ② 在表单里刚改成「已交付」→ 来一下小庆祝
                 if (new.status == CommissionStatus.DELIVERED && item.status != CommissionStatus.DELIVERED) {
@@ -1243,6 +1254,18 @@ fun EditSheet(
      * 默认空表 = 没存过常用语，那一行按钮就不显示（别给没这习惯的人多塞一颗按钮）。
      */
     phrases: List<String> = emptyList(),
+    /**
+     * 之前用过的名字（2026-12-08 加，逸风：「字段做成可输入可选择的组合框」）。
+     *
+     * 调用方给的是**当前模式**下、按时间新→旧排好的一串名字（买家模式给画师、
+     * 画师模式给客户 —— 两拨人分开，混在一起只会选错）；这里只负责去重和按输入过滤。
+     * 默认空表 = 没得挑（第一条单子），点箭头只会在列表里说一句「还没有用过的人」。
+     */
+    knownNames: List<String> = emptyList(),
+    /** 名字 → 联系方式（2026-12-08 加）。跟 artistNotes 一个路数，按名字挂一本小册子。 */
+    contacts: Map<String, String> = emptyMap(),
+    /** 把联系方式写回去（名字, 内容）。空字符串 = 这个人没留联系方式，调用方负责删键。 */
+    onSaveContact: (String, String) -> Unit = { _, _ -> },
 ) {
 
     var artist by remember { mutableStateOf(original?.artist ?: "") }
@@ -1262,6 +1285,56 @@ fun EditSheet(
 
     // 常用语选择弹窗（2026-10-09 加，#7）
     var showPhrasePicker by remember { mutableStateOf(false) }
+
+    // ─── 名字组合框（2026-12-08 加，逸风：「可输入可选择的组合框」）─────────────
+    //
+    //  · 点右边箭头 → 弹出「最近用过的 5 个人」（按最后一次下单时间排）
+    //  · 直接在框里打字 → 列表**实时筛选**（全表筛，不只 5 个）
+    //  · 打的名字列表里没有 → 底部出现「+ 新建联系人「xxx」」，点一下就是「就用这个新名字」
+    //  · 名字定了以后展开「补充联系方式」——顺手把这人的 QQ / 微信 记下来
+    var nameMenuOpen by remember { mutableStateOf(false) }
+    var contactOpen by remember { mutableStateOf(false) }
+    val typedName = artist.trim()
+
+    // 候选：去重不分大小写（Sora / sora 当同一个人，留新的那种写法）
+    val allNames: List<String> = remember(knownNames) {
+        val seen = HashSet<String>()
+        val out = ArrayList<String>()
+        knownNames.forEach { raw ->
+            val n = raw.trim()
+            if (n.isNotEmpty() && seen.add(n.lowercase())) out.add(n)
+        }
+        out
+    }
+    // 打字时：包含这段字的所有人（打= 自己就不重复列了）
+    val nameMatches: List<String> = remember(typedName, allNames) {
+        if (typedName.isEmpty()) allNames
+        else allNames.filter { it.contains(typedName, ignoreCase = true) && !it.equals(typedName, ignoreCase = true) }
+    }
+    // 空框 → 最近 5 个；打字 → 最多 8 个匹配
+    val menuNames: List<String> = if (typedName.isEmpty()) nameMatches.take(5) else nameMatches.take(8)
+    // 打的名字正好就是名单里那个人 → 别再说「没有这个人」（那样自相矛盾）
+    val exactNameMatch = allNames.any { it.equals(typedName, ignoreCase = true) }
+    val isNewName = typedName.isNotEmpty() && !exactNameMatch
+    // 「没有这个人 / 还没用过」这句提示：列表空着且不是「已经打成名单里那个人」
+    val showEmptyHint = menuNames.isEmpty() && !exactNameMatch
+    // 整个模式下一单都没有 → 菜单里说「还没有用过的人」，而不是「没找到」（两种情况话不一样）
+    val otherNamesEmpty = allNames.isEmpty()
+
+    // 联系方式：跟着名字走（换名字就换成那个人的，没留过就是空）
+    var contactText by remember(typedName) { mutableStateOf(contacts[typedName].orEmpty()) }
+    // 名字有留过联系方式、或者刚打了个新名字 → 默认展开，省一次点击
+    val hasContact = contacts[typedName].orEmpty().isNotBlank()
+
+    // 退出时兜底写一次（点保存会写、用户点取消/下划关掉也写）——
+    // 联系方式是**按人记**的，不该因为「这单没建成」就丢掉
+    DisposableEffect(typedName, contactText) {
+        onDispose {
+            if (typedName.isNotEmpty() && contactText.trim() != contacts[typedName].orEmpty().trim()) {
+                onSaveContact(typedName, contactText.trim())
+            }
+        }
+    }
 
     // 日期选择器（2026-10-05 逸风要求：下单日期、截止日期都点选，不手打）
     var showDatePicker by remember { mutableStateOf(false) }
@@ -1345,7 +1418,111 @@ fun EditSheet(
                 fontWeight = FontWeight.Bold,
             )
 
-            OutlinedTextField(artist, { artist = it }, label = { Text(Terms.other(mode)) }, singleLine = true, shape = fieldShape, modifier = Modifier.fillMaxWidth())
+            // ─── 名字：可输入 + 可选择（2026-12-08 加）──────────────────────────
+            //
+            // 组合框的落法是 Compose 里最稳的那种：`Box` 里放输入框，`DropdownMenu`
+            // 贴在框底下弹（比自画一层浮层省事，点击外面自动收起、位置也不用手算）。
+            Box {
+                OutlinedTextField(
+                    artist,
+                    { artist = it; nameMenuOpen = true },
+                    label = { Text(Terms.other(mode)) },
+                    singleLine = true,
+                    shape = fieldShape,
+                    trailingIcon = {
+                        TextButton(onClick = { nameMenuOpen = !nameMenuOpen }) {
+                            Text(if (nameMenuOpen) "▲" else "▼", fontSize = 13.sp)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                DropdownMenu(
+                    expanded = nameMenuOpen,
+                    onDismissRequest = { nameMenuOpen = false },
+                    modifier = Modifier.widthIn(min = 220.dp, max = 340.dp),
+                ) {
+                    // 标题：空框时说「最近用过」，打字时说「筛选结果」
+                    Text(
+                        AppCtx.s(R.string.form_recent_people),
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
+                    if (showEmptyHint) {
+                        Text(
+                            AppCtx.s(if (otherNamesEmpty) R.string.form_no_people_yet else R.string.form_no_match),
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        )
+                    }
+                    menuNames.forEach { n ->
+                        DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text(n, fontSize = 15.sp)
+                                    if (contacts[n].orEmpty().isNotBlank()) {
+                                        Text(
+                                            contacts[n].orEmpty(),
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                            },
+                            onClick = {
+                                artist = n
+                                contactText = contacts[n].orEmpty()
+                                nameMenuOpen = false
+                                contactOpen = true
+                            },
+                        )
+                    }
+                    // 名单里没有这个名字 → 底部给一条「就用这个新名字」
+                    if (isNewName) {
+                        HorizontalDivider()
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    AppCtx.s(R.string.form_new_contact, typedName),
+                                    fontSize = 15.sp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                            onClick = {
+                                nameMenuOpen = false
+                                contactOpen = true
+                            },
+                        )
+                    }
+                }
+            }
+
+            // 联系方式（2026-12-08 加）：名字定了才出现 —— 没名字不知道挂给谁。
+            // 默认收起，选完人／打了新名字自动展开，省一次点击。
+            if (typedName.isNotEmpty()) {
+                TextButton(
+                    onClick = { contactOpen = !contactOpen },
+                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp),
+                ) {
+                    Text(
+                        (if (hasContact) "✓ " else "+ ") + AppCtx.s(R.string.form_add_contact),
+                        fontSize = 13.sp,
+                    )
+                }
+                if (contactOpen) {
+                    OutlinedTextField(
+                        contactText,
+                        { contactText = it },
+                        label = { Text(AppCtx.s(R.string.form_contact_hint)) },
+                        singleLine = false,
+                        maxLines = 3,
+                        shape = fieldShape,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
             OutlinedTextField(title, { title = it }, label = { Text(AppCtx.s(R.string.ledger_content_hint)) }, singleLine = true, shape = fieldShape, modifier = Modifier.fillMaxWidth())
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1555,13 +1732,14 @@ fun EditSheet(
                     ).forEach { (b, labelRes) ->
                         FilterChip(
                             selected = wmBlend == b,
-                            onClick = { wmBlend = b },
+                            onClick = { wmBlend = b; wmPercent = Watermark.snapToRecommended(wmPercent, b) },
                             label = { Text(AppCtx.s(labelRes), fontSize = 13.sp) },
                         )
                     }
                 }
-                // 白字 + 正片叠底 = 看不见（白色乘任何颜色都不变）。
-                // 两头都实测过：iOS 那张三格对照图里白字叠底直接消失。当场提醒，别等他自己发现。
+                // 说明 + 推荐区间（2026-12-08 定版）：
+                //  · 正片叠底是 `底 × 上层 / 255`，白色乘上去等于没画 → 颜色太浅要提醒换深色
+                //  · 两档各标一个推荐不透明度区间（筱樾：「标注推荐透明度区间」）
                 if (wmBlend == WatermarkBlend.MULTIPLY && Watermark.needsDarkerColorForMultiply(wmColor)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
@@ -1578,6 +1756,28 @@ fun EditSheet(
                         )
                     }
                 }
+
+                // 推荐不透明度区间（2026-12-08 加，筱樾：「标注推荐透明度区间」）
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Outlined.Star,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        AppCtx.s(
+                            if (wmBlend == WatermarkBlend.MULTIPLY) R.string.wm_rec_multiply
+                            else R.string.wm_rec_normal
+                        ),
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
+
+                // 判断那句话（2026-12-08 加，筱樾：「把判断那句话也写进 App」）
+                PhotoHint(AppCtx.s(R.string.wm_guide))
 
                 // 不透明度：滑块 + 右边把数值写出来（逸风：「滑块或者数值」→ 两个都给，
                 // 拖着看效果、也能一眼读到具体是百分之几）

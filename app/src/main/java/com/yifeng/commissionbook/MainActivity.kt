@@ -274,6 +274,8 @@ class MainActivity : FragmentActivity() {
                 payload.phrases, payload.artistPhotos,
                 payload.categories, payload.categoryDefs,
                 payload.clientCategories, payload.clientCategoryDefs,
+                // 联系方式（2026-12-08 加）：备份里有这个键才换
+                newContacts = payload.contacts,
             )
             toast(AppCtx.s(R.string.common_restored_count, payload.items.size))
         }

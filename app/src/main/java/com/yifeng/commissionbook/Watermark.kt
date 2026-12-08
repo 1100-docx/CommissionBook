@@ -67,8 +67,22 @@ object Watermark {
     const val MAX_PERCENT = 80
     const val DEFAULT_PERCENT = 30
 
-    /** 默认白 —— 深色图上是白的、浅色图上他能自己改成黑/其它色 */
-    const val DEFAULT_COLOR = 0xFFFFFFFF.toInt()
+    /** 默认颜色（2026-12-08 改）：浅蓝 #CFE6FF —— 筱樾指定的预设，浅底深底都比纯白稳 */
+    const val DEFAULT_COLOR = 0xFFCFE6FF.toInt()
+
+    /** 常用颜色预设（2026-12-08 加）：取色器里一排色块，点一下就换 */
+    val PRESET_COLORS = intArrayOf(
+        0xFFCFE6FF.toInt(),   // 浅蓝（默认）
+        0xFFFFFFFF.toInt(),   // 白
+        0xFF1B1B1F.toInt(),   // 深墨
+    )
+
+    /** 换模式时把不透明度拉回推荐区间；已经在区间内就不动（不跟用户抢滑块） */
+    fun snapToRecommended(percent: Int, blend: WatermarkBlend): Int {
+        val r = recommendedRange(blend)
+        if (percent in r) return percent
+        return if (blend == WatermarkBlend.MULTIPLY) 60 else 30
+    }
 
     /** 开关开着、而且内容不是空白 —— 内容空着等于没开（界面里会提示一句） */
     fun active(enabled: Boolean, text: String): Boolean = enabled && text.isNotBlank()
@@ -98,6 +112,19 @@ object Watermark {
 
     fun needsDarkerColorForMultiply(argb: Int): Boolean = brightness(argb) > 0.72f
 
+    /**
+     * 推荐不透明度区间（2026-12-08 加，筱樾：「标注推荐透明度区间，正常模式跟正片叠底模式都这样」）。
+     *
+     * 两档为什么不一样：正片叠底是 `底 × 上层 / 255`（星辉Xinghui 给的公式），**只会压暗**，
+     * 同一条字比正常模式弱得多，所以要用更高的不透明度才看得出防盗效果。
+     * 数字是拿真图六档各渲一遍挑出来的：
+     *   · 正常：20% 起才看得见，40% 以后开始糊脸
+     *   · 正片叠底：50% 之前浅色区才勉强，70% 之后发闷
+     * ⚠️ 只是「推荐」，不锁死 —— 滑块照样 5…80 随便拖。
+     */
+    fun recommendedRange(blend: WatermarkBlend): IntRange =
+        if (blend == WatermarkBlend.MULTIPLY) 50..70 else 20..40
+
     /** 字号：按**短边**的 1/10 算 —— 大图上不至于小得像蚂蚁，小图上不至于糊满整张 */
     private fun textSize(w: Float, h: Float): Float = (minOf(w, h) / 10f).coerceAtLeast(12f)
 
@@ -110,30 +137,55 @@ object Watermark {
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
     }
 
-    /** 把水印铺到画布上（画布尺寸 = w × h） */
-    fun draw(canvas: Canvas, w: Float, h: Float, style: WatermarkStyle) {
-        drawImpl(canvas, w, h, style, applyMultiply = false)
+    /** 一层水印：一张图 + 盖上去时该用的混合模式 */
+    enum class LayerBlend { NORMAL, MULTIPLY, SCREEN }
+    data class WatermarkLayer(val bitmap: Bitmap, val blend: LayerBlend)
+
+    /**
+     * 看图页 / 预览用：把水印做成透明图层（1 层）。
+     *
+     * ⚠️ 混合模式**不能**在透明图层里画：`PorterDuff.Mode.MULTIPLY` 的公式是 `[Sa * Da, Sc * Dc]`，
+     *    底透明时 `Da = 0`，画出来整块 alpha 也是 0，等于什么都没画。
+     *    所以正片叠底留到「盖到照片上」那一步（Compose 的 `drawImage(blendMode = …)`）。
+     */
+    fun overlayLayers(w: Int, h: Int, style: WatermarkStyle): List<WatermarkLayer> {
+        if (w <= 0 || h <= 0 || style.text.isBlank()) return emptyList()
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        drawTiled(Canvas(bmp), w.toFloat(), h.toFloat(), style.text,
+            paintFor(w.toFloat(), h.toFloat(), style.colorArgb, style.percent))
+        val blend = if (style.blend == WatermarkBlend.MULTIPLY) LayerBlend.MULTIPLY else LayerBlend.NORMAL
+        return listOf(WatermarkLayer(bmp, blend))
+    }
+
+    /** 一张透明的「水印层」（老接口）。 */
+    fun overlay(w: Int, h: Int, style: WatermarkStyle): Bitmap? =
+        overlayLayers(w, h, style).firstOrNull()?.bitmap
+
+    /**
+     * 把水印烧进一张**新图**（分享用）。传进来那张一个像素都不动。
+     *
+     * 算法就一条：`结果 = 底 × 上层 / 255`，再跟不透明度做 alpha 混合
+     * （`最终 = 底 × (1-α) + 结果 × α`）。⚠️ 这里底是**实心照片**，才能安全用 MULTIPLY。
+     */
+    fun stamp(src: Bitmap, style: WatermarkStyle): Bitmap {
+        if (style.text.isBlank()) return src
+        val out = src.copy(Bitmap.Config.ARGB_8888, true) ?: return src
+        val canvas = Canvas(out)
+        val w = out.width.toFloat()
+        val h = out.height.toFloat()
+        val paint = paintFor(w, h, style.colorArgb, style.percent)
+        if (style.blend == WatermarkBlend.MULTIPLY) {
+            paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.MULTIPLY)
+        }
+        drawTiled(canvas, w, h, style.text, paint)
+        return out
     }
 
     /**
-     * 两个入口共用这一份画法。
-     *
-     * ⚠️ [applyMultiply] 只在 [stamp]（往**不透明**的照片副本上烧）时才给 true。
-     *    原因：`PorterDuff.Mode.MULTIPLY` 的公式是 `[Sa * Da, Sc * Dc]` ——
-     *    底是**透明**的时候 `Da = 0`，结果整块 alpha 也是 0，等于**什么都没画**。
-     *    而 [overlay] 那张水印层天生就是透明底，所以那边绝不能开 MULTIPLY：
-     *    它必须画成一张普通的水印层，正片叠底交给**盖到照片上那一刻**去做
-     *    （Compose 那边 `drawImage(blendMode = BlendMode.Multiply)`，见 PhotoViews.kt）。
+     * 平铺那一段 —— 预览、分享、两道水印**全走这一个函数**，不然差一点点就被人一眼看出来。
      */
-    private fun drawImpl(canvas: Canvas, w: Float, h: Float, style: WatermarkStyle,
-                         applyMultiply: Boolean) {
-        if (style.text.isBlank() || w <= 0f || h <= 0f) return
-        val paint = paintFor(w, h, style.colorArgb, style.percent)
-        if (applyMultiply && style.blend == WatermarkBlend.MULTIPLY) {
-            paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.MULTIPLY)
-        }
-
-        val tw = paint.measureText(style.text)
+    private fun drawTiled(canvas: Canvas, w: Float, h: Float, text: String, paint: Paint) {
+        val tw = paint.measureText(text)
         val fm = paint.fontMetrics
         val th = fm.descent - fm.ascent
         // 间距：横着一格多留 1/8 图宽、竖着多留 1/6 图高 —— 太密看不清图，太稀挡不住
@@ -149,29 +201,12 @@ object Watermark {
         while (y <= h / 2f + span / 2f) {
             var x = w / 2f - span / 2f - stepX    // 往左多铺一格
             while (x <= w / 2f + span / 2f) {
-                canvas.drawText(style.text, x, y, paint)
+                canvas.drawText(text, x, y, paint)
                 x += stepX
             }
             y += stepY
         }
         canvas.restore()
-    }
-
-    /** 一张透明的「水印层」（看图页盖在照片上用）。尺寸随便给，字会自动跟着缩。 */
-    fun overlay(w: Int, h: Int, style: WatermarkStyle): Bitmap? {
-        if (w <= 0 || h <= 0 || style.text.isBlank()) return null
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        draw(Canvas(bmp), w.toFloat(), h.toFloat(), style)
-        return bmp
-    }
-
-    /** 把水印烧进一张**新图**（分享用）。传进来那张一个像素都不动。 */
-    fun stamp(src: Bitmap, style: WatermarkStyle): Bitmap {
-        if (style.text.isBlank()) return src
-        val out = src.copy(Bitmap.Config.ARGB_8888, true) ?: return src
-        // 这里底是**实心照片**，可以放心用 MULTIPLY（见 drawImpl 那段为什么）
-        drawImpl(Canvas(out), out.width.toFloat(), out.height.toFloat(), style, applyMultiply = true)
-        return out
     }
 
     /** 颜色 → `#RRGGBB`（界面上显示用） */

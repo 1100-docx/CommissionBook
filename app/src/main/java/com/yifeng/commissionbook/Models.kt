@@ -766,6 +766,32 @@ class Store(private val context: Context) {
         runCatching { notesFile.writeText(Json.encodeNotes(notes).toString()) }
     }
 
+    // MARK: - 联系方式（2026-12-08 加，双端同键）
+    //
+    // 形状 `{"画师名": "QQ 123456 / 微信 abc"}` —— 跟 artistNotes 一个路数，按名字挂。
+    // 为什么不并进 artistNotes：备注是「随便写点什么」，联系方式是「要能一眼找到怎么联系」，
+    // 表单里点完名字就能顺手补上，不用专门跑到画师页建档。
+    private val contactsFile: File get() = File(context.filesDir, "artistContacts.json")
+
+    fun loadContacts(): MutableMap<String, String> {
+        // ① 正常情况：自己的文件
+        if (contactsFile.exists()) {
+            return runCatching { Json.decodeNotes(JSONObject(contactsFile.readText())) }
+                .getOrElse { LinkedHashMap() }
+        }
+        // ② 没有这个文件时看一眼存档 —— iOS 那份「一份文件装全部」的备份里带着 contacts，
+        //    不然从 iOS 恢复过来，联系方式会凭空消失（跟 loadNotes 一个道理）
+        return runCatching {
+            val t = dataFile.readText().trim()
+            if (t.startsWith("{")) Json.decodeNotes(JSONObject(t).optJSONObject("contacts"))
+            else LinkedHashMap()
+        }.getOrElse { LinkedHashMap() }
+    }
+
+    fun saveContacts(m: Map<String, String>) {
+        runCatching { contactsFile.writeText(Json.encodeNotes(m).toString()) }
+    }
+
     // MARK: - 画师分类（2026-10-13 加）
     //
     // 名字挂在 `artistCategories.json`（跟 artistNotes.json 一个路数），

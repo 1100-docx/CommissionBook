@@ -324,6 +324,12 @@ System: Android %4$s (API %5$s)
     <string name="settings_no_passcode">This phone has no screen lock yet. Set one first to use protection.</string>
     <string name="common_ledger">Ledger</string>
     <string name="common_artist">Artist</string>
+    <string name="form_recent_people">Recently used</string>
+    <string name="form_no_people_yet">Nobody here yet - just type a name</string>
+    <string name="form_no_match">No match - just keep typing</string>
+    <string name="form_new_contact">+ New contact “%1$s”</string>
+    <string name="form_add_contact">Add contact details</string>
+    <string name="form_contact_hint">Contact (QQ / WeChat / email…)</string>
     <string name="common_new">New</string>
     <string name="settings_choose_mode">Choose Your Mode</string>
     <string name="settings_mode_subtitle">What will you mainly use it for? You can change this anytime in Settings.</string>
@@ -744,4 +750,16 @@ System: Android %4$s (API %5$s)
     <string name="wm_blend_normal">Normal</string>
     <string name="wm_blend_multiply">Multiply</string>
     <string name="wm_blend_light_warn">This colour is too light - multiply will make it invisible. Pick a darker one.</string>
+    <!-- 正片叠底会自动调色（2026-12-08 重做） -->
+    <string name="wm_blend_auto_hint">Multiply darkens the colour and adds a faint imprint on dark areas, so light colours work too.</string>
+
+    <!-- 水印：推荐不透明度（2026-12-08 加） -->
+    <string name="wm_rec_normal">Suggested opacity 20–40%%</string>
+    <string name="wm_rec_multiply">Suggested opacity 50–70%%</string>
+    <!-- 水印：常用颜色预设（2026-12-08 加） -->
+    <string name="wm_preset_colors">Common colours</string>
+    <!-- 水印：两种模式 / 推荐浓淡 / 判断那句（2026-12-08 加） -->
+    <string name="wm_guide">Multiply only darkens the base: clearest over light areas, fading over dark ones. To keep it readable across the whole image, use Normal with a light colour.</string>
+    <string name="help_wm_blend_title">Two watermark modes · suggested strength 20–40%% / 50–70%%</string>
+    <string name="help_wm_blend_where">Edit a record → Reference images → Watermark → Blend mode</string>
 </resources>

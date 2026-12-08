@@ -42,6 +42,11 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 #    2026-10-03 一天之内栽了四次，失败点每次都不一样，清一批又冒一批。
 echo "① 清掉可能存在的 iCloud 冲突副本"
 find . -name "* [0-9].*" -not -path "./.git/*" -delete 2>/dev/null || true
+# ⚠️ 2026-12-08 补的：上面那条只认「空格+数字+点」，
+#    而 Gradle 的 dex 元数据文件长这样 —— `.dm 3`（**没有扩展名**），
+#    于是漏掉，报 `Failed to create MD5 hash for file '…/.dm 3'`，
+#    失败点是 compileReleaseArtProfile，跟代码一个字的關係都没有，很容易查错方向。
+find . -name "* [0-9]" -not -path "./.git/*" -delete 2>/dev/null || true
 
 # ⚠️ 2026-10-07 加的护栏，**别删** —— 这天栽了一个真闪退，代价是白折腾大半天：
 #
@@ -68,6 +73,17 @@ if [ -n "$HITS" ]; then
   echo "   改法：倒序用 Kotlin 的 asReversed() / sortedDescending()（换个名字就不绑新版 API）"
   exit 1
 fi
+
+# ⚠️ 2026-12-08 加的第三道护栏，**别删** —— 3.9.46 真机闪退换来的：
+#
+#   `AppCtx.s(id, vararg args)` 是**始终**走 `getString(id, *args)` 的，
+#   等于每次取串都过 `String.format`。所以文案里只要有一个没转义的裸 `%`
+#   （那次是「…20–40% / 50–70%」，`%` 后面跟 `/`），一取就抛
+#   `UnknownFormatConversionException: Conversion = '/'` —— 一路崩在主界面。
+#
+#   合法：`%%`（显示一个 %）、`%1$s` / `%2$d`（带参数占位）。
+echo "①·6 扫 strings.xml 里的裸 %（会在 AppCtx.s 里炸）"
+python3 tools/check_strings_percent.py || exit 1
 
 echo "② 编译"
 # ⚠️ Kotlin 的编译错误前缀是 `e: `（不是 `error:`），grep 里必须带上，

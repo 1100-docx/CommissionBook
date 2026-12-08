@@ -52,6 +52,13 @@
 - ⛔ **切语言后字符串会「钉死」**：页面第一次打开时取一次就固定了 → **每次重组必须重新取**
 - 语言：`values`(简中) / `values-en` / `values-zh-rTW` / `values-zh-rHK` —— **加词条要四个都加**
 - XML：`'` 要转义成 `\'`；**注释里不能有连续两个减号**
+- ⛔ **文案里不能有裸 `%`** —— 想显示一个 % 就写 `%%`，带参数写 `%1$s` / `%2$d`。
+  **原因**：`AppCtx.s(id, vararg args)` 是**始终**走 `getString(id, *args)` 的，
+  等于每次取串都过一遍 `String.format`。裸 `%`（尤其后面跟空格/斜杠）会抛
+  `UnknownFormatConversionException: Conversion = '/'`，**一进主界面就崩**。
+  2026-12-08 的 3.9.46/134 就是这么闪退的（文案「…20–40% / 50–70%」）。
+  `build_release.sh` 已加 ①·6 道护栏（`tools/check_strings_percent.py`），别绕过它。
+
 - Kotlin **块注释会嵌套**，别在 `/* */` 里再写 `/*`
 
 ### 2. 钱的方向必须跟着模式走

@@ -2,6 +2,8 @@ package com.yifeng.commissionbook
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -80,6 +83,40 @@ fun ColorPickerDialog(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
+                Spacer(Modifier.height(14.dp))
+
+                // 常用颜色预设（2026-12-08 加，筱樾：「把浅蓝 #CFE6FF 设成取色器里的一个默认预设」）。
+                // 点一下直接把色相/明暗拨过去，跟上面拖条的效果完全一样。
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        AppCtx.s(R.string.wm_preset_colors),
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                    Watermark.PRESET_COLORS.forEach { argb ->
+                        Box(
+                            Modifier
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(Color(argb))
+                                .border(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
+                                    CircleShape,
+                                )
+                                .clickable {
+                                    val h = FloatArray(3)
+                                    android.graphics.Color.colorToHSV(argb, h)
+                                    hue = h[0]; sat = h[1]; value = h[2]
+                                }
+                        )
+                    }
+                }
+
                 Spacer(Modifier.height(14.dp))
 
                 // ① 深浅方块：底色是当前色相 → 横向白给它去饱和 → 纵向黑给它压暗

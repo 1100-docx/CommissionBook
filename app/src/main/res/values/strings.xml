@@ -315,6 +315,12 @@
     <string name="settings_no_passcode">这台手机还没设锁屏密码，得先设一个才能用保护</string>
     <string name="common_ledger">账本</string>
     <string name="common_artist">画师</string>
+    <string name="form_recent_people">最近用过</string>
+    <string name="form_no_people_yet">还没有用过的人，直接输入名字就好</string>
+    <string name="form_no_match">没有这个人，直接输入就行</string>
+    <string name="form_new_contact">+ 新建联系人「%1$s」</string>
+    <string name="form_add_contact">补充联系方式</string>
+    <string name="form_contact_hint">联系方式（QQ / 微信 / 邮箱…）</string>
     <string name="common_new">新</string>
     <string name="settings_choose_mode">选择使用模式</string>
     <string name="settings_mode_subtitle">你主要用它做什么？以后随时能在设置里改</string>
@@ -739,4 +745,16 @@
     <string name="wm_blend_normal">正常</string>
     <string name="wm_blend_multiply">正片叠底</string>
     <string name="wm_blend_light_warn">这个颜色太浅，正片叠底会看不见，换个深色</string>
+    <!-- 正片叠底会自动调色（2026-12-08 重做） -->
+    <string name="wm_blend_auto_hint">正片叠底会自动把颜色压暗、深底补一层淡印，浅色也能用</string>
+
+    <!-- 水印：推荐不透明度（2026-12-08 加） -->
+    <string name="wm_rec_normal">推荐不透明度 20–40%%</string>
+    <string name="wm_rec_multiply">推荐不透明度 50–70%%</string>
+    <!-- 水印：常用颜色预设（2026-12-08 加） -->
+    <string name="wm_preset_colors">常用颜色</string>
+    <!-- 水印：两种模式 / 推荐浓淡 / 判断那句（2026-12-08 加） -->
+    <string name="wm_guide">正片叠底只把底压暗：浅色区域最清楚、深色区域会淡掉；想要整张图都看得清，用「正常」配浅色。</string>
+    <string name="help_wm_blend_title">水印两种模式 · 推荐浓淡 20–40%% / 50–70%%</string>
+    <string name="help_wm_blend_where">编辑那一单 → 参考图 → 水印 → 混合模式</string>
 </resources>

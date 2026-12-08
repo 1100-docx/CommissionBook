@@ -24,6 +24,13 @@ class AppState(private val context: Context) {
         private set
 
     /**
+     * 联系方式（2026-12-08 加，双端同键）：名字 → 一段联系方式。
+     * 跟 [notes] 分开存 —— 备注是随笔，联系方式要能一眼找到。
+     */
+    var contacts by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
+    /**
      * 画师图片备注（2026-10-11 加，**仅安卓**）：名字 → 图文件名列表。
      * Compose 状态 —— 详情页里加/删一张，画师卡片上的缩略图立刻跟着变。
      */
@@ -343,6 +350,7 @@ class AppState(private val context: Context) {
     fun reload() {
         items = store.loadCommissions()
         notes = store.loadNotes()
+        contacts = store.loadContacts()
         artistPhotos = store.loadArtistPhotos()
         artistCategories = store.loadCategories()
         storedCategoryDefs = store.loadCategoryDefs()
@@ -382,6 +390,7 @@ class AppState(private val context: Context) {
         }
 
         moved(notes)?.let { notes = it }
+        moved(contacts)?.let { contacts = it }
         moved(artistPhotos)?.let { artistPhotos = it }
         moved(artistCategories)?.let { artistCategories = it }
         moved(clientCategories)?.let { clientCategories = it }
@@ -391,6 +400,7 @@ class AppState(private val context: Context) {
     private fun persist() {
         store.saveCommissions(items)
         store.saveNotes(notes)
+        store.saveContacts(contacts)
         store.saveArtistPhotos(artistPhotos)
         store.saveCategories(artistCategories)
         // 清单：**只有他改过才落盘**（storedCategoryDefs != null）。
@@ -523,6 +533,28 @@ class AppState(private val context: Context) {
         notes = notes.toMutableMap().also { it[artist] = note }
         persist()
     }
+
+    /**
+     * 联系方式（2026-12-08 加）：按**人**记，不是按单记。
+     * 空字符串 = 把这个人留的联系方式清掉（键一起删，别留一条空串在备份里）。
+     */
+    fun setContact(artist: String, contact: String) {
+        val name = artist.trim()
+        if (name.isEmpty()) return
+        val v = contact.trim()
+        val next = contacts.toMutableMap()
+        if (v.isEmpty()) {
+            if (!next.containsKey(name)) return
+            next.remove(name)
+        } else {
+            if (next[name] == v) return
+            next[name] = v
+        }
+        contacts = next
+        persist()
+    }
+
+    fun contactOf(artist: String): String = contacts[artist.trim()].orEmpty()
 
     /**
      * 改名字（2026-10-08 加，跟 iOS 版同语义）。
@@ -659,9 +691,15 @@ class AppState(private val context: Context) {
          * 没有这个键 → null → **不动**本机自己的客户分类清单。
          */
         newClientCategoryDefs: List<ClientCategoryDef>? = null,
+        /**
+         * 联系方式（2026-12-08 加）。**可空**，语义跟 [newAvatars] 一致：
+         * 老备份 / 没有这个键的备份 → null → **不动**本机已经记下的联系方式。
+         */
+        newContacts: Map<String, String>? = null,
     ) {
         items = newItems
         notes = newNotes
+        if (newContacts != null) contacts = newContacts
         // ⚠️ 头像 **备份里有才灌**：老备份根本没有这个键，
         //    写成 `?: emptyMap()` 一股脑灌进去，恢复一份旧备份就会把现在的头像全清掉。
         if (newAvatars != null) Avatars.importBase64(newAvatars)
@@ -706,6 +744,8 @@ class AppState(private val context: Context) {
         // 客户分类（2026-10-16 加）：同样「没改过清单就传 null → 连键都不写」
         clientCategories = clientCategories,
         clientCategoryDefs = storedClientCategoryDefs,
+        // 联系方式（2026-12-08 加）：一条都没记 → 空表 → 连键都不写
+        contacts = contacts,
     )
 
     // MARK: - 屏幕上要用的几个数

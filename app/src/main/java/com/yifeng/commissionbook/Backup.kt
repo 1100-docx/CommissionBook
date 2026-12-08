@@ -65,6 +65,11 @@ data class BackupData(
      * ⚠️ 同样**可空**：没有 → null → 不动本机自己的清单。
      */
     val clientCategoryDefs: List<ClientCategoryDef>? = null,
+    /**
+     * 联系方式（2026-12-08 加，双端同键）：名字 → 一段联系方式。
+     * ⚠️ 同样**可空**：老备份没有这个键 → null → 恢复时不动本机已记下的联系方式。
+     */
+    val contacts: Map<String, String>? = null,
 )
 
 /**
@@ -125,10 +130,14 @@ object Backup {
          * （跟 artistCategoryDefs 一个规矩：老备份长什么样、新备份还长什么样）。
          */
         clientCategoryDefs: List<ClientCategoryDef>? = null,
+        /** 联系方式（2026-12-08 加，双端同键）：名字 → 一段联系方式。一个都没记就**连键都不写**。 */
+        contacts: Map<String, String> = emptyMap(),
     ): String {
         val root = JSONObject()
         root.put("commissions", Json.encodeCommissions(items, photoBytes))
         root.put("artistNotes", Json.encodeNotes(notes))
+        // 联系方式（2026-12-08 加）：一条都没记就**连键都不写**（老备份长什么样、新备份还长什么样）
+        if (contacts.isNotEmpty()) root.put("contacts", Json.encodeNotes(contacts))
         if (avatars.isNotEmpty()) {
             // 跟 [Json.encodeNotes] 一个写法：一个个 put，不用 `JSONObject(Map)` 那个构造器
             // （它的泛型签名在 Kotlin 这边不太听话，容易报一堆无谓的告警）
@@ -204,6 +213,15 @@ object Backup {
         val arr = root.optJSONArray("commissions") ?: JSONArray()
         val items = Json.decodeCommissions(arr, onPhoto)
         val notes = Json.decodeNotes(root.optJSONObject("artistNotes"))
+        // 联系方式（2026-12-08 加）：**有键才认**（没有 → null = 别动本机的）
+        val contacts = root.optJSONObject("contacts")?.let { o ->
+            val m = LinkedHashMap<String, String>()
+            for (k in o.keys()) {
+                val v = o.optString(k).trim()
+                if (v.isNotEmpty()) m[k] = v
+            }
+            m
+        }
         // ⚠️ `optJSONObject` 对「没有这个键」和「键是 null」都给 null ——
         //    正好就是我们要的「老备份」语义；真有一本空的那也等于没设，一样处理。
         val avatars = root.optJSONObject("artistAvatars")?.let { o ->
