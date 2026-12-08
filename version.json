@@ -1,8 +1,8 @@
 {
-  "versionCode": 138,
-  "versionName": "3.9.50",
-  "url": "https://raw.githubusercontent.com/1100-docx/CommissionBook/main/dist/CommissionBook_3.9.50.apk",
-  "size": 2527701,
-  "sha256": "11d1657e0cfaf5a5c943eec8dbc47c535a4206f4c9e7d1a266f64527fca44653",
-  "notes": "· 新增「已交付自动归档」：单子推到「已交付」就自动收进归档，账本页少一条。默认开着，设置在「账本」那一块，不想这样就关掉\n\n· 关掉以后还是老样子，什么时候归档你说了算\n\n· 手动「放回列表」的单子不会被再自动塞回去 —— 只有「刚变成已交付」那一下才会收\n\n· 其余照旧：老备份照样能读，数据格式一个字没动（这个开关只存在本机）"
+  "versionCode": 139,
+  "versionName": "3.9.51",
+  "url": "https://raw.githubusercontent.com/1100-docx/CommissionBook/main/dist/CommissionBook_3.9.51.apk",
+  "size": 2527703,
+  "sha256": "1b826857004e57f743ddcf993e595f6d53d525b31ea65e5083115ffd5bcc82bd",
+  "notes": "· 新增「已交付自动归档」：单子推到「已交付」就自动收进归档，账本页少一条。默认开着，设置在「账本」那一块，不想这样就关掉\n\n· 关掉以后还是老样子，什么时候归档你说了算\n\n· 手动「放回列表」的单子不会被再自动塞回去 —— 只有「刚变成已交付」那一下才会收\n\n· 其余照旧：老备份照样能读，数据格式一个字没动（这个开关只存在本机）\n\n· 修掉一个很难打字的毛病：新建订单时那个名字框，以前每敲一个字输入法就自己收起来（现在能一口气打完了）"
 }
