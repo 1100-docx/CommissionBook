@@ -5,6 +5,33 @@ import UIKit
 import LocalAuthentication
 import BackgroundTasks
 
+// MARK: - 已交付自动归档（2026-12-08 加，逸风提的）
+
+/// 一个单子推到「已交付」就自动收进归档，账本页少一条。
+///
+/// ⚠️ **默认是开的**，所以不能用 `UserDefaults.standard.bool(forKey:)` 读 ——
+///    没存过这个键时它返回 false，会把「默认开」读成「关」。
+///    这里用 `object(forKey:) == nil` 判断「从没设置过」→ 当 true。
+/// ⚠️ 跟安卓同一个键名（autoArchiveDelivered），两端口径一致。
+/// ⚠️ 只在**刚变成**已交付那一刻自动归档：改别的字段、或他自己手动解除归档之后，
+///    都不会被再塞回去（不然「放回列表」这个动作等于没有）。
+enum AutoArchive {
+    static let key = "autoArchiveDelivered"
+
+    static var enabled: Bool {
+        get {
+            if UserDefaults.standard.object(forKey: key) == nil { return true }
+            return UserDefaults.standard.bool(forKey: key)
+        }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
+
+    /// 这次改动是不是「刚刚变成已交付」—— 是的话要不要顺手归档
+    static func shouldArchive(from old: CommissionStatus?, to new: CommissionStatus) -> Bool {
+        new == .delivered && old != .delivered && enabled
+    }
+}
+
 // MARK: - 每周自动备份排期
 /// 设置页的开关直接写 UserDefaults（key: autoBackupEnabled），
 /// 这里提供 schedule()/cancel() 供开关变化时手动调用。

@@ -786,9 +786,15 @@ struct CommissionListView: View {
             if let next = nextStatus(item) {
                 Button {
                     if let i = items.firstIndex(where: { $0.id == item.id }) {
+                        let before = items[i].status
                         items[i].status = next
                         // ③ 推到「已交付」→ ② 来一下小庆祝
                         if next == .delivered { celebrate = true }
+                        // 已交付自动归档（2026-12-08 加，设置里可关）：
+                        // 只在这一下「刚变成已交付」时归档，退回去再推回来也算一次新的
+                        if AutoArchive.shouldArchive(from: before, to: next) {
+                            items[i].archived = true
+                        }
                     }
                 } label: {
                     Label(mode.statusText(next), systemImage: "arrow.right.circle")

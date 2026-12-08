@@ -961,3 +961,5 @@
 "联系方式（QQ / 微信 / 邮箱…）" = "Contact (QQ / WeChat / email…)";
 "+ 新建画师「%@」" = "+ New artist “%@”";
 "+ 新建客户「%@」" = "+ New client “%@”";
+"已交付自动归档" = "Auto-archive delivered";
+"推到「已交付」的单子会自动收进归档，不用再自己点一次。关掉它就还是老样子 —— 什么时候归档由你决定。" = "Anything moved to Delivered is filed into the archive for you, so you don't have to do it by hand. Turn it off and archiving stays manual.";

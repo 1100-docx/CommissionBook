@@ -96,6 +96,11 @@ struct SettingsView: View {
     // 自动备份：开关。存的是 UserDefaults，BackupScheduler 读的是同一个 key ——
     // 这样设置页只管「拨开关」，排期/取消交给它去做。
     @AppStorage("autoBackupEnabled") private var autoBackup = false
+
+    /// 已交付自动归档（2026-12-08 加）。默认 **true** ——
+    /// `@AppStorage` 的默认值只在「没存过这个键」时生效，正好保证老用户升级上来就是开着。
+    /// 真正的读口在 `AutoArchive.enabled`（那边还得处理「没存过 = true」这个语义）。
+    @AppStorage(AutoArchive.key) private var autoArchiveDelivered = true
     /// 不显示功能描述（2026-11-05 加，逸风要的总开关）
     ///
     /// 他原话：「给功能描述加一个总开关，显示为不显示功能描述，默认开启，
@@ -488,6 +493,20 @@ struct SettingsView: View {
                 } footer: {
                     if !hideDescriptions {
                         Text("选「关」就完全不震；轻 / 中 / 重 管的是震多重。点 App 里任意一个按钮都会震，不用一个一个去开。")
+                    }
+                }
+
+                // MARK: 账本
+                //
+                // 2026-12-08 加（逸风提的）：「已交付自动归档」。
+                // 默认**开** —— 交付完自动收进归档，账本页少一条；不想这样的关掉就还是手动归档。
+                Section {
+                    Toggle("已交付自动归档", isOn: $autoArchiveDelivered)
+                } header: {
+                    Text("账本")
+                } footer: {
+                    if !hideDescriptions {
+                        Text("推到「已交付」的单子会自动收进归档，不用再自己点一次。关掉它就还是老样子 —— 什么时候归档由你决定。")
                     }
                 }
 
@@ -978,6 +997,13 @@ struct SettingsView: View {
                   section: String(localized: "显示"),
                   keywords: "说明 描述 隐藏 简洁 干净 收起",
                   kind: .toggle($hideDescriptions)),
+
+            // 已交付自动归档（2026-12-08 加）—— 新设置项必须登记，不然搜不到
+            .init(id: "autoArchive",
+                  title: String(localized: "已交付自动归档"),
+                  section: String(localized: "账本"),
+                  keywords: "归档 自动 已交付 收起 收起来 隐藏 archive auto delivered",
+                  kind: .toggle($autoArchiveDelivered)),
 
             .init(id: "mode",
                   title: String(localized: "使用模式"),

@@ -527,6 +527,10 @@ struct CommissionFormView: View {
         let d = Double(depositText) ?? 0
         let dl: Date? = hasDeadline ? deadline : nil
 
+        // 已交付自动归档（2026-12-08 加）：**只在刚变成已交付**那一刻归档 ——
+        // 改别的字段不会把人手动放回列表的单子又收起来
+        let autoArchiveNow = AutoArchive.shouldArchive(from: editing?.status, to: status)
+
         if let e = editing, let i = items.firstIndex(where: { $0.id == e.id }) {
             // 改原来那条
             items[i].artist = artist
@@ -547,10 +551,13 @@ struct CommissionFormView: View {
             items[i].wmBlend = wmBlend
             // 使用权等级（2026-10-09 加，#6）
             items[i].usage = usage
+            if autoArchiveNow { items[i].archived = true }
         } else {
             // 加一条新的 —— 归当前模式；编辑老条目时保持它原来的归属
             items.append(Commission(artist: artist, title: title, total: t,
                                     deposit: d, status: status, date: .now,
+                                    // 新建时就直接标成「已交付」→ 一样按开关归档
+                                    archived: AutoArchive.shouldArchive(from: nil, to: status),
                                     deadline: dl, slot: hasDeadline ? slot : .none,
                                     note: note, mode: mode,
                                     photos: photos,
