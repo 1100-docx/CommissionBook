@@ -327,7 +327,8 @@ System: Android %4$s (API %5$s)
     <string name="form_recent_people">Recently used</string>
     <string name="form_no_people_yet">Nobody here yet - just type a name</string>
     <string name="form_no_match">No match - just keep typing</string>
-    <string name="form_new_contact">+ New contact “%1$s”</string>
+    <string name="form_new_artist">+ New artist “%1$s”</string>
+    <string name="form_new_client">+ New client “%1$s”</string>
     <string name="form_add_contact">Add contact details</string>
     <string name="form_contact_hint">Contact (QQ / WeChat / email…)</string>
     <string name="common_new">New</string>

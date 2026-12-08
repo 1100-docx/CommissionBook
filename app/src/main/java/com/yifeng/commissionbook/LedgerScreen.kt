@@ -1484,8 +1484,13 @@ fun EditSheet(
                         HorizontalDivider()
                         DropdownMenuItem(
                             text = {
+                                // 文案跟模式走（买家=画师 / 画师=客户），不许写死「联系人」
                                 Text(
-                                    AppCtx.s(R.string.form_new_contact, typedName),
+                                    AppCtx.s(
+                                        if (mode == AppMode.BUYER) R.string.form_new_artist
+                                        else R.string.form_new_client,
+                                        typedName
+                                    ),
                                     fontSize = 15.sp,
                                     color = MaterialTheme.colorScheme.primary,
                                 )

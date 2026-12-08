@@ -3,7 +3,10 @@
 """发版打包：把 APK 复制进 dist/，并重建仓库根目录的 version.json（App 检查更新就读它）。"""
 import hashlib, json, pathlib, shutil, sys
 
-repo = pathlib.Path.home() / "Developer/AndroidLearning/CommissionBook"
+# ⚠️ 2026-12-08 修：工程从 ~/Developer 挪进 iCloud 之后，原来写死的 home 路径就找不到了
+#    （报错 FileNotFoundError: .../Developer/AndroidLearning/CommissionBook/dist）。
+#    改成「按这个脚本自己的位置往上找工程根」—— 挪到哪都不会再断。
+repo = pathlib.Path(__file__).resolve().parent.parent
 apk = repo / "app/build/outputs/apk/release/app-release.apk"
 dist = repo / "dist"
 dist.mkdir(exist_ok=True)

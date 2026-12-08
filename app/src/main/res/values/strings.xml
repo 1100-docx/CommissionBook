@@ -318,7 +318,8 @@
     <string name="form_recent_people">最近用过</string>
     <string name="form_no_people_yet">还没有用过的人，直接输入名字就好</string>
     <string name="form_no_match">没有这个人，直接输入就行</string>
-    <string name="form_new_contact">+ 新建联系人「%1$s」</string>
+    <string name="form_new_artist">+ 新建画师「%1$s」</string>
+    <string name="form_new_client">+ 新建客户「%1$s」</string>
     <string name="form_add_contact">补充联系方式</string>
     <string name="form_contact_hint">联系方式（QQ / 微信 / 邮箱…）</string>
     <string name="common_new">新</string>
