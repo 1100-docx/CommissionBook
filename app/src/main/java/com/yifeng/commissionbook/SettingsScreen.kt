@@ -855,7 +855,8 @@ fun SettingsScreen(
                                 subtitle = if (hideDesc) null else AppCtx.s(R.string.settings_update_check_desc, versionName),
                                 icon = Icons.Outlined.SystemUpdate,
                                 onClick = {
-                                    updateScope.launch { doCheck(context, prefs) { updateStatus = it } }
+                                    // 手动点 = 他明确要，忽略之前「跳过这个版本」的记录
+                                    updateScope.launch { doCheck(context, prefs, ignoreSkip = true) { updateStatus = it } }
                                 },
                             )
                             GroupRow(

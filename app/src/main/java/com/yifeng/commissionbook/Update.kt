@@ -379,6 +379,17 @@ sealed class UpdateStatus {
 suspend fun doCheck(
     context: Context,
     prefs: Prefs,
+    /**
+     * 忽略「跳过这个版本」这条记录（2026-12-09 加）。
+     *
+     * ⚠️ 为什么必须加这个参数：`skippedUpdateCode` 一存，同一个版本号**永远**不再提示，
+     *    连设置里手动点「检查更新」也被这条规则挡掉 —— 用户一旦手滑点过「跳过」，
+     *    就**再也没法**装那个版本了（真有用户这么卡住：跳过了修输入法 Bug 的那一版）。
+     *    所以：**手动点检查更新 = 用户明确要，必须忽略跳过**；只有启动时那次静默检查才认跳过。
+     */
+    ignoreSkip: Boolean = false,
+    // ⚠️ 顺序有讲究：`onStatus` 必须留在**最后**，否则满地的 `doCheck(...) { … }`
+    //    尾随 lambda 会绑到 ignoreSkip 这个 Boolean 上，编译直接炸（2026-12-09 踩过）。
     onStatus: (UpdateStatus) -> Unit,
 ): UpdateStatus {
     onStatus(UpdateStatus.Checking)
@@ -392,8 +403,9 @@ suspend fun doCheck(
     val out = when {
         r == null -> UpdateStatus.Failed
         r.versionCode <= Updater.currentCode(context) -> UpdateStatus.UpToDate
-        // 用户说过「跳过这个版本」就别再拿它烦他（下一个版本的号更大，自然又会提示）
-        r.versionCode == prefs.skippedUpdateCode -> UpdateStatus.UpToDate
+        // 用户说过「跳过这个版本」就别再拿它烦他（下一个版本的号更大，自然又会提示）。
+        // ⚠️ 但**手动检查时不算数**（ignoreSkip）—— 否则手滑点过跳过就再也装不上了
+        !ignoreSkip && r.versionCode == prefs.skippedUpdateCode -> UpdateStatus.UpToDate
         else -> UpdateStatus.Available(r)
     }
     onStatus(out)
@@ -475,7 +487,7 @@ fun UpdateDialog(
         is UpdateStatus.Failed -> AlertDialog(
             onDismissRequest = { onStatus(null) },
             confirmButton = {
-                TextButton(onClick = { scope.launch { doCheck(context, prefs, onStatus) } }) {
+                TextButton(onClick = { scope.launch { doCheck(context, prefs, ignoreSkip = true, onStatus = onStatus) } }) {
                     Text(AppCtx.s(R.string.settings_update_retry))
                 }
             },
