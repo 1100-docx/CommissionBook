@@ -168,7 +168,10 @@ struct CommissionFormView: View {
                 // 名字：**可输入 + 可选择**（2026-12-08 加，见上面 knownNames 的说明）。
                 // 右边那颗箭头 = 「弹出最近用过的 5 个人」；直接打字 = 实时筛选。
                 HStack(spacing: 8) {
+                    // .frame(maxWidth:) 是必须的：SaneTextField 背后是 UITextField，
+                    // 不给约束的话它按「内在宽度」缩成一小截，右边留一大片空白
                     SaneTextField(text: $artist, placeholder: mode.other)
+                        .frame(maxWidth: .infinity)
                     Button {
                         withAnimation(.snappy(duration: 0.16)) { showNameList.toggle() }
                     } label: {
