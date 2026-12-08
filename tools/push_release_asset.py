@@ -70,49 +70,59 @@ def sha256_of(path):
 
 
 def main():
+    # 2026-12-08 改：**一次能传好几个附件**（安卓 APK + iOS IPA 一起更新），
+    # 以前只收一个路径 —— 传完 IPA 会顺手把 APK 删掉，两边轮流跑就成了互相打架。
+    # 现在的规矩：凡是「不在这次名单里」的旧附件一律删，名单里的同名附件先删再传。
     if len(sys.argv) < 2:
-        raise SystemExit("用法：push_release_asset.py <ipa路径>")
-    ipa = os.path.abspath(sys.argv[1])
-    name = os.path.basename(ipa)
-    size = os.path.getsize(ipa)
-    local_sha = sha256_of(ipa)
-    print(f"本地：{name}  {size} 字节  sha256={local_sha}")
+        raise SystemExit("用法：push_release_asset.py <文件1> [文件2 …]")
+    files = [os.path.abspath(a) for a in sys.argv[1:]]
+    names = {os.path.basename(f) for f in files}
+    for f in files:
+        print(f"本地：{os.path.basename(f)}  {os.path.getsize(f)} 字节  sha256={sha256_of(f)}")
 
     status, rel = retry(lambda: req(f"{API}/repos/{OWNER}/{REPO}/releases/tags/{TAG}"), "取 release")
     rid = rel["id"]
     print(f"release {TAG} id={rid}  现有附件 {len(rel['assets'])} 个")
     for a in rel["assets"]:
         print(f"  · {a['name']}  {a['size']} 字节  digest={a.get('digest')}")
-        if a["name"] == name:
-            print(f"  同名附件先删掉（要重新传）")
-            retry(lambda: req(f"{API}/repos/{OWNER}/{REPO}/releases/assets/{a['id']}", method="DELETE"), "删旧同名")
-            continue
-        retry(lambda: req(f"{API}/repos/{OWNER}/{REPO}/releases/assets/{a['id']}", method="DELETE"), f"删 {a['name']}")
+        retry(lambda: req(f"{API}/repos/{OWNER}/{REPO}/releases/assets/{a['id']}", method="DELETE"),
+              f"删 {a['name']}")
         print(f"  已删 {a['name']}")
 
-    with open(ipa, "rb") as fh:
-        blob = fh.read()
-    print(f"上传 {name} …（{size} 字节，可能要几分钟）")
-    status, asset = retry(
-        lambda: req(
-            f"{UPLOADS}/repos/{OWNER}/{REPO}/releases/{rid}/assets?name={urllib.parse.quote(name)}",
-            method="POST", data=blob,
-            extra={"Content-Type": "application/octet-stream"}, timeout=600,
-        ),
-        "上传", attempts=3,
-    )
-    print(f"上传返回 {status}  state={asset['state']}  size={asset['size']}")
+    for f in files:
+        name = os.path.basename(f)
+        size = os.path.getsize(f)
+        with open(f, "rb") as fh:
+            blob = fh.read()
+        print(f"上传 {name} …（{size} 字节，可能要几分钟）")
+        status, asset = retry(
+            lambda: req(
+                f"{UPLOADS}/repos/{OWNER}/{REPO}/releases/{rid}/assets?name={urllib.parse.quote(name)}",
+                method="POST", data=blob,
+                extra={"Content-Type": "application/octet-stream"}, timeout=600,
+            ),
+            f"上传 {name}", attempts=3,
+        )
+        print(f"  返回 {status}  state={asset['state']}  size={asset['size']}")
 
     # 核对：远端 digest 形如 sha256:xxxx
     status, rel2 = retry(lambda: req(f"{API}/repos/{OWNER}/{REPO}/releases/tags/{TAG}"), "复查 release")
-    ok = False
-    for a in rel2["assets"]:
-        digest = (a.get("digest") or "").replace("sha256:", "")
-        match = digest == local_sha
-        print(f"  远端 {a['name']}  {a['size']} 字节  digest={digest or '(无)'}  {'✅一致' if match else '❌不一致'}")
-        ok = ok or (a["name"] == name and match and a["size"] == size)
-    print("结论：" + ("附件与本地逐字节一致 ✅" if ok else "⚠️ 没核对上，需要人工确认"))
-    return 0 if ok else 1
+    ok_all = True
+    for f in files:
+        name = os.path.basename(f)
+        size = os.path.getsize(f)
+        local_sha = sha256_of(f)
+        hit = next((a for a in rel2["assets"] if a["name"] == name), None)
+        if not hit:
+            print(f"  ❌ 远端没有 {name}")
+            ok_all = False
+            continue
+        digest = (hit.get("digest") or "").replace("sha256:", "")
+        match = digest == local_sha and hit["size"] == size
+        print(f"  远端 {name}  {hit['size']} 字节  digest={digest or '(无)'}  {'✅一致' if match else '❌不一致'}")
+        ok_all = ok_all and match
+    print("结论：" + ("附件与本地逐字节一致 ✅" if ok_all else "⚠️ 没对上，需要人工确认"))
+    return 0 if ok_all else 1
 
 
 if __name__ == "__main__":
