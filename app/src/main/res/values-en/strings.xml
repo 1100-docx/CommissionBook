@@ -740,4 +740,8 @@ System: Android %4$s (API %5$s)
     <string name="settings_search_hint">Search settings: backup, privacy, reminders…</string>
     <!-- 2026-11-19 设置页搜索 -->
     <string name="settings_search_none">No matching setting. Try another word: backup, privacy, reminders, language…</string>
+    <string name="wm_blend_label">Blend mode</string>
+    <string name="wm_blend_normal">Normal</string>
+    <string name="wm_blend_multiply">Multiply</string>
+    <string name="wm_blend_light_warn">This colour is too light - multiply will make it invisible. Pick a darker one.</string>
 </resources>

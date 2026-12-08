@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -54,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -62,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -405,11 +408,20 @@ fun PhotoViewer(
                                         )
                                     }
                                     if (layer != null) {
-                                        Image(
-                                            bitmap = layer.asImageBitmap(),
-                                            contentDescription = null,
-                                            modifier = Modifier.fillMaxSize(),
-                                        )
+                                        // 混合模式（2026-12-07 加）：水印层本身是一张**透明**的图，
+                                        // 正片叠底必须发生在「盖到照片上」这一步 ——
+                                        // 也就是 drawImage 的 blendMode，而不是画水印时。
+                                        // （透明底上直接画 MULTIPLY 会得到 alpha=0，等于什么都没画，
+                                        //   见 Watermark.drawImpl 那段注释）
+                                        val blend = if (watermark.blend == WatermarkBlend.MULTIPLY)
+                                            BlendMode.Multiply else BlendMode.SrcOver
+                                        Canvas(Modifier.fillMaxSize()) {
+                                            drawImage(
+                                                image = layer.asImageBitmap(),
+                                                dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                                                blendMode = blend,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -463,26 +475,33 @@ fun PhotoHint(text: String) {
  * 底色调成中性灰是有意的：白色水印、黑色水印在这块底上都看得出来。
  */
 @Composable
-fun WmPreviewCard(text: String, colorArgb: Int, percent: Int) {
-    val style = Watermark.styleOf(text, colorArgb, percent)
+fun WmPreviewCard(text: String, colorArgb: Int, percent: Int,
+                  blend: WatermarkBlend = WatermarkBlend.NORMAL) {
+    val style = Watermark.styleOf(text, colorArgb, percent, blend)
     val density = LocalDensity.current
     val wPx = with(density) { 320.dp.toPx() }.toInt().coerceAtLeast(1)
     val hPx = with(density) { 130.dp.toPx() }.toInt().coerceAtLeast(1)
     val layer = remember(wPx, hPx, style) { Watermark.overlay(wPx, hPx, style) }
+    // 正片叠底要跟**灰底**合成，所以灰底和这层水印必须画在**同一个画布**里 ——
+    // 分两层（Box 背景 + 上面一个 Canvas）的话，Canvas 会自己成一个图层，
+    // multiply 就只剩透明底可乘了，等于白配。
+    val layerBlend = if (blend == WatermarkBlend.MULTIPLY) BlendMode.Multiply else BlendMode.SrcOver
 
     Box(
         Modifier
             .fillMaxWidth()
             .height(130.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF8A93A0))
     ) {
-        if (layer != null) {
-            Image(
-                bitmap = layer.asImageBitmap(),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-            )
+        Canvas(Modifier.fillMaxSize()) {
+            drawRect(Color(0xFF8A93A0))
+            if (layer != null) {
+                drawImage(
+                    image = layer.asImageBitmap(),
+                    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                    blendMode = layerBlend,
+                )
+            }
         }
     }
 }

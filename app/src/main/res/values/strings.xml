@@ -735,4 +735,8 @@
     <string name="settings_search_hint">搜设置项：备份、隐私、提醒…</string>
     <!-- 2026-11-19 设置页搜索 -->
     <string name="settings_search_none">没找到匹配的设置项，换个词试试：备份、隐私、提醒、语言…</string>
+    <string name="wm_blend_label">混合模式</string>
+    <string name="wm_blend_normal">正常</string>
+    <string name="wm_blend_multiply">正片叠底</string>
+    <string name="wm_blend_light_warn">这个颜色太浅，正片叠底会看不见，换个深色</string>
 </resources>

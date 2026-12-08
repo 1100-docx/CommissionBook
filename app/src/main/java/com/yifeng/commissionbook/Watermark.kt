@@ -3,6 +3,8 @@ package com.yifeng.commissionbook
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.Typeface
 import kotlin.math.hypot
 
@@ -24,11 +26,35 @@ import kotlin.math.hypot
  *    它得能被单独读、单独想清楚；设置从外面传进来（见 [WatermarkStyle]）。
  */
 
+/**
+ * 水印的混合模式（2026-12-07 加，群里 星辉Xinghui 提的：「可以选择两种模式，
+ * 一种正常，一种正片叠底」，筱樾回「行」，并明确「两端都改」）。
+ *
+ * · [NORMAL]   —— 原来那套：半透明字直接盖在图上
+ * · [MULTIPLY] —— 正片叠底：只有比底色**深**的部分才显现，浅色会被吃掉。
+ *   白字 + 正片叠底 = 看不见（白色乘任何颜色都不变），所以这档要**配深色**用，
+ *   编辑器里会当场提醒（见 [Watermark.needsDarkerColorForMultiply]）。
+ *
+ * 存盘用 [key]（英文小写），跟 `usage` / `slot` 一个规矩：界面文案怎么改都不动数据。
+ * ⚠️ 跟 iOS 的 `wmBlend` 逐字对齐（那边是 `WatermarkBlend: String`，值同样是
+ *    `normal` / `multiply`）—— 一份备份过一遍另一端的 App 不能把模式改掉。
+ */
+enum class WatermarkBlend(val key: String) {
+    NORMAL("normal"),
+    MULTIPLY("multiply");
+
+    companion object {
+        /** 认不出来（老备份 / 别人手改的）一律当正常，绝不崩 */
+        fun of(key: String?): WatermarkBlend = entries.firstOrNull { it.key == key } ?: NORMAL
+    }
+}
+
 /** 水印那一套参数（谁传进来谁负责存：设置页一份默认值，单条约稿要单独改就自己带一份） */
 data class WatermarkStyle(
     val text: String,
     val colorArgb: Int,
     val percent: Int,
+    val blend: WatermarkBlend = WatermarkBlend.NORMAL,
 )
 
 object Watermark {
@@ -48,11 +74,29 @@ object Watermark {
     fun active(enabled: Boolean, text: String): Boolean = enabled && text.isNotBlank()
 
     /** 内容空着的默认那一套（给预览用，省得到处判 null） */
-    fun styleOf(text: String, colorArgb: Int, percent: Int) = WatermarkStyle(
+    fun styleOf(text: String, colorArgb: Int, percent: Int,
+                blend: WatermarkBlend = WatermarkBlend.NORMAL) = WatermarkStyle(
         text = text,
         colorArgb = colorArgb,
         percent = percent.coerceIn(MIN_PERCENT, MAX_PERCENT),
+        blend = blend,
     )
+
+    /**
+     * 这个颜色有多亮（0…1）。
+     *
+     * ⚠️ 白色 / 接近白 + 正片叠底 = **完全看不见**（白乘任何颜色都不变）。
+     *    安卓和 iOS 都实测过：那张三格对照图里白字叠底直接消失。
+     *    所以编辑器要拿这个当场提醒用户换深色，而不是等他自己发现「水印坏了」。
+     */
+    fun brightness(argb: Int): Float {
+        val r = (argb shr 16) and 0xFF
+        val g = (argb shr 8) and 0xFF
+        val b = argb and 0xFF
+        return (0.299f * r + 0.587f * g + 0.114f * b) / 255f
+    }
+
+    fun needsDarkerColorForMultiply(argb: Int): Boolean = brightness(argb) > 0.72f
 
     /** 字号：按**短边**的 1/10 算 —— 大图上不至于小得像蚂蚁，小图上不至于糊满整张 */
     private fun textSize(w: Float, h: Float): Float = (minOf(w, h) / 10f).coerceAtLeast(12f)
@@ -68,8 +112,26 @@ object Watermark {
 
     /** 把水印铺到画布上（画布尺寸 = w × h） */
     fun draw(canvas: Canvas, w: Float, h: Float, style: WatermarkStyle) {
+        drawImpl(canvas, w, h, style, applyMultiply = false)
+    }
+
+    /**
+     * 两个入口共用这一份画法。
+     *
+     * ⚠️ [applyMultiply] 只在 [stamp]（往**不透明**的照片副本上烧）时才给 true。
+     *    原因：`PorterDuff.Mode.MULTIPLY` 的公式是 `[Sa * Da, Sc * Dc]` ——
+     *    底是**透明**的时候 `Da = 0`，结果整块 alpha 也是 0，等于**什么都没画**。
+     *    而 [overlay] 那张水印层天生就是透明底，所以那边绝不能开 MULTIPLY：
+     *    它必须画成一张普通的水印层，正片叠底交给**盖到照片上那一刻**去做
+     *    （Compose 那边 `drawImage(blendMode = BlendMode.Multiply)`，见 PhotoViews.kt）。
+     */
+    private fun drawImpl(canvas: Canvas, w: Float, h: Float, style: WatermarkStyle,
+                         applyMultiply: Boolean) {
         if (style.text.isBlank() || w <= 0f || h <= 0f) return
         val paint = paintFor(w, h, style.colorArgb, style.percent)
+        if (applyMultiply && style.blend == WatermarkBlend.MULTIPLY) {
+            paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.MULTIPLY)
+        }
 
         val tw = paint.measureText(style.text)
         val fm = paint.fontMetrics
@@ -107,7 +169,8 @@ object Watermark {
     fun stamp(src: Bitmap, style: WatermarkStyle): Bitmap {
         if (style.text.isBlank()) return src
         val out = src.copy(Bitmap.Config.ARGB_8888, true) ?: return src
-        draw(Canvas(out), out.width.toFloat(), out.height.toFloat(), style)
+        // 这里底是**实心照片**，可以放心用 MULTIPLY（见 drawImpl 那段为什么）
+        drawImpl(Canvas(out), out.width.toFloat(), out.height.toFloat(), style, applyMultiply = true)
         return out
     }
 

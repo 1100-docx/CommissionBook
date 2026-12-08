@@ -330,6 +330,15 @@ data class Commission(
     var wmPercent: Int = Watermark.DEFAULT_PERCENT,
 
     /**
+     * 水印混合模式（2026-12-07 加）：存 [WatermarkBlend.key]（`normal` / `multiply`）。
+     *
+     * ⚠️ 键名跟 iOS 的 `wmBlend` **逐字一致**，值也一致 —— 一份备份过一遍另一端的
+     *    App 不能把模式悄悄改回「正常」。
+     * ⚠️ 老数据没有这个键 → 默认 `normal`：存量条目升级上来观感一个字不变。
+     */
+    var wmBlend: WatermarkBlend = WatermarkBlend.NORMAL,
+
+    /**
      * 使用权等级（2026-10-09 加，#6）。存的是 [UsageRight.key]。
      *
      * ⚠️ 老数据没有 `usage` 这个键 → 默认 `"none"`（未指定），
@@ -353,7 +362,7 @@ data class Commission(
      */
     val watermark: WatermarkStyle?
         get() = if (Watermark.active(wmOn, wmText)) {
-            Watermark.styleOf(wmText, wmColorArgb, wmPercent)
+            Watermark.styleOf(wmText, wmColorArgb, wmPercent, wmBlend)
         } else {
             null
         }
@@ -455,6 +464,9 @@ object Json {
                 o.put("wmText", c.wmText)
                 o.put("wmColor", c.wmColorArgb)
                 o.put("wmPercent", c.wmPercent)
+                // 只在真是正片叠底时才写这个键 —— 跟「一张都没挂就不写 artistPhotos」
+                // 一个规矩：老备份长什么样、新备份还长什么样，不凭空多出字段。
+                if (c.wmBlend != WatermarkBlend.NORMAL) o.put("wmBlend", c.wmBlend.key)
             }
             arr.put(o)
         }
@@ -509,6 +521,9 @@ object Json {
                     wmText = o.optString("wmText"),
                     wmColorArgb = o.optInt("wmColor", Watermark.DEFAULT_COLOR),
                     wmPercent = o.optInt("wmPercent", Watermark.DEFAULT_PERCENT),
+                    // 混合模式（2026-12-07 加）。老数据 / iOS 老版本没这个键 → 正常。
+                    // 认不出来的值也一律当正常（不抛异常、不丢整条）。
+                    wmBlend = WatermarkBlend.of(o.optString("wmBlend")),
                     // 使用权等级（2026-10-09 加）。老数据 / iOS 老版本没这个键 → 未指定。
                     // 认不出来的值也一律当未指定（不抛异常、不丢整条）。
                     usage = UsageRight.from(o.optString("usage").ifBlank { UsageRight.NONE.key }).key,

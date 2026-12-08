@@ -731,4 +731,8 @@
     <string name="settings_search_hint">搜設定項：備份、隱私、提醒…</string>
     <!-- 2026-11-19 设置页搜索 -->
     <string name="settings_search_none">沒找到符合的設定項，換個詞試試：備份、隱私、提醒、語言…</string>
+    <string name="wm_blend_label">混合模式</string>
+    <string name="wm_blend_normal">正常</string>
+    <string name="wm_blend_multiply">正片疊底</string>
+    <string name="wm_blend_light_warn">這個顏色太淺，正片疊底會看不見，換個深色</string>
 </resources>

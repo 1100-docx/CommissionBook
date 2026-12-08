@@ -72,6 +72,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -1283,6 +1284,8 @@ fun EditSheet(
     var wmText by remember { mutableStateOf(wmSeed?.wmText ?: "") }
     var wmColor by remember { mutableStateOf(wmSeed?.wmColorArgb ?: Watermark.DEFAULT_COLOR) }
     var wmPercent by remember { mutableStateOf(wmSeed?.wmPercent ?: Watermark.DEFAULT_PERCENT) }
+    // 混合模式（2026-12-07 加）：老单子没这个字段 → 默认「正常」，观感一个字不变
+    var wmBlend by remember { mutableStateOf(wmSeed?.wmBlend ?: WatermarkBlend.NORMAL) }
     var showColorPicker by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -1542,6 +1545,40 @@ fun EditSheet(
                     )
                 }
 
+                // 混合模式（2026-12-07 加，群里 星辉Xinghui 提的「正常 / 正片叠底」）。
+                // 两颗 FilterChip 就够了 —— 只有两档，不值得再拉一个对话框。
+                Text(AppCtx.s(R.string.wm_blend_label), fontSize = 14.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        WatermarkBlend.NORMAL to R.string.wm_blend_normal,
+                        WatermarkBlend.MULTIPLY to R.string.wm_blend_multiply,
+                    ).forEach { (b, labelRes) ->
+                        FilterChip(
+                            selected = wmBlend == b,
+                            onClick = { wmBlend = b },
+                            label = { Text(AppCtx.s(labelRes), fontSize = 13.sp) },
+                        )
+                    }
+                }
+                // 白字 + 正片叠底 = 看不见（白色乘任何颜色都不变）。
+                // 两头都实测过：iOS 那张三格对照图里白字叠底直接消失。当场提醒，别等他自己发现。
+                if (wmBlend == WatermarkBlend.MULTIPLY && Watermark.needsDarkerColorForMultiply(wmColor)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Outlined.Warning,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            AppCtx.s(R.string.wm_blend_light_warn),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
+                }
+
                 // 不透明度：滑块 + 右边把数值写出来（逸风：「滑块或者数值」→ 两个都给，
                 // 拖着看效果、也能一眼读到具体是百分之几）
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1563,7 +1600,7 @@ fun EditSheet(
                 }
 
                 // 小样：灰底上盖一层真水印（跟看图页、分享出去那套是同一个函数）
-                WmPreviewCard(text = wmText.trim(), colorArgb = wmColor, percent = wmPercent)
+                WmPreviewCard(text = wmText.trim(), colorArgb = wmColor, percent = wmPercent, blend = wmBlend)
                 PhotoHint(
                     if (wmText.isBlank()) AppCtx.s(R.string.wm_empty_hint)
                     else AppCtx.s(R.string.wm_hint)
@@ -1592,6 +1629,7 @@ fun EditSheet(
                             wmText = wmText.trim(),
                             wmColorArgb = wmColor,
                             wmPercent = wmPercent,
+                            wmBlend = wmBlend,
                             // 使用权等级（2026-10-09 加，#6）：存的是 key（英文小写），跟语言无关
                             usage = usage.key,
                             // 交付时段（2026-10-16 加）：存 key（英文小写，跟 iOS 一致）。
@@ -1617,7 +1655,7 @@ fun EditSheet(
             onDismiss = { viewerAt = null },
             // 这一单的水印（开关没开 / 内容空着 → null，看图页就什么都不盖）
             watermark = if (Watermark.active(wmOn, wmText)) {
-                Watermark.styleOf(wmText.trim(), wmColor, wmPercent)
+                Watermark.styleOf(wmText.trim(), wmColor, wmPercent, wmBlend)
             } else {
                 null
             },
