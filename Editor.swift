@@ -226,7 +226,10 @@ struct CommissionFormView: View {
                                     contactOpen = true
                                 }
                             } label: {
-                                Label(String(format: String(localized: "+ 新建联系人「%@」"), typedName),
+                                // 文案跟模式走（买家=画师 / 画师=客户），不许写死「联系人」
+                                Label(String(format: String(localized: mode == .buyer
+                                                                ? "+ 新建画师「%@」"
+                                                                : "+ 新建客户「%@」"), typedName),
                                       systemImage: "person.badge.plus")
                             }
                         }

@@ -967,6 +967,7 @@
 "最近用过" = "Recently used";
 "还没有用过的人，直接输入名字就好" = "Nobody here yet - just type a name";
 "没有这个人，直接输入就行" = "No match - just keep typing";
-"+ 新建联系人「%@」" = "+ New contact “%@”";
 "补充联系方式" = "Add contact details";
 "联系方式（QQ / 微信 / 邮箱…）" = "Contact (QQ / WeChat / email…)";
+"+ 新建画师「%@」" = "+ New artist “%@”";
+"+ 新建客户「%@」" = "+ New client “%@”";
