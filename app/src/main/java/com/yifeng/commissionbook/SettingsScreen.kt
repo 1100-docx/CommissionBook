@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.BlurOn
@@ -400,6 +401,30 @@ fun SettingsScreen(
                                         }
                                     }
                                 }
+                            },
+                        )
+                    }
+                }
+                }
+
+                // ①.55 账本（2026-12-08 加，逸风提的「已交付自动归档」）
+                //
+                // 默认开着：推到「已交付」的单子自动收进归档，账本页少一条。
+                // 关掉就还是老样子 —— 什么时候归档他自己说了算。
+                if (hit(SettingSec.Ledger)) {
+                Column {
+                    SectionLabel(AppCtx.s(R.string.settings_ledger))
+                    InsetGroup {
+                        GroupRow(
+                            title = AppCtx.s(R.string.settings_auto_archive),
+                            subtitle = if (hideDesc) null else AppCtx.s(R.string.settings_auto_archive_note),
+                            icon = Icons.Outlined.Archive,
+                            divider = false,
+                            trailing = {
+                                Switch(
+                                    checked = state.autoArchiveDelivered,
+                                    onCheckedChange = { state.switchAutoArchiveDelivered(it) },
+                                )
                             },
                         )
                     }

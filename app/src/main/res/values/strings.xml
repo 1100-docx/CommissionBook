@@ -315,6 +315,9 @@
     <string name="settings_no_passcode">这台手机还没设锁屏密码，得先设一个才能用保护</string>
     <string name="common_ledger">账本</string>
     <string name="common_artist">画师</string>
+    <string name="settings_ledger">账本</string>
+    <string name="settings_auto_archive">已交付自动归档</string>
+    <string name="settings_auto_archive_note">推到「已交付」的单子会自动收进归档，不用再自己点一次。关掉它就还是老样子 —— 什么时候归档由你决定。</string>
     <string name="form_recent_people">最近用过</string>
     <string name="form_no_people_yet">还没有用过的人，直接输入名字就好</string>
     <string name="form_no_match">没有这个人，直接输入就行</string>

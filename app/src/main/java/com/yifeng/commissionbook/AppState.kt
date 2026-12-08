@@ -252,6 +252,16 @@ class AppState(private val context: Context) {
      * 默认 `true` = 设置页每项功能下面那行灰色小字**藏起来**；
      * 关掉才显示。跟 iOS 同一套语义、同一个存储键名。
      */
+    /** 已交付自动归档（2026-12-08 加）：默认开，跟 iOS 同键名同语义 */
+    var autoArchiveDelivered by mutableStateOf(prefs.autoArchiveDelivered)
+        private set
+
+    fun switchAutoArchiveDelivered(v: Boolean) {
+        autoArchiveDelivered = v
+        prefs.autoArchiveDelivered = v
+        // 不改任何已有条目的归档状态 —— 开关只管「以后推进到已交付时要不要收」
+    }
+
     var hideDescriptions by mutableStateOf(prefs.hideDescriptions)
         private set
 
@@ -478,7 +488,16 @@ class AppState(private val context: Context) {
 
     fun upsert(c: Commission) {
         val i = items.indexOfFirst { it.id == c.id }
-        items = if (i >= 0) items.toMutableList().also { it[i] = c } else items + c
+        val before = if (i >= 0) items[i] else null
+        // 已交付自动归档（2026-12-08 加，设置里可关）：
+        //   · **只在刚变成「已交付」那一刻**收进归档 —— 改别的字段不会把他手动
+        //     放回列表的单子又塞回去（那样「放回」这个动作等于没有）
+        //   · 开关关着就一点都不动，仍旧手动归档
+        val next = if (c.status == CommissionStatus.DELIVERED &&
+            before?.status != CommissionStatus.DELIVERED &&
+            autoArchiveDelivered
+        ) c.copy(archived = true) else c
+        items = if (i >= 0) items.toMutableList().also { it[i] = next } else items + next
         persist()
     }
 

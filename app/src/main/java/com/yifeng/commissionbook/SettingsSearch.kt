@@ -14,7 +14,7 @@ package com.yifeng.commissionbook
  *    英语用户也可能敲拼音；多写几个词几乎零成本，漏一个就搜不到。
  */
 enum class SettingSec {
-    Display, Mode, Appearance, Haptic, Language, Security,
+    Display, Mode, Appearance, Haptic, Ledger, Language, Security,
     Reminders, Backup, Tools, Phrases, Help, Update, About, Support;
 
     /** 这一块能被哪些词搜到：分区标题 + 这块里每一项的名字 + 说明里的关键词 + 别名 */
@@ -23,6 +23,11 @@ enum class SettingSec {
         Mode -> listOf("使用模式", "买家", "画师", "切换", "模式", "mode", "buyer", "artist")
         Appearance -> listOf("外观", "深色", "浅色", "暗色", "跟随系统", "主题", "appearance", "dark", "light", "theme")
         Haptic -> listOf("触感", "震动", "振动", "震", "反馈", "haptic", "vibration")
+        // 已交付自动归档（2026-12-08 加）—— 别名往全了写，「归档」两个字最容易搜
+        Ledger -> listOf(
+            "账本", "归档", "自动归档", "自动", "已交付", "交付", "收起", "收起来", "隐藏",
+            "archive", "auto", "delivered", "ledger",
+        )
         Language -> listOf("语言", "中文", "简体", "繁體", "英文", "language", "english", "chinese")
         // 「保护」这一块搜得最多 —— 别名往全了写
         Security -> listOf(

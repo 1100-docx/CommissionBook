@@ -166,6 +166,17 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("hideSettingDescriptions", true)
         set(v) = sp.edit().putBoolean("hideSettingDescriptions", v).apply()
 
+    /**
+     * 已交付自动归档（2026-12-08 加，逸风提的）。
+     *
+     * 默认 **true**：一个单子推到「已交付」就自动收进归档，账本页少一条；
+     * 关掉就还是老样子 —— 什么时候归档他自己说了算。
+     * ⚠️ 跟 iOS 同一个键名（autoArchiveDelivered），两端口径一致。
+     */
+    var autoArchiveDelivered: Boolean
+        get() = sp.getBoolean("autoArchiveDelivered", true)
+        set(v) = sp.edit().putBoolean("autoArchiveDelivered", v).apply()
+
     var reminderEnabled: Boolean
         get() = sp.getBoolean("reminderEnabled", false)   // 2026-10-05（3.5.33）：改成**默认关** ——
         // 逸风的要求：想用提醒的人自己去打开，打开时会先看到「去开自启动 / 后台运行」的说明。

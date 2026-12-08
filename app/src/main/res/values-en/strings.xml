@@ -324,6 +324,9 @@ System: Android %4$s (API %5$s)
     <string name="settings_no_passcode">This phone has no screen lock yet. Set one first to use protection.</string>
     <string name="common_ledger">Ledger</string>
     <string name="common_artist">Artist</string>
+    <string name="settings_ledger">Ledger</string>
+    <string name="settings_auto_archive">Auto-archive delivered</string>
+    <string name="settings_auto_archive_note">Anything moved to Delivered is filed into the archive for you. Turn it off and archiving stays manual.</string>
     <string name="form_recent_people">Recently used</string>
     <string name="form_no_people_yet">Nobody here yet - just type a name</string>
     <string name="form_no_match">No match - just keep typing</string>
