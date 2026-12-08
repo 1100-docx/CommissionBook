@@ -104,6 +104,8 @@ struct PhotoViewerView: View {
     /// 画师图片备注那边传 `ArtistPhotoNote.load(name:)` —— 同一套浏览体验，不复制第二份
     let loader: (String) -> UIImage?
     @State private var index: Int
+    /// 手指正在拖的位移（松手后归零）。翻页位置 = `-index × 宽 + drag`
+    @State private var drag: CGFloat = 0
     @State private var shareImage: UIImage?
     @State private var note: String?
     @Environment(\.dismiss) private var dismiss
@@ -130,13 +132,27 @@ struct PhotoViewerView: View {
             ZStack {
                 Color.black.ignoresSafeArea()
 
-                // 跟手翻页：分页、吸附、边界回弹全交给系统（手指拖多少，图走多少）
-                TabView(selection: $index) {
-                    ForEach(photos.indices, id: \.self) { i in
-                        page(i).tag(i)
+                // 跟手翻页。**自己排**，不用 `TabView(.page)` ——
+                // ⚠️ 2026-12-07（筱樾：「左右滑动时图片会上移一下，不影响使用但影响心情」）：
+                //    上一版用的是 `TabView(.page)`。它内部是 UIPageViewController，
+                //    每一页会**各自**吃安全区/导航栏那一套 inset，手指一动 inset 就重算一次，
+                //    于是 `scaledToFit` 的图跟着重新居中 —— 看起来就是「滑的时候图往上跳一下」。
+                //    现在整块尺寸只由**外面这个** `GeometryReader` 决定，滑动过程中
+                //    `w`/`h` 一个字节都不变，图片不可能再跳。
+                GeometryReader { geo in
+                    let w = geo.size.width
+                    HStack(spacing: 0) {
+                        ForEach(photos.indices, id: \.self) { i in
+                            page(i)
+                                .frame(width: w, height: geo.size.height)
+                        }
                     }
+                    .offset(x: -CGFloat(index) * w + drag)
+                    .frame(width: w, height: geo.size.height, alignment: .leading)
+                    .clipped()
+                    .contentShape(Rectangle())
+                    .gesture(pager(w: w))
                 }
-                .tabViewStyle(.page(indexDisplayMode: .never))
                 .ignoresSafeArea()
             }
             .overlay(alignment: .bottomLeading) {
@@ -208,9 +224,43 @@ struct PhotoViewerView: View {
                         WatermarkOverlay(style: w)
                     }
                 }
+                // 正片叠底只跟这张图合成，别把后面的黑底乘进来（白字乘黑 = 黑，会消失）
+                .compositingGroup()
         } else {
             Color.black       // 图读不出来（文件被清过）就留黑，不要塌成 0 高
         }
+    }
+
+    /// 跟手拖拽：拖的时候 `drag` 就是手指位移（图贴着手指走），松手按**速度和距离**决定翻不翻。
+    ///
+    /// 拖到第一张还想往右 / 最后一张还想往左时，位移只算 35% —— 这就是边上那点橡皮筋的手感，
+    /// 系统相册也是这么做的（不这样的话边缘会是一片死硬的空白）。
+    private func pager(w: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 1)
+            .onChanged { g in
+                guard w > 0, abs(g.translation.width) > abs(g.translation.height) else { return }
+                var d = g.translation.width
+                if (index == 0 && d > 0) || (index == photos.count - 1 && d < 0) {
+                    d *= 0.35
+                }
+                drag = d
+            }
+            .onEnded { g in
+                guard w > 0 else { drag = 0; return }
+                let moved = g.translation.width
+                let flung = g.predictedEndTranslation.width
+                var target = index
+                // 两个判据取更敏感的那个：走够三分之一屏，或者甩得够快
+                if moved < -w * 0.30 || flung < -w * 0.55 {
+                    target = min(index + 1, photos.count - 1)
+                } else if moved > w * 0.30 || flung > w * 0.55 {
+                    target = max(index - 1, 0)
+                }
+                withAnimation(.interactiveSpring(response: 0.34, dampingFraction: 0.86)) {
+                    index = target
+                    drag = 0
+                }
+            }
     }
 
     /// 液态玻璃**圆形**按钮。iOS 26 起自己铺 `glassEffect(in: Circle())`，老系统退材质圆。
@@ -273,6 +323,8 @@ struct PhotoViewerView: View {
             .overlay {
                 if let w = watermark { WatermarkOverlay(style: w) }
             }
+            // 正片叠底只跟这张图合成，别乘到别处去
+            .compositingGroup()
         return ShareImage.render(canvas, scale: 2)
     }
 

@@ -1,47 +1,89 @@
 //
 //  main.swift
 //
-//  把水印预览卡真渲成 PNG，用来核对「水印有没有铺满、有没有溢出灰框」。
-//  2026-12-03 加（逸风：「铺满中间的灰色区域」）—— 这种事光看代码看不出来，
-//  渲出来一眼就知道。
+//  水印对照渲染（2026-12-03 起用于核对「铺满/不溢出」；2026-12-07 扩成三种模式并排）。
+//
+//  为什么要有这张图：混合模式这种东西光看代码看不出对不对 ——
+//  特别是「视图层 blendMode vs GraphicsContext.blendMode」这个坑，
+//  只有真渲出来才知道正片叠底到底有没有跟底下那张图合成。
 //
 //  跑法（工程根目录）：
 //      swiftc Watermark.swift tools/watermark_render_test/stubs.swift \
 //             tools/watermark_render_test/main.swift -o /tmp/wm_render
 //      /tmp/wm_render
-//  输出：~/Desktop/界面截图/水印预览-v2.png
+//  输出：~/Desktop/界面截图/水印模式对照-v3.png
 //
 
 import SwiftUI
 import AppKit
 
-/// 预览卡外面套一层深色表单底 —— 这样才能看出水印有没有溢到卡外
-struct Harness: View {
+/// 假装是一张「参考图」：深浅两半 + 一块亮色，正片叠底在这三种底上表现完全不同
+struct FakeArt: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("参考图水印")
-                .font(.headline)
-                .foregroundStyle(.white)
-            VStack(alignment: .leading, spacing: 12) {
-                Text("给参考图加水印").foregroundStyle(.white)
-                HStack {
-                    Text("不透明度").foregroundStyle(.white)
-                    Spacer()
-                    Text("80%").foregroundStyle(.secondary)
-                }
-                WatermarkPreviewCard(text: "筱樾",
-                                     colorArgb: Int(bitPattern: 0xFF0A84FF),
-                                     percent: 80)
-                Text("水印只加在「看大图」和「分享出去」的那张上")
-                    .font(.caption)
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            ZStack(alignment: .topLeading) {
+                Color(red: 0.93, green: 0.90, blue: 0.84)     // 浅米色（亮部）
+                Rectangle()
+                    .fill(Color(red: 0.13, green: 0.16, blue: 0.22))
+                    .frame(width: w * 0.45, height: h)          // 左侧深色（暗部）
+                    .offset(x: 0)
+                Circle()
+                    .fill(Color(red: 0.98, green: 0.78, blue: 0.25))   // 一块暖黄
+                    .frame(width: w * 0.34)
+                    .offset(x: w * 0.55, y: h * 0.55)
+            }
+        }
+    }
+}
+
+struct Card: View {
+    let title: String
+    let colorArgb: Int
+    let blend: WatermarkBlend
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 12, weight: .semibold))
+                Text(blend == .multiply ? "正片叠底" : "正常")
+                    .font(.system(size: 10))
                     .foregroundStyle(.secondary)
             }
-            .padding(16)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color(white: 0.13)))
+            ZStack {
+                FakeArt()
+                WatermarkOverlay(style: WatermarkStyle(text: "筱樾",
+                                                       colorArgb: colorArgb,
+                                                       percent: 80,
+                                                       blend: blend))
+            }
+            .compositingGroup()          // 跟 App 里的调用方式保持一致
+            .frame(width: 220, height: 150)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
-        .padding(20)
-        .frame(width: 390)
-        .background(Color(white: 0.07))
+    }
+}
+
+struct Harness: View {
+    private let white = Int(bitPattern: 0xFFFFFFFF)
+    private let ink   = Int(bitPattern: 0xFF1B1B1F)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("水印混合模式对照（不透明度 80%）")
+                .font(.system(size: 14, weight: .bold))
+            HStack(alignment: .top, spacing: 12) {
+                Card(title: "白字 · 正常", colorArgb: white, blend: .normal)
+                Card(title: "白字 · 正片叠底", colorArgb: white, blend: .multiply)
+                Card(title: "深字 · 正片叠底", colorArgb: ink, blend: .multiply)
+            }
+            Text("正片叠底只往「比它亮」的地方压：白字乘上去基本看不见，深字才显出「刻进图里」的感觉。")
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .frame(width: 690, alignment: .leading)
+        }
+        .padding(18)
+        .background(Color(white: 0.98))
     }
 }
 
@@ -57,7 +99,7 @@ func render() {
         exit(1)
     }
     let out = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Desktop/界面截图/水印预览-v2.png")
+        .appendingPathComponent("Desktop/界面截图/水印模式对照-v3.png")
     try? FileManager.default.createDirectory(at: out.deletingLastPathComponent(),
                                              withIntermediateDirectories: true)
     try! png.write(to: out)

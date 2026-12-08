@@ -56,6 +56,8 @@ struct CommissionFormView: View {
     @State private var wmText = ""
     @State private var wmColorArgb = Watermark.defaultColorArgb
     @State private var wmPercent = Watermark.defaultPercent
+    /// 混合模式（2026-12-07 加，群里 星辉Xinghui 提的：正常 / 正片叠底）
+    @State private var wmBlend: WatermarkBlend = .normal
 
     /// 取色器的绑定：Color ↔ 存盘的 ARGB Int 来回转
     /// （存成 Int 是为了跟安卓那份备份完全一致 —— 那边也是同一个打包方式）
@@ -177,6 +179,22 @@ struct CommissionFormView: View {
                         TextField("请输入内容", text: $wmText)
                         // 颜色：**iOS 有系统取色器**（安卓没有，那边是手画的，见 ColorPickerDialog.kt）
                         ColorPicker("水印颜色", selection: wmColorBinding, supportsOpacity: false)
+                        // 混合模式（2026-12-07 加）：正常 / 正片叠底。
+                        // 两档都直接生效，下面那张小样当场能看出差别。
+                        Picker("混合模式", selection: $wmBlend) {
+                            ForEach(WatermarkBlend.allCases) { b in
+                                Text(b.label).tag(b)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        // 白字 + 正片叠底 = 看不见（白色乘任何颜色都不变）。
+                        // 渲图核对过：那张对照图里第二格直接消失了，所以这里当场提醒。
+                        if wmBlend == .multiply && Watermark.needsDarkerColorForMultiply(wmColorArgb) {
+                            Label(String(localized: "这个颜色太浅，正片叠底会看不见 —— 换个深色"),
+                                  systemImage: "exclamationmark.triangle")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        }
                         // 不透明度：滑块 + 右边把数值写出来（他要「滑块或者数值」→ 两个都给：
                         // 拖着看效果，也能一眼读到具体百分之几）
                         HStack(spacing: 10) {
@@ -193,7 +211,8 @@ struct CommissionFormView: View {
                         WatermarkPreviewCard(
                             text: wmText.trimmingCharacters(in: .whitespacesAndNewlines),
                             colorArgb: wmColorArgb,
-                            percent: wmPercent
+                            percent: wmPercent,
+                            blend: wmBlend
                         )
                     }
                 } header: {
@@ -229,6 +248,7 @@ struct CommissionFormView: View {
                     wmText = s.wmText
                     wmColorArgb = s.wmColorArgb
                     wmPercent = s.wmPercent
+                    wmBlend = s.wmBlend
                 }
                 guard let e = editing else { return }
                 artist = e.artist
@@ -250,6 +270,7 @@ struct CommissionFormView: View {
                 wmText = e.wmText
                 wmColorArgb = e.wmColorArgb
                 wmPercent = e.wmPercent
+                wmBlend = e.wmBlend
             }
             // 点缩略图 → 弹 Sheet 看大图（左右翻，顶栏 ✕ / ✓ 都是系统原生按钮）
             // ⚠️ 2026-10-07：原来是 `.fullScreenCover`（整屏盖住），自搭按钮总往系统栏上撞 ——
@@ -293,6 +314,7 @@ struct CommissionFormView: View {
             items[i].wmText = wmText.trimmingCharacters(in: .whitespacesAndNewlines)
             items[i].wmColorArgb = wmColorArgb
             items[i].wmPercent = wmPercent
+            items[i].wmBlend = wmBlend
             // 使用权等级（2026-10-09 加，#6）
             items[i].usage = usage
         } else {

@@ -52,6 +52,15 @@ struct WatermarkOverlay: View {
                 y += stepY
             }
         }
+        // 混合模式（2026-12-07 加，群里 星辉Xinghui 提的「正常 / 正片叠底」）。
+        //
+        // ⚠️ 必须写在**视图层**，不能写进 `GraphicsContext.blendMode`：
+        //    Canvas 内部只跟「这块画布上已经画过的东西」合成，而画布一开始是空的 ——
+        //    写在里面等于没写，「正片叠底」一点差别都看不到（第一版就是这么错）。
+        //    写在视图上才会跟**下面那层**合成。
+        // ⚠️ 调用方要把「图 + 水印」放进同一个合成组（`.compositingGroup()`），
+        //    否则正片叠底会把更底下的黑背景一起乘进来 —— 白字乘黑 = 黑，直接消失。
+        .blendMode(style.blend == .multiply ? .multiply : .normal)
         .allowsHitTesting(false)
     }
 }
@@ -60,6 +69,8 @@ struct WatermarkPreviewCard: View {
     let text: String
     let colorArgb: Int
     let percent: Double
+    /// 混合模式（2026-12-07 加）：小样必须跟真水印用同一档，不然「预览和成品不一样」
+    var blend: WatermarkBlend = .normal
 
     /// 预览卡高度。原来写 90，水印一改「铺满」之后按 90 只能看见两行多，
     /// 拉高一点才看得出真铺在图上是什么密度。
@@ -71,9 +82,11 @@ struct WatermarkPreviewCard: View {
             if !text.isEmpty {
                 WatermarkOverlay(style: WatermarkStyle(text: text,
                                                       colorArgb: colorArgb,
-                                                      percent: percent))
+                                                      percent: percent,
+                                                      blend: blend))
             }
         }
+        .compositingGroup()   // 正片叠底只跟这张灰卡合成，别把表单背景乘进来
         .frame(height: cardHeight)
         // 超出灰卡的部分一律裁掉 —— 水印不许再盖到下面的表单背景上
         .clipShape(RoundedRectangle(cornerRadius: 8))

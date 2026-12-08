@@ -139,10 +139,35 @@ struct PhotoViewRequest: Identifiable {
 
 // MARK: - 水印
 
+/// 水印的混合模式（2026-12-07 加，群里 星辉Xinghui 提的：「可以选择两种模式，
+/// 一种正常，一种正片叠底」，筱樾回「行」）。
+///
+/// · `normal`  —— 就是原来那套：半透明字直接盖在图上
+/// · `multiply` —— 正片叠底：只有比底色**深**的部分才显现，浅色会被吃掉。
+///   白字 + 正片叠底 = 看不见（白色乘任何颜色都不变），所以这档要**配深色**用。
+///
+/// 存盘用英文 key（`normal` / `multiply`），跟 `usage` / `slot` 一个规矩：
+/// 界面文案怎么改都不动数据。安卓认的是同名键。
+enum WatermarkBlend: String, Codable, CaseIterable, Identifiable {
+    case normal
+    case multiply
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .normal:   return String(localized: "正常")
+        case .multiply: return String(localized: "正片叠底")
+        }
+    }
+}
+
 struct WatermarkStyle {
     var text: String
     var colorArgb: Int
     var percent: Double
+    /// 老数据 / 没设过 → 正常
+    var blend: WatermarkBlend = .normal
 }
 
 enum Watermark {
@@ -153,6 +178,21 @@ enum Watermark {
 
     static func active(enabled: Bool, text: String) -> Bool {
         enabled && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// 这个颜色有多亮（0…1）。用来判断「白字配正片叠底 = 看不见」这种搭配
+    /// 2026-12-07 加：渲图核对时发现，白字选正片叠底会**完全消失**
+    /// （白乘任何颜色都不变），所以编辑器里要当场提示换深色。
+    static func brightness(_ argb: Int) -> Double {
+        let r = Double((argb >> 16) & 0xFF) / 255
+        let g = Double((argb >> 8) & 0xFF) / 255
+        let b = Double(argb & 0xFF) / 255
+        return 0.299 * r + 0.587 * g + 0.114 * b
+    }
+
+    /// 白色 / 接近白色 + 正片叠底 → 看不见
+    static func needsDarkerColorForMultiply(_ argb: Int) -> Bool {
+        brightness(argb) > 0.72
     }
     static func color(_ argb: Int) -> Color {
         Color(red:   Double((argb >> 16) & 0xFF) / 255,
@@ -179,6 +219,7 @@ struct Commission: Identifiable, Codable, Equatable {
         l.slot == r.slot && l.note == r.note && l.mode == r.mode &&
         l.photos == r.photos && l.wmOn == r.wmOn && l.wmText == r.wmText &&
         l.wmColorArgb == r.wmColorArgb && l.wmPercent == r.wmPercent && l.usage == r.usage
+            && l.wmBlend == r.wmBlend
     }
 
     var id: UUID = UUID()
@@ -198,6 +239,8 @@ struct Commission: Identifiable, Codable, Equatable {
     var wmText: String = ""
     var wmColorArgb: Int = Watermark.defaultColorArgb
     var wmPercent: Double = Watermark.defaultPercent
+    /// 水印混合模式（2026-12-07 加）。老数据没有这个键 → 正常，界面不会突然变样
+    var wmBlend: WatermarkBlend = .normal
     var usage: UsageRight = .none
 
     /// 编辑表单新增条目时用的构造（Views.swift 里带标签传参）
@@ -206,12 +249,14 @@ struct Commission: Identifiable, Codable, Equatable {
          archived: Bool = false, deadline: Date? = nil, slot: DeliverySlot = .none,
          note: String = "", mode: AppMode = .buyer, photos: [PhotoItem] = [],
          wmOn: Bool = false, wmText: String = "", wmColorArgb: Int = Watermark.defaultColorArgb,
-         wmPercent: Double = Watermark.defaultPercent, usage: UsageRight = .none) {
+         wmPercent: Double = Watermark.defaultPercent, wmBlend: WatermarkBlend = .normal,
+         usage: UsageRight = .none) {
         self.id = id; self.artist = artist; self.title = title; self.total = total
         self.deposit = deposit; self.status = status; self.date = date; self.archived = archived
         self.deadline = deadline; self.slot = slot; self.note = note; self.mode = mode
         self.photos = photos; self.wmOn = wmOn; self.wmText = wmText
         self.wmColorArgb = wmColorArgb; self.wmPercent = wmPercent; self.usage = usage
+        self.wmBlend = wmBlend
     }
 
     var unpaid: Double { max(0, total - deposit) }
@@ -223,7 +268,7 @@ struct Commission: Identifiable, Codable, Equatable {
     var watermark: WatermarkStyle? {
         Watermark.active(enabled: wmOn, text: wmText)
             ? WatermarkStyle(text: wmText.trimmingCharacters(in: .whitespacesAndNewlines),
-                             colorArgb: wmColorArgb, percent: wmPercent)
+                             colorArgb: wmColorArgb, percent: wmPercent, blend: wmBlend)
             : nil
     }
 
@@ -246,7 +291,7 @@ struct Commission: Identifiable, Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, artist, title, total, deposit, status, date, archived
-        case deadline, note, mode, photos, wm, wmText, wmColor, wmPercent
+        case deadline, note, mode, photos, wm, wmText, wmColor, wmPercent, wmBlend
         case usage, slot
     }
 
@@ -283,6 +328,8 @@ struct Commission: Identifiable, Codable, Equatable {
         wmColorArgb = try c.decodeIfPresent(Int.self, forKey: .wmColor) ?? Watermark.defaultColorArgb
         let p = try c.decodeIfPresent(Double.self, forKey: .wmPercent) ?? Watermark.defaultPercent
         wmPercent = p
+        // 混合模式（2026-12-07 加）。老数据/安卓旧包没有这个键 → 正常
+        wmBlend = WatermarkBlend(rawValue: try c.decodeIfPresent(String.self, forKey: .wmBlend) ?? "") ?? .normal
     }
 
     func encode(to encoder: Encoder) throws {
@@ -306,6 +353,11 @@ struct Commission: Identifiable, Codable, Equatable {
             try c.encode(wmText, forKey: .wmText)
             try c.encode(wmColorArgb, forKey: .wmColor)
             try c.encode(wmPercent, forKey: .wmPercent)
+            // ⚠️ 只在**不是正常**的时候才写这个键 —— 保持老备份/安卓那份 JSON 一字不差，
+            //    正常模式写进去等于给安卓塞一个它不认识的键（它虽然会忽略，但没必要）
+            if wmBlend != .normal {
+                try c.encode(wmBlend.rawValue, forKey: .wmBlend)
+            }
         }
     }
 }
