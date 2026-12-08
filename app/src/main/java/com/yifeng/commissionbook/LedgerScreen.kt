@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.ui.draw.clip
@@ -40,6 +41,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -1420,46 +1422,75 @@ fun EditSheet(
 
             // ─── 名字：可输入 + 可选择（2026-12-08 加）──────────────────────────
             //
-            // 组合框的落法是 Compose 里最稳的那种：`Box` 里放输入框，`DropdownMenu`
-            // 贴在框底下弹（比自画一层浮层省事，点击外面自动收起、位置也不用手算）。
-            Box {
-                OutlinedTextField(
-                    artist,
-                    { artist = it; nameMenuOpen = true },
-                    label = { Text(Terms.other(mode)) },
-                    singleLine = true,
-                    shape = fieldShape,
-                    trailingIcon = {
-                        TextButton(onClick = { nameMenuOpen = !nameMenuOpen }) {
-                            Text(if (nameMenuOpen) "▲" else "▼", fontSize = 13.sp)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                DropdownMenu(
-                    expanded = nameMenuOpen,
-                    onDismissRequest = { nameMenuOpen = false },
-                    modifier = Modifier.widthIn(min = 220.dp, max = 340.dp),
+            // ⚠️ 2026-12-08 修（逸风报「每输入一个字就顶掉输入法」）：
+            //    原来这里是 `DropdownMenu` —— 它是个 **会抢焦点的 Popup**。
+            //    框里每敲一个字它就重新弹一次、把焦点从输入框抢走 → 输入法自动收起，
+            //    下一个字又得点一次框，根本没法打字。
+            //    改成**贴在输入框下面的内联卡片**：不抢焦点、输入法一直开着，
+            //    跟 iOS 那版（Form 里的 Section 列表）行为也一致。
+            OutlinedTextField(
+                artist,
+                { artist = it },
+                label = { Text(Terms.other(mode)) },
+                singleLine = true,
+                shape = fieldShape,
+                trailingIcon = {
+                    TextButton(onClick = { nameMenuOpen = !nameMenuOpen }) {
+                        Text(if (nameMenuOpen) "▲" else "▼", fontSize = 13.sp)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            // 候选列表：点箭头露出来，或者一开始打字就自己出来（框里一有字就显示）
+            if (nameMenuOpen || typedName.isNotEmpty()) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(fieldShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(vertical = 6.dp),
                 ) {
-                    // 标题：空框时说「最近用过」，打字时说「筛选结果」
                     Text(
                         AppCtx.s(R.string.form_recent_people),
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                     )
                     if (showEmptyHint) {
                         Text(
                             AppCtx.s(if (otherNamesEmpty) R.string.form_no_people_yet else R.string.form_no_match),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                         )
                     }
-                    menuNames.forEach { n ->
-                        DropdownMenuItem(
-                            text = {
-                                Column {
+                    // 最多 8 行：再多人就往上滑，别把整个表单顶出去
+                    Column(
+                        Modifier
+                            .heightIn(max = 260.dp)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        menuNames.forEach { n ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        artist = n
+                                        contactText = contacts[n].orEmpty()
+                                        nameMenuOpen = false
+                                        contactOpen = true
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Person,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Column(Modifier.padding(start = 10.dp)) {
                                     Text(n, fontSize = 15.sp)
                                     if (contacts[n].orEmpty().isNotBlank()) {
                                         Text(
@@ -1470,21 +1501,27 @@ fun EditSheet(
                                         )
                                     }
                                 }
-                            },
-                            onClick = {
-                                artist = n
-                                contactText = contacts[n].orEmpty()
-                                nameMenuOpen = false
-                                contactOpen = true
-                            },
-                        )
-                    }
-                    // 名单里没有这个名字 → 底部给一条「就用这个新名字」
-                    if (isNewName) {
-                        HorizontalDivider()
-                        DropdownMenuItem(
-                            text = {
-                                // 文案跟模式走（买家=画师 / 画师=客户），不许写死「联系人」
+                            }
+                        }
+                        // 名单里没有这个名字 → 就用这个新名字（不用专门跑去建档）
+                        if (isNewName) {
+                            HorizontalDivider()
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        nameMenuOpen = false
+                                        contactOpen = true
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Add,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
                                 Text(
                                     AppCtx.s(
                                         if (mode == AppMode.BUYER) R.string.form_new_artist
@@ -1493,13 +1530,10 @@ fun EditSheet(
                                     ),
                                     fontSize = 15.sp,
                                     color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(start = 10.dp),
                                 )
-                            },
-                            onClick = {
-                                nameMenuOpen = false
-                                contactOpen = true
-                            },
-                        )
+                            }
+                        }
                     }
                 }
             }
