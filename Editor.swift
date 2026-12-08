@@ -26,6 +26,11 @@ struct CommissionFormView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var artist = ""
+    // 名字组合框 + 联系方式（2026-12-08 加）
+    @State private var showNameList = false      // 点了箭头展开候选
+    @State private var contactOpen = false       // 「补充联系方式」展开着没
+    @State private var contactText = ""
+    @State private var contactsMap: [String: String] = [:]   // 名字 → 联系方式（进表单时读一次）
     @State private var title = ""
     @State private var totalText = ""
     @State private var depositText = ""
@@ -71,12 +76,174 @@ struct CommissionFormView: View {
     private var isEditing: Bool { editing != nil }
     private var canSave: Bool { !artist.isEmpty && !title.isEmpty }
 
+    // MARK: - 「可输入 + 可选择」的名字框（2026-12-08 加，逸风提的）
+    //
+    // 原话：「字段做成『可输入可选择』的组合框：点一下弹出最近用过的 5 个人；
+    //        开始打字实时筛选；打了个列表里没有的名字，底部出现「+ 新建联系人」；
+    //        选完可以顺手展开补充联系方式」。
+    //
+    // 规则（跟安卓那边完全一样，别只改一边）：
+    //   · 只列**当前模式**下的名字 —— 买家模式列画师、画师模式列客户。
+    //     两边本来就是两拨人，混在一起只会选错。
+    //   · 去重不分大小写（"Sora" 和 "sora" 当同一个人），保留最近一次的写法。
+    //   · 顺序按**最后一次出现**的时间，新的在前 —— 常约的那几个自然浮到前面。
+    //   · 框里空着 → 只给最近 5 个；开始打字 → 实时筛全表（最多 8 条）。
+    //   · 打的名字谁都没用过 → 底部出现「+ 新建联系人"xxx"」（点一下 = 就用这个新名字）。
+    //   · 结束输入后收起列表（见 nameListVisible）。
+    private var knownNames: [String] {
+        var seen = Set<String>()
+        var out: [String] = []
+        for c in items.sorted(by: { $0.date > $1.date }) where c.mode == mode {
+            let n = c.artist.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !n.isEmpty else { continue }
+            let key = n.lowercased()
+            guard !seen.contains(key) else { continue }
+            seen.insert(key)
+            out.append(n)
+        }
+        return out
+    }
+
+    private var typedName: String {
+        artist.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// 打字时：包含这段字的所有人（正好等于输入的那个不重复列）
+    private var nameMatches: [String] {
+        guard !typedName.isEmpty else { return knownNames }
+        return knownNames.filter {
+            $0.lowercased().contains(typedName.lowercased()) && $0.lowercased() != typedName.lowercased()
+        }
+    }
+
+    /// 空框 → 最近 5 个；打字 → 最多 8 个匹配
+    private var menuNames: [String] {
+        Array(nameMatches.prefix(typedName.isEmpty ? 5 : 8))
+    }
+
+    /// 打的名字正好就是名单里那个人（那就别再说「没有这个人」）
+    private var exactNameMatch: Bool {
+        knownNames.contains { $0.lowercased() == typedName.lowercased() }
+    }
+
+    /// 打的名字列表里没有 → 底部给「+ 新建联系人」
+    private var isNewName: Bool {
+        !typedName.isEmpty && !exactNameMatch
+    }
+
+    /// 「没有这个人 / 还没用过」这句提示什么时候该出现：
+    /// 列表空着，而且不是「已经打成名单里那个人」的情况（那会自相矛盾）
+    private var showEmptyHint: Bool {
+        menuNames.isEmpty && !exactNameMatch
+    }
+
+    /// 列表什么时候露出来：点了箭头（哪怕框里空着），或者正在打字
+    private var nameListVisible: Bool {
+        showNameList || !typedName.isEmpty
+    }
+
+    private var hasContact: Bool {
+        !(contactsMap[typedName] ?? "").isEmpty
+    }
+
+    /// 把联系方式写回去（按**人**记，不是按单记）。
+    /// 保存时会写一次，表单关掉时（哪怕点了取消）再兜一次 ——
+    /// 联系方式是这人的资料，不该因为「这单没建成」就丢。
+    private func commitContact() {
+        let name = typedName
+        guard !name.isEmpty else { return }
+        let v = contactText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard v != (contactsMap[name] ?? "") else { return }
+        var m = contactsMap
+        if v.isEmpty { m.removeValue(forKey: name) } else { m[name] = v }
+        contactsMap = m
+        Storage.saveContacts(m)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 // 画师 / 客户名、内容：**中文拼音正常 ＋ 英文首字母自动大写**（2026-10-17 修）。
                 // 这两个框单独换回 UIKit —— 原因见文件末尾 `SaneTextField` 上的那段说明。
-                SaneTextField(text: $artist, placeholder: mode.other)
+                // 名字：**可输入 + 可选择**（2026-12-08 加，见上面 knownNames 的说明）。
+                // 右边那颗箭头 = 「弹出最近用过的 5 个人」；直接打字 = 实时筛选。
+                HStack(spacing: 8) {
+                    SaneTextField(text: $artist, placeholder: mode.other)
+                    Button {
+                        withAnimation(.snappy(duration: 0.16)) { showNameList.toggle() }
+                    } label: {
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 30, height: 30)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                if nameListVisible {
+                    Section {
+                        if showEmptyHint {
+                            Text(knownNames.isEmpty
+                                    ? String(localized: "还没有用过的人，直接输入名字就好")
+                                    : String(localized: "没有这个人，直接输入就行"))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(menuNames, id: \.self) { n in
+                            Button {
+                                artist = n
+                                contactText = contactsMap[n] ?? ""
+                                withAnimation(.snappy(duration: 0.16)) {
+                                    showNameList = false
+                                    contactOpen = true
+                                }
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "person.crop.circle")
+                                        .foregroundStyle(.secondary)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(n).foregroundStyle(.primary)
+                                        let c = contactsMap[n] ?? ""
+                                        if !c.isEmpty {
+                                            Text(c)
+                                                .font(.caption2)
+                                                .foregroundStyle(.secondary)
+                                                .lineLimit(1)
+                                        }
+                                    }
+                                    Spacer()
+                                }
+                            }
+                        }
+                        // 名单里没有这个名字 → 就用这个新名字（不用专门跑去建档）
+                        if isNewName {
+                            Button {
+                                withAnimation(.snappy(duration: 0.16)) {
+                                    showNameList = false
+                                    contactOpen = true
+                                }
+                            } label: {
+                                Label(String(format: String(localized: "+ 新建联系人「%@」"), typedName),
+                                      systemImage: "person.badge.plus")
+                            }
+                        }
+                    } header: {
+                        Text("最近用过")
+                    }
+                }
+                // 联系方式（2026-12-08 加）：名字定了才出现 —— 没名字不知道挂给谁。
+                // 按**人**记（不是按单记）：换个名字就换成那个人的那一份。
+                if !typedName.isEmpty {
+                    DisclosureGroup(isExpanded: $contactOpen) {
+                        TextField(String(localized: "联系方式（QQ / 微信 / 邮箱…）"),
+                                  text: $contactText, axis: .vertical)
+                            .lineLimit(1...3)
+                    } label: {
+                        Label((hasContact ? "✓ " : "+ ") + String(localized: "补充联系方式"),
+                              systemImage: "person.text.rectangle")
+                            .font(.subheadline)
+                    }
+                }
                 // 分类（2026-12-03 补回来）：分类是**挂在对方名字上**的，
                 // 所以名字还空着的时候不显示这一行 —— 没名字没处挂。
                 if !artist.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -179,6 +346,35 @@ struct CommissionFormView: View {
                         TextField("请输入内容", text: $wmText)
                         // 颜色：**iOS 有系统取色器**（安卓没有，那边是手画的，见 ColorPickerDialog.kt）
                         ColorPicker("水印颜色", selection: wmColorBinding, supportsOpacity: false)
+                        // 常用颜色预设（2026-12-08 加）：系统取色器没有「预设」这回事，
+                        // 所以在下面摆一排色块，点一下直接换（浅蓝 #CFE6FF 是默认那支）
+                        HStack(spacing: 12) {
+                            Text("常用颜色").font(.caption).foregroundStyle(.secondary)
+                            ForEach(Watermark.presetColorArgb, id: \.self) { argb in
+                                Button {
+                                    wmColorArgb = argb
+                                } label: {
+                                    Circle()
+                                        .fill(Watermark.color(argb))
+                                        .frame(width: 24, height: 24)
+                                        .overlay(
+                                            Circle().strokeBorder(Color.secondary.opacity(0.35),
+                                                                  lineWidth: 1)
+                                        )
+                                        .overlay {
+                                            if (argb & 0xFFFFFF) == (wmColorArgb & 0xFFFFFF) {
+                                                Image(systemName: "checkmark")
+                                                    .font(.system(size: 11, weight: .bold))
+                                                    .foregroundStyle(
+                                                        Watermark.brightness(argb) > 0.6 ? .black : .white
+                                                    )
+                                            }
+                                        }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            Spacer()
+                        }
                         // 混合模式（2026-12-07 加）：正常 / 正片叠底。
                         // 两档都直接生效，下面那张小样当场能看出差别。
                         Picker("混合模式", selection: $wmBlend) {
@@ -187,14 +383,32 @@ struct CommissionFormView: View {
                             }
                         }
                         .pickerStyle(.segmented)
-                        // 白字 + 正片叠底 = 看不见（白色乘任何颜色都不变）。
-                        // 渲图核对过：那张对照图里第二格直接消失了，所以这里当场提醒。
+                        // 换模式时把不透明度拉回推荐区间（2026-12-08 加）：
+                        // 正常 20–40、正片叠底 50–70 —— 不拉的话切过去会「看起来没印上」
+                        .onChange(of: wmBlend) { _, newValue in
+                            wmPercent = Watermark.snapToRecommended(wmPercent, blend: newValue)
+                        }
+                        // 说明 + 推荐区间（2026-12-08 定版）：
+                        //  · 正片叠底是 `底 × 上层 / 255`，白色乘上去等于没画 → 颜色太浅要提醒换深色
+                        //  · 两档各标一个推荐不透明度区间（筱樾：「标注推荐透明度区间」）
                         if wmBlend == .multiply && Watermark.needsDarkerColorForMultiply(wmColorArgb) {
                             Label(String(localized: "这个颜色太浅，正片叠底会看不见 —— 换个深色"),
                                   systemImage: "exclamationmark.triangle")
                                 .font(.caption)
                                 .foregroundStyle(.orange)
                         }
+                        Label(wmBlend == .multiply
+                                ? String(localized: "推荐不透明度 50–70%")
+                                : String(localized: "推荐不透明度 20–40%"),
+                              systemImage: "sparkles")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        // 判断那句话（2026-12-08 加，筱樾：「把判断那句话也写进 App」）：
+                        // 告诉用户什么时候该用哪一档，而不是让他自己试
+                        Text("正片叠底只把底压暗：浅色区域最清楚、深色区域会淡掉；想要整张图都看得清，用「正常」配浅色。")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                         // 不透明度：滑块 + 右边把数值写出来（他要「滑块或者数值」→ 两个都给：
                         // 拖着看效果，也能一眼读到具体百分之几）
                         HStack(spacing: 10) {
@@ -241,6 +455,8 @@ struct CommissionFormView: View {
             }
             // 是编辑的话，把原来的内容填进输入框
             .onAppear {
+                // 联系方式（2026-12-08 加）：进表单读一次就够（这一屏开着时不会有人去别处改）
+                contactsMap = Storage.loadContacts()
                 // 新单子：水印起手值取「最近填过水印的那一条」（见 watermarkSeed 的注释）——
                 // 水印虽然每条一套，但不必每建一单都重填一遍。
                 if editing == nil, let s = watermarkSeed {
@@ -252,6 +468,7 @@ struct CommissionFormView: View {
                 }
                 guard let e = editing else { return }
                 artist = e.artist
+                contactText = contactsMap[e.artist] ?? ""
                 title = e.title
                 // ⚠️ 原来是 "%.0f" —— 编辑一条 ¥8.75 的单子会回填成「9」，
                 //    一按保存就把小数额**静默改坏**。改用统一口径（整数不带小数点）。
@@ -272,6 +489,13 @@ struct CommissionFormView: View {
                 wmPercent = e.wmPercent
                 wmBlend = e.wmBlend
             }
+            // 名字一变，联系方式跟着换成那个人的（没留过 = 空）
+            .onChange(of: typedName) { _, newName in
+                contactText = contactsMap[newName] ?? ""
+            }
+            // 表单关掉时兜一次（点了取消也写）—— 联系方式是这人的资料，
+            // 不该因为「这单没建成」就丢
+            .onDisappear { commitContact() }
             // 点缩略图 → 弹 Sheet 看大图（左右翻，顶栏 ✕ / ✓ 都是系统原生按钮）
             // ⚠️ 2026-10-07：原来是 `.fullScreenCover`（整屏盖住），自搭按钮总往系统栏上撞 ——
             //    逸风改成「弹 Sheet，里面是大图，这样就可以用原生按钮了」。
@@ -330,6 +554,8 @@ struct CommissionFormView: View {
                                     wmPercent: wmPercent,
                                     usage: usage))
         }
+        // 联系方式按人记（跟这条单走不走没关系）
+        commitContact()
         dismiss()
     }
 }

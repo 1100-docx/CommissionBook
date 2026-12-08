@@ -171,8 +171,28 @@ struct WatermarkStyle {
 }
 
 enum Watermark {
-    static let defaultColorArgb: Int = 0xFFFFFFFF
+    /// 默认颜色（2026-12-08 改）：浅蓝 #CFE6FF —— 筱樾指定的预设，浅底深底都比纯白稳
+    static let defaultColorArgb: Int = 0xFFCFE6FF
     static let defaultPercent: Double = 30
+
+    /// 常用颜色预设（2026-12-08 加，筱樾：「把浅蓝 #CFE6FF 设成取色器里的一个默认预设」）。
+    /// iOS 的系统 `ColorPicker` **没有**预设槽，所以编辑器里另摆一排色块，点一下就换。
+    /// ⚠️ 顺序就是界面上的顺序：浅蓝（默认）、白、深墨。
+    static let presetColorArgb: [Int] = [0xFFCFE6FF, 0xFFFFFFFF, 0xFF1B1B1F]
+
+    /// 推荐不透明度区间（2026-12-08 加）：拿真图六档各渲一遍挑出来的 ——
+    /// 正常 20–40%（30 最稳）、正片叠底 50–70%（60 最稳，因为它只会压暗、天生弱一截）。
+    static func recommendedPercentRange(_ blend: WatermarkBlend) -> ClosedRange<Double> {
+        blend == .multiply ? 50...70 : 20...40
+    }
+
+    /// 换模式时把不透明度拉回推荐区间里；已经在区间内就不动（不跟用户抢滑块）。
+    static func snapToRecommended(_ percent: Double, blend: WatermarkBlend) -> Double {
+        let r = recommendedPercentRange(blend)
+        if r.contains(percent) { return percent }
+        return blend == .multiply ? 60 : 30
+    }
+
     static let minPercent: Double = 5
     static let maxPercent: Double = 100
 
@@ -194,6 +214,7 @@ enum Watermark {
     static func needsDarkerColorForMultiply(_ argb: Int) -> Bool {
         brightness(argb) > 0.72
     }
+
     static func color(_ argb: Int) -> Color {
         Color(red:   Double((argb >> 16) & 0xFF) / 255,
               green: Double((argb >> 8) & 0xFF) / 255,

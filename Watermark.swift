@@ -22,14 +22,37 @@ struct WatermarkOverlay: View {
     ///
     ///   现在改用 `Canvas`：按容器的**真实尺寸**算该铺多少行多少列，
     ///   容器给多大就铺多大。超出边界的那一圈由调用方裁（`clipShape`）。
+    ///
+    /// ⚠️ 2026-12-08 定版：**回到纯公式**（筱樾：「算法是结果=(上层×下层)/255，咱们再加个透明度」）。
+    ///
+    ///   正片叠底就是一道：`结果 = 底 × 上层 / 255`，再跟不透明度做 alpha 混合
+    ///   （`最终 = 底 × (1-α) + 结果 × α`）。公式由系统实现，我们不多算一步。
+    ///
+    ///   ⚠️ 由此带来的两条**数学必然**，界面上必须讲清楚，别让用户以为坏了：
+    ///     · 上层是白色（255）→ `底 × 255 / 255 = 底` → **水印消失**（编辑器里会提醒换深色）
+    ///     · 深色背景上正片叠底只会更暗 → 亮色字在深底上本来就出不来（改用「正常」那档）
+    ///   12-08 中途试过「自动压暗颜色 + 深底补一道滤色」，两头都能看见，
+    ///   但那已经不是这个公式了，筱樾定了按公式来 ⇒ 已拆掉，代码里不留。
     var body: some View {
+        glyphs(colorArgb: style.colorArgb, percent: style.percent)
+            // 混合模式只能写在**视图层**，不能写进 `GraphicsContext.blendMode`：
+            // Canvas 内部只跟「这块画布上已经画过的东西」合成，而画布一开始是空的 ——
+            // 写在里面等于没写，「正片叠底」一点差别都看不到（12-07 第一版就是这么错）。
+            .blendMode(style.blend == .multiply ? .multiply : .normal)
+            // ⚠️ 调用方要把「图 + 水印」放进同一个合成组（`.compositingGroup()`），
+            //    否则正片叠底会把更底下的黑背景一起乘进来 —— 白字乘黑 = 黑，直接消失。
+            .allowsHitTesting(false)
+    }
+
+    /// 真正画字的那一层。抽出来是为了正片叠底能画两道（压暗一道 + 保底一道）
+    private func glyphs(colorArgb: Int, percent: Double) -> some View {
         Canvas { ctx, size in
             guard !style.text.isEmpty, size.width > 1, size.height > 1 else { return }
             let resolved = ctx.resolve(
                 Text(style.text)
                     .font(.caption)
-                    .foregroundColor(Watermark.color(style.colorArgb)
-                        .opacity(style.percent / 100))
+                    .foregroundColor(Watermark.color(colorArgb)
+                        .opacity(percent / 100))
             )
             // 一格的宽高 = 字宽/字高 + 间距；字为空时量出来接近 0，下面兜住
             let textSize = resolved.measure(in: CGSize(width: 4000, height: 4000))
@@ -52,16 +75,6 @@ struct WatermarkOverlay: View {
                 y += stepY
             }
         }
-        // 混合模式（2026-12-07 加，群里 星辉Xinghui 提的「正常 / 正片叠底」）。
-        //
-        // ⚠️ 必须写在**视图层**，不能写进 `GraphicsContext.blendMode`：
-        //    Canvas 内部只跟「这块画布上已经画过的东西」合成，而画布一开始是空的 ——
-        //    写在里面等于没写，「正片叠底」一点差别都看不到（第一版就是这么错）。
-        //    写在视图上才会跟**下面那层**合成。
-        // ⚠️ 调用方要把「图 + 水印」放进同一个合成组（`.compositingGroup()`），
-        //    否则正片叠底会把更底下的黑背景一起乘进来 —— 白字乘黑 = 黑，直接消失。
-        .blendMode(style.blend == .multiply ? .multiply : .normal)
-        .allowsHitTesting(false)
     }
 }
 

@@ -34,6 +34,11 @@ enum Watermark {
     static let defaultColorArgb: Int = 0xFFFFFFFF
     static let defaultPercent: Double = 30
 
+    /// ⚠️ 与 Models.swift 逐字一致（2026-12-08 定版：纯公式 (上层×下层)/255 + 透明度）
+    static func recommendedPercentRange(_ blend: WatermarkBlend) -> ClosedRange<Double> {
+        blend == .multiply ? 50...70 : 20...40
+    }
+
     static func color(_ argb: Int) -> Color {
         Color(red:   Double((argb >> 16) & 0xFF) / 255,
               green: Double((argb >> 8) & 0xFF) / 255,

@@ -96,6 +96,8 @@ enum Backup {
         var payload: [String: Any] = [
             "commissions": arrWithPhotos,
             "artistNotes": Storage.loadNotes(),
+            // 联系方式（2026-12-08 加，双端同键）：一条都没记就不写这个键
+            "contacts": Storage.loadContacts(),
             "artistAvatars": AvatarStore.allBase64(),
             "phrases": PhraseBook.load(),
             "artistCategories": cat.artistMap,
@@ -103,6 +105,11 @@ enum Backup {
             "clientCategories": cat.clientMap,
             "clientCategoryDefs": jsonArray(cat.clientDefs),
         ]
+        // 联系方式（2026-12-08 加）：一条都没记就**连键都不写** ——
+        // 跟安卓一个规矩（老备份长什么样、新备份还长什么样，别凭空多一个空对象）
+        if (payload["contacts"] as? [String: String])?.isEmpty ?? true {
+            payload.removeValue(forKey: "contacts")
+        }
         // 画师图片备注（2026-12-06 补）：安卓 2026-10-11 就有的键，之前 iOS 一直忽略它，
         // 「过一遍 iOS 再导出」就会把这部分抹掉。现在按安卓形状原样带上 ——
         // `{"画师名":[{"name":"ap1.jpg","b64":"/9j/4AA…"}]}`，一张都没挂就**连键都不写**。
@@ -185,7 +192,11 @@ enum Backup {
                                           // 画师图片备注的索引（2026-12-06 加）。
                                           // 形状是「画师名 → [文件名]」，classify() 认不出是备份，
                                           // 但名字闸也一起登记上：两道闸都别漏。
-                                          "artistPhotos.json"]
+                                          "artistPhotos.json",
+                                          // 联系方式（2026-12-08 加）：形状「名字 → 一段字」，
+                                          // classify() 认不出是备份（没 commissions 键），
+                                          // 名字闸这边也一起登记上 —— 两道闸都别漏。
+                                          "artistContacts.json"]
         // 带前缀的临时件 / 病历本：扫码落地件、读不出来时留的坏文件副本
         let internalPrefixes = ["qr-incoming-", "commissions-读不出来-"]
         func isInternal(_ name: String) -> Bool {
@@ -260,6 +271,12 @@ enum Backup {
         } else { return nil }
         Storage.save(items)
         if let notes = obj["artistNotes"] as? [String: String] { Storage.saveNotes(notes) }
+
+        // 联系方式（2026-12-08 加）：**只在备份确实带了这个键时**才覆盖 ——
+        // 老备份没有 `contacts`，无脑覆盖会把本机记下的联系方式全清掉。
+        if let contacts = obj["contacts"] as? [String: String] {
+            Storage.saveContacts(contacts)
+        }
         // 分类（2026-12-03 补回来）：备份里有分类就一起恢复。
         // ⚠️ 只在备份**确实带了**分类键时才动本地的 categories.json ——
         //    老备份没有这四个键，无脑解码会拿到一份默认值，把本地分类冲掉。

@@ -70,6 +70,34 @@ enum Storage {
         try? data.write(to: notesURL, options: .atomic)
     }
 
+    // MARK: - 联系方式（2026-12-08 加，双端同键 `contacts`）
+    //
+    // 名字 → 一段联系方式，跟 artistNotes 一个路数，按名字挂。
+    // 为什么不并进备注：备注是「随便写点什么」，联系方式是「要能一眼找到怎么联系」，
+    // 新建条目时点完名字就能顺手补上，不用专门跑到画师页建档。
+
+    static var contactsURL: URL {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        return dir.appendingPathComponent("artistContacts.json")
+    }
+
+    static func loadContacts() -> [String: String] {
+        guard let data = try? Data(contentsOf: contactsURL),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String] else {
+            // 兜底：从 commissions.json 里找（一份文件装全部的备份里带着 contacts）
+            guard let data = try? Data(contentsOf: dataURL),
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let m = obj["contacts"] as? [String: String] else { return [:] }
+            return m
+        }
+        return obj
+    }
+
+    static func saveContacts(_ m: [String: String]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: m, options: [.prettyPrinted]) else { return }
+        try? data.write(to: contactsURL, options: .atomic)
+    }
+
     static func sampleCommissions() -> [Commission] {
         var a = Commission()
         a.artist = String(localized: "示例 · 蓝莓")

@@ -102,6 +102,11 @@ enum HelpBook {
                           title: String(localized: "参考图水印"),
                           desc: String(localized: "每单一套：开关、文字、颜色、不透明度都自己定，看图和分享出去都带着。"),
                           path: String(localized: "编辑那一单 → 参考图 → 水印")),
+                // 2026-12-08 加：混合模式（正常 / 正片叠底）和它的推荐浓淡
+                HelpEntry(id: "wmblend",
+                          title: String(localized: "水印两种模式 · 推荐浓淡 20–40% / 50–70%"),
+                          desc: String(localized: "正片叠底只把底压暗：浅色区域最清楚、深色区域会淡掉；想要整张图都看得清，用「正常」配浅色。"),
+                          path: String(localized: "编辑那一单 → 参考图 → 水印 → 混合模式")),
                 HelpEntry(id: "viewer",
                           title: String(localized: "看大图"),
                           desc: String(localized: "点缩略图就是大图，能左右翻、能分享原图。"),
