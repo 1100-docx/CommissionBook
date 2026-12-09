@@ -675,6 +675,19 @@ class MainActivity : FragmentActivity() {
                     pending.mandatory &&
                     pending.versionCode > Updater.currentCode(this@MainActivity)
                 ) {
+                    // ⭐ 先看本机钥匙（2026-12-09 第二轮，逸风提的顺序问题）。
+                    //
+                    //    这条支路是**完全不发网络请求**的：拿 Prefs 里存的那条清单直接弹强更框。
+                    //    但如果本机装的是别的钥匙签的（3.9.39 及更早那批），这条强更框
+                    //    点下去注定 -7 —— 关不掉的框 + 一条必死的路，用户连「稍后」都没得点。
+                    //
+                    //    所以这里降级：把那条强制记录清掉，改成弹**可关闭**的签名不兼容提示。
+                    //    判断纯本地（PackageManager 读本机证书），不违反「关掉自动检查就一次请求都不发」。
+                    if (!Updater.installedIsReleaseSigned(this@MainActivity)) {
+                        prefs.mandatoryPending = ""
+                        startupUpdate = UpdateStatus.Incompatible
+                        return@LaunchedEffect
+                    }
                     startupUpdate = UpdateStatus.Available(pending)
                     return@LaunchedEffect
                 }

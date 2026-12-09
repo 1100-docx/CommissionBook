@@ -534,6 +534,27 @@ object Updater {
         }
         return SignCheck.OK
     }
+
+    /**
+     * **本机装着的这一版，是不是 release 钥匙签的**（纯本地、零网络、零下载）。
+     *
+     * ⚠️ 为什么需要这个（2026-12-09 第二轮，逸风提的顺序问题）：
+     *    [checkSignatures] 只有在**把包下完**之后才能回答「装得上装不上」。于是会出现这种烂路：
+     *    强制更新弹窗（关不掉）→ 用户点「下载并安装」→ 白下 2.5 MB → 才发现本机是旧钥匙签的、
+     *    必然报 -7 → 弹「签名不兼容」。**流量白花，人还被关不掉的框按着走一遍。**
+     *    而这个判断其实**根本不需要那个包** —— 本机证书用 PackageManager 一读就有。
+     *
+     * 所以：查更新时先看本机钥匙，不对就直接说「签名不兼容」（可关闭），
+     * 不弹强更框、不下载。真到了下载那一步，[checkSignatures] 仍然照旧再验一遍（双保险）。
+     *
+     * 拿不到本机证书（`emptySet`）时返回 `true` —— 跟 [checkSignatures] 里
+     * 「mine 为空就放行」保持同一个口径，宁可放行也不要把人卡在旧版上。
+     */
+    fun installedIsReleaseSigned(context: Context): Boolean {
+        val mine = installedCertDigests(context)
+        if (mine.isEmpty()) return true
+        return mine.any { it.equals(RELEASE_CERT_SHA256, ignoreCase = true) }
+    }
 }
 
 // MARK: - 检查更新这一段的状态
@@ -610,7 +631,13 @@ suspend fun doCheck(
     onStatus(UpdateStatus.Checking)
 
     // 把本机版本号一起喂进去 —— fetch 里靠它决定「拿到比本机新的就早退」
-    val r = withContext(Dispatchers.IO) { Updater.fetch(Updater.currentCode(context)) }
+    //
+    // ⭐ 顺手把「本机装的是不是 release 钥匙签的」也一起读出来（2026-12-09 第二轮）。
+    //    这一读是纯本地的（PackageManager），不发网络请求；放在 IO 线程里做，
+    //    免得赶在主线程上碰 PackageManager。读它的意义见下面 `sigOk` 那个分支。
+    val (r, sigOk) = withContext(Dispatchers.IO) {
+        Updater.fetch(Updater.currentCode(context)) to Updater.installedIsReleaseSigned(context)
+    }
 
     // 不管成没成，都记一笔时间 —— 否则网络不通时每次冷启动都要白等 6 秒超时
     prefs.lastUpdateCheckAt = System.currentTimeMillis()
@@ -623,6 +650,13 @@ suspend fun doCheck(
         // ⚠️⚠️ **强制更新也不认这条记录**（2026-12-09）：含 Bug 修复的那一版不给跳，
         //     否则「强制」两个字就没意义了 —— 跳过一次就永远不提示，等于放行旧版。
         !r.mandatory && !ignoreSkip && r.versionCode == prefs.skippedUpdateCode -> UpdateStatus.UpToDate
+        // ⭐⭐ **顺序问题的正面回答**（2026-12-09 第二轮，逸风提的）：
+        //     本机这把钥匙跟 release 对不上 —— 那**不管对方那一版是不是强制更新**，
+        //     包下下来也一定装不上（系统必报 INSTALL_FAILED_UPDATE_INCOMPATIBLE，-7）。
+        //     所以这里就得拦住：返回可关闭的 Incompatible，**不返回 Available**。
+        //     这样一来「强制更新弹窗关不掉、把人按在那条必死的路上」这个坑根本不会出现 ——
+        //     强更框压根没机会弹，用户看到的是能点「稍后」的签名不兼容提示。
+        !sigOk -> UpdateStatus.Incompatible
         else -> UpdateStatus.Available(r)
     }
 
@@ -637,8 +671,11 @@ suspend fun doCheck(
         // 已经装到这一版或更高 → 强制更新的事结了，清掉
         r == null -> Unit
         r.versionCode <= Updater.currentCode(context) -> prefs.mandatoryPending = ""
-        r.mandatory -> prefs.mandatoryPending = Updater.encode(r)
-        // 后来出的新版是可选更新 → 那条旧的强制记录也作废（新清单说了不算）
+        // ⚠️ 必须先 sigOk（2026-12-09 第二轮）：本机钥匙对不上时**不许**存这条强制记录。
+        //    存下去 = 下次启动直接拿它弹那个关不掉的强更框，人又被按上必死的路。
+        sigOk && r.mandatory -> prefs.mandatoryPending = Updater.encode(r)
+        // 后来出的新版是可选更新 → 那条旧的强制记录也作废（新清单说了不算）；
+        // 本机钥匙对不上（!sigOk）时也走这里 —— 顺手把旧的强制记录清干净。
         else -> prefs.mandatoryPending = ""
     }
 
