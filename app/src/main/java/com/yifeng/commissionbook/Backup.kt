@@ -329,9 +329,28 @@ object Backup {
         return if (back.size == bytes.size && back.contentEquals(bytes)) back.size else null
     }
 
-    /** 读用户选的那个文件 */
+    /**
+     * 读用户选的那个文件。
+     *
+     * ⚠️ 2026-12-09 加上限：以前是 `readBytes()` 一把梭 —— 用户在文件选择器里挑中一个
+     *    几百 MB 的视频（或者一份被塞大的文件）就会直接吃光内存、App 闪退。
+     *    现在超过 [MAX_BACKUP_BYTES] 就当「这不是备份文件」，不再往内存里堆。
+     */
     fun readFrom(context: Context, uri: Uri): String? = runCatching {
-        context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+        val input = context.contentResolver.openInputStream(uri) ?: return@runCatching null
+        input.use { ins ->
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(64 * 1024)
+            var total = 0
+            while (true) {
+                val n = ins.read(buf)
+                if (n <= 0) break
+                total += n
+                if (total > MAX_BACKUP_BYTES) return@runCatching null
+                out.write(buf, 0, n)
+            }
+            out.toByteArray().decodeToString()
+        }
     }.getOrNull()
 
     /**
@@ -339,8 +358,10 @@ object Backup {
      * 文件先落一份到 cache，再用 FileProvider 给出去（不能直接扔 app 私有路径，别的 App 读不到）。
      */
     fun share(context: Context, name: String, text: String): Intent? = runCatching {
+        // 清理上次分享留下的明文文件（2026-12-09 加，见 [purgeShareCache]）
+        purgeShareCache(context)
         val dir = File(context.cacheDir, "share").apply { mkdirs() }
-        val file = File(dir, name)
+        val file = File(dir, Photos.safeName(name).ifBlank { "backup.json" })
         file.writeText(text)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         Intent(Intent.ACTION_SEND).apply {
@@ -356,8 +377,9 @@ object Backup {
      * 跟 [share] 一样：先落一份到 cache，再用 FileProvider 给出去。
      */
     fun shareBytes(context: Context, name: String, bytes: ByteArray, mime: String): Intent? = runCatching {
+        purgeShareCache(context)
         val dir = File(context.cacheDir, "share").apply { mkdirs() }
-        val file = File(dir, name)
+        val file = File(dir, Photos.safeName(name).ifBlank { "share.bin" })
         file.writeBytes(bytes)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         Intent(Intent.ACTION_SEND).apply {
@@ -367,4 +389,40 @@ object Backup {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     }.getOrNull()
+}
+
+// MARK: - 备份/分享的边角保护（2026-12-09 加）
+
+/**
+ * 一份备份最多能有多大（字节）。
+ *
+ * 正常备份：几百单 + 一堆 base64 图片，实测都在 10 MB 以内。
+ * 给到 64 MB 是给「图特别多」留余量 —— 超过这个数基本可以确定不是备份文件
+ * （或者有人在拿它当内存炸弹）。
+ */
+internal const val MAX_BACKUP_BYTES = 64L * 1024 * 1024
+
+/**
+ * 清掉 `cache/share` 里放旧的分享/导出临时文件。
+ *
+ * ⚠️ 为什么要有这个（2026-12-09 加）：
+ *    发备份、发报表、发图片都会先在 `cache/share` 落一份**明文**文件，
+ *    再用 FileProvider 交给微信之类。交完之后**从来没删过** ——
+ *    于是整本账（画师名、金额、备注）就一直在那儿躺着，只要有 root 或者
+ *    一次 `adb backup`（这一版之前 allowBackup 还是 true）就能整份捞走。
+ *
+ * 为什么不能"发完立刻删"：文件是交给**别的 App 异步读**的（比如微信排队上传），
+ *    这边一删、那边就读到空。所以按时间清：这次要发新文件之前，把 5 分钟前的清掉；
+ *    冷启动时把 30 分钟前的清掉（见 App.kt）。
+ */
+internal fun purgeShareCache(context: Context, olderThanMs: Long = 5L * 60 * 1000) {
+    runCatching {
+        val dir = File(context.cacheDir, "share")
+        val cutoff = System.currentTimeMillis() - olderThanMs
+        dir.listFiles()?.forEach { f ->
+            if (runCatching { f.lastModified() }.getOrDefault(0L) < cutoff) {
+                runCatching { f.delete() }
+            }
+        }
+    }
 }

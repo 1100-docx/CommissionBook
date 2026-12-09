@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
 
 // MARK: - 进度
@@ -745,7 +746,7 @@ class Store(private val context: Context) {
     }
 
     fun saveCommissions(items: List<Commission>) {
-        runCatching { dataFile.writeText(Json.encodeCommissions(items).toString()) }
+        writeTextAtomic(dataFile, Json.encodeCommissions(items).toString())
     }
 
     fun loadNotes(): MutableMap<String, String> {
@@ -763,7 +764,7 @@ class Store(private val context: Context) {
     }
 
     fun saveNotes(notes: Map<String, String>) {
-        runCatching { notesFile.writeText(Json.encodeNotes(notes).toString()) }
+        writeTextAtomic(notesFile, Json.encodeNotes(notes).toString())
     }
 
     // MARK: - 联系方式（2026-12-08 加，双端同键）
@@ -789,7 +790,7 @@ class Store(private val context: Context) {
     }
 
     fun saveContacts(m: Map<String, String>) {
-        runCatching { contactsFile.writeText(Json.encodeNotes(m).toString()) }
+        writeTextAtomic(contactsFile, Json.encodeNotes(m).toString())
     }
 
     // MARK: - 画师分类（2026-10-13 加）
@@ -807,7 +808,7 @@ class Store(private val context: Context) {
     }
 
     fun saveCategories(m: Map<String, String>) {
-        runCatching { categoriesFile.writeText(Json.encodeCategories(m).toString()) }
+        writeTextAtomic(categoriesFile, Json.encodeCategories(m).toString())
     }
 
     // MARK: - 分类清单（2026-10-13 加，跟上面那本配套）
@@ -833,7 +834,7 @@ class Store(private val context: Context) {
     }
 
     fun saveCategoryDefs(defs: List<CategoryDef>) {
-        runCatching { categoryDefsFile.writeText(Json.encodeCategoryDefs(defs).toString()) }
+        writeTextAtomic(categoryDefsFile, Json.encodeCategoryDefs(defs).toString())
     }
 
     // MARK: - 客户分类（2026-10-16 加，跟画师那套镜像）
@@ -855,7 +856,7 @@ class Store(private val context: Context) {
     }
 
     fun saveClientCategories(m: Map<String, String>) {
-        runCatching { clientCategoriesFile.writeText(Json.encodeCategories(m).toString()) }
+        writeTextAtomic(clientCategoriesFile, Json.encodeCategories(m).toString())
     }
 
     private val clientCategoryDefsFile: File get() = File(context.filesDir, "clientCategoryDefs.json")
@@ -875,7 +876,7 @@ class Store(private val context: Context) {
     }
 
     fun saveClientCategoryDefs(defs: List<ClientCategoryDef>) {
-        runCatching { clientCategoryDefsFile.writeText(Json.encodeClientCategoryDefs(defs).toString()) }
+        writeTextAtomic(clientCategoryDefsFile, Json.encodeClientCategoryDefs(defs).toString())
     }
 
     // MARK: - 画师图片备注（2026-10-11 加，**仅安卓**）
@@ -901,7 +902,7 @@ class Store(private val context: Context) {
     }
 
     fun saveArtistPhotos(m: Map<String, List<String>>) {
-        runCatching { artistPhotosFile.writeText(Json.encodeArtistPhotos(m).toString()) }
+        writeTextAtomic(artistPhotosFile, Json.encodeArtistPhotos(m).toString())
     }
 
     fun artistPhotoFile(name: String): File = File(artistPhotosDir, Photos.safeName(name))
@@ -1056,3 +1057,42 @@ class Store(private val context: Context) {
         )
     }
 }
+
+// MARK: - 原子写盘（2026-12-09 加）
+
+/**
+ * 原子地写一个文本文件：先写同目录的 `<名字>.tmp` → `fsync` → `rename` 盖过去。
+ *
+ * ⚠️ 为什么必须这么写（这不是洁癖，是修一个真会伤人的 Bug）：
+ *    以前是 `dataFile.writeText(...)` 直接覆盖。写到一半被系统杀掉（ColorOS 杀后台很积极）、
+ *    断电、或者设备刚好重启 —— 磁盘上留下的是**半截 JSON**。`loadCommissions` 会读失败、
+ *    把文件改名成「commissions-读不出来-xxx.json」保留，然后**给用户看一个空账本**。
+ *    对记账 App 来说这比崩溃还糟：崩溃他会重开，空账本他会以为数据没了。
+ *
+ *    `rename(2)` 在同一个文件系统上是**原子**的：要么还是旧文件，要么已经是新文件，
+ *    不存在「半个新文件」这种状态。`fsync` 是为了让内容真的落到介质上再改名
+ *    （不然断电后可能改名成功、内容还在缓存里 → 空文件）。
+ *
+ * ⚠️ 极少数文件系统（个别外置存储）`renameTo` 不覆盖已有文件 → 退回直接写，
+ *    至少不比以前差，且不会把数据写丢。
+ */
+internal fun writeTextAtomic(target: File, text: String): Boolean = runCatching {
+    val dir = target.parentFile
+    if (dir == null) {
+        target.writeText(text)
+        return@runCatching true
+    }
+    runCatching { dir.mkdirs() }
+    val tmp = File(dir, target.name + ".tmp")
+    FileOutputStream(tmp).use { out ->
+        out.write(text.toByteArray(Charsets.UTF_8))
+        out.flush()
+        // 真正落盘再改名 —— 少了这一句，断电后可能换来一个空文件
+        runCatching { out.fd.sync() }
+    }
+    if (tmp.renameTo(target)) return@runCatching true
+    // 退路：直接写（内容已经在 tmp 里，算成功过；这里只是保证最终文件存在）
+    val ok = runCatching { target.writeText(text) }.isSuccess
+    runCatching { tmp.delete() }
+    ok
+}.getOrDefault(false)

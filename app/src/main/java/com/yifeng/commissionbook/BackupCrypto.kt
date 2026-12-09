@@ -37,6 +37,16 @@ object BackupCrypto {
     private const val KEY_BITS = 256
     private const val TAG_BITS = 128
 
+    /**
+     * 解密时允许的上限（2026-12-09 加）。
+     *
+     * ⚠️ 这三个数是**从别人递过来的文件里读出来的** —— 正常备份是 20 万次 / 16 字节盐，
+     *    但一份坏掉或故意做的文件可以写 20 亿次，让 App 在 PBKDF2 里算到天荒地老。
+     *    上限只用来挡这种「拿参数当棍子」的情况，正常备份远低于它。
+     */
+    private const val MAX_ITER = 1_000_000
+    private const val MAX_SALT = 64
+
     /** 这段文本是不是加密信封（不是的话 = 老明文备份，照常导） */
     fun isSealed(text: String): Boolean = runCatching {
         val o = JSONObject(text)
@@ -83,7 +93,13 @@ object BackupCrypto {
         val salt = unb64(o.getString("salt"))
         val iv = unb64(o.getString("nonce"))
         val blob = unb64(o.getString("data"))
-        if (iter <= 0 || iv.size != 12 || blob.size <= 16) return@runCatching null
+        // ⚠️ 2026-12-09 加：这几个数都来自**别人递过来的文件**（可能是损坏的、也可能是故意做的），
+        //    不能照单全收。以前只检查 `iter > 0` —— 一份写着 `iter = 2000000000` 的备份
+        //    会让 PBKDF2 在手机上算好几分钟，界面看着就是「卡死」，用户只会一直点、一直重试。
+        //    上限给 100 万次：正常备份是 20 万，留足余量，又不会被拿来当棍子敲。
+        if (iter <= 0 || iter > MAX_ITER) return@runCatching null
+        if (salt.isEmpty() || salt.size > MAX_SALT) return@runCatching null
+        if (iv.size != 12 || blob.size <= 16) return@runCatching null
 
         val key = deriveKey(password, salt, iter)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -101,4 +117,65 @@ object BackupCrypto {
 
     private fun b64(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)
     private fun unb64(s: String): ByteArray = Base64.decode(s, Base64.NO_WRAP)
+
+    // ---------- 给「二维码传输」复用的原语（2026-12-09 加）----------
+    //
+    // 逸风 2026-12-09 的要求：二维码传输别自己造一套加密，**直接复用**备份这套
+    // AES-256-GCM + PBKDF2-SHA256 20 万次。所以这里把底层抠出来公开，
+    // 两处用同一份参数 —— 改 ITERATIONS 就是两边一起变，不会出现「备份 20 万、传输 1 万」这种错配。
+    //
+    // ⚠️ 这里给的密钥是**可清零的 ByteArray**（不是 SecretKeySpec）：
+    //    传输结束/超时要 `fill(0)` 把它抹掉，SecretKeySpec 抹不了。
+    //    （JVM 上没法保证真的把内存还回去，但至少不会一直挂在那儿等 GC。）
+
+    /** 二维码传输用的迭代次数（跟备份文件同一套） */
+    fun transferIterations(): Int = ITERATIONS
+
+    /** 16 字节随机盐 */
+    fun newSalt(len: Int = SALT_LEN): ByteArray =
+        ByteArray(len).also { SecureRandom().nextBytes(it) }
+
+    /** 密码 + 盐 → 32 字节密钥。iterations 会被夹到 [1, MAX_ITER]，挡住外部塞进来的怪值。 */
+    fun deriveRaw(password: String, salt: ByteArray, iterations: Int = ITERATIONS): ByteArray =
+        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(
+            PBEKeySpec(
+                password.toCharArray(),
+                salt,
+                iterations.coerceIn(1, MAX_ITER),
+                KEY_BITS,
+            )
+        ).encoded
+
+    /** AES-256-GCM 加密字节 → `[12 字节 IV][密文 + tag]`，每次都是新 IV。失败 null。 */
+    fun sealRaw(plain: ByteArray, key: ByteArray): ByteArray? = runCatching {
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"))
+        c.iv + c.doFinal(plain)
+    }.getOrNull()
+
+    /** 解密 `[12 字节 IV][密文 + tag]`。密码/数据不对返回 null。 */
+    fun openRaw(blob: ByteArray, key: ByteArray): ByteArray? = runCatching {
+        if (blob.size <= 12 + 16) return@runCatching null
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(
+            Cipher.DECRYPT_MODE,
+            SecretKeySpec(key, "AES"),
+            GCMParameterSpec(TAG_BITS, blob.copyOfRange(0, 12)),
+        )
+        c.doFinal(blob, 12, blob.size - 12)
+    }.getOrNull()
+
+    /** HMAC-SHA256(key, msg) —— 二维码里的 verifier 就是拿它算的 */
+    fun hmac(key: ByteArray, msg: String): ByteArray = runCatching {
+        val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(key, "HmacSHA256"))
+        mac.doFinal(msg.toByteArray(Charsets.UTF_8))
+    }.getOrDefault(ByteArray(0))
+
+    /** base64url、不带 `=` 填充：二维码里的盐和 verifier 用它（JSON + 二维码都安全，不会被转义坑到） */
+    fun b64url(bytes: ByteArray): String =
+        Base64.encodeToString(bytes, Base64.NO_WRAP or Base64.URL_SAFE or Base64.NO_PADDING)
+
+    fun unb64url(s: String): ByteArray =
+        Base64.decode(s, Base64.NO_WRAP or Base64.URL_SAFE or Base64.NO_PADDING)
 }

@@ -143,6 +143,19 @@ class MainActivity : FragmentActivity() {
     private val qrBusy = mutableStateOf(false)
 
     /**
+     * 扫码端要输传输密码（2026-12-09 加）。
+     *
+     * 非空 = 弹密码框。[QrTransfer.unpack] 现在返回的是「要密码」，
+     * 密码交给 [QrTransfer.fetchWithPassword] 在后台线程验 + 拉。
+     */
+    private val qrPwdTarget = mutableStateOf<QrTransfer.Target?>(null)
+    private val qrPwdAttemptsLeft = mutableStateOf(QrTransfer.MAX_ATTEMPTS)
+    private val qrPwdError = mutableStateOf<String?>(null)
+
+    /** 扫到旧格式码（未加密）时，等用户确认才去拉（2026-12-09 加） */
+    private val qrLegacyUrl = mutableStateOf<String?>(null)
+
+    /**
      * 扫码（2026-10-08 加，二维码传输）。
      *
      * 用的是我们自己画的那个取景页 [QrScanActivity]（照逸风发的参考图做的），
@@ -167,7 +180,8 @@ class MainActivity : FragmentActivity() {
 
         qrBusy.value = true
         Thread {
-            // 这行是阻塞的（要连对面、还要把整份备份读回来），所以才挪到这儿
+            // 2026-12-09 起这一步**只是解析二维码**（不联网）—— 联网挪到拿到密码之后。
+            // 仍然放线程里：以后要是加了别的前置步骤，不至于又踩一次主线程卡死的坑。
             val qr = QrTransfer.unpack(scanned)
             runOnUiThread {
                 qrBusy.value = false
@@ -179,7 +193,32 @@ class MainActivity : FragmentActivity() {
     /** 扫码结果的善后 —— **已经回到主线程了**，这里只管弹窗 / 导入 */
     private fun handleQrResult(qr: QrTransfer.Result) {
         when (qr) {
-            is QrTransfer.Result.Ok -> importBackupText(qr.text)
+            is QrTransfer.Result.Ok -> {
+                qrPwdTarget.value = null
+                qrPwdError.value = null
+                importBackupText(qr.text)
+            }
+            is QrTransfer.Result.NeedsPassword -> {
+                // 正常路径（2026-12-09 起）：弹密码框
+                qrPwdTarget.value = qr.target
+                qrPwdAttemptsLeft.value = qr.attemptsLeft
+                qrPwdError.value = null
+            }
+            is QrTransfer.Result.Legacy -> {
+                // 旧格式码：先把「未加密」这句话摆他面前（逸风 2026-12-09 要求）
+                qrLegacyUrl.value = qr.url
+            }
+            is QrTransfer.Result.LegacyOk -> importBackupText(qr.text)
+            is QrTransfer.Result.WrongPassword -> {
+                // 密码不对：**不关框**，把还剩几次写在框里，让他直接改了再试
+                qrPwdAttemptsLeft.value = qr.attemptsLeft
+                qrPwdError.value = AppCtx.s(R.string.qr_pwd_wrong, qr.attemptsLeft)
+            }
+            QrTransfer.Result.TooManyAttempts -> {
+                qrPwdTarget.value = null
+                qrPwdError.value = null
+                qrProblem.value = QrProblem(R.string.qr_entry, R.string.qr_pwd_locked)
+            }
             QrTransfer.Result.NotReachable -> qrProblem.value = QrProblem(
                 titleRes = R.string.qr_wifi_title,
                 bodyRes = R.string.qr_wifi_desc,
@@ -194,6 +233,42 @@ class MainActivity : FragmentActivity() {
             QrTransfer.Result.NotOurs -> qrProblem.value =
                 QrProblem(R.string.qr_entry, R.string.qr_not_ours)
         }
+    }
+
+    /**
+     * 密码框点了「确定」—— 后台线程去本地验 verifier + 拉数据（2026-12-09 加）。
+     *
+     * ⚠️ 一定要后台线程：PBKDF2 20 万次在低端机上是 300ms 级，放主线程就是卡一下。
+     */
+    private fun submitQrPassword(password: String) {
+        val t = qrPwdTarget.value ?: return
+        qrBusy.value = true
+        qrPwdError.value = null
+        Thread {
+            val r = QrTransfer.fetchWithPassword(t, password)
+            runOnUiThread {
+                qrBusy.value = false
+                handleQrResult(r)
+            }
+        }.also { it.isDaemon = true }.start()
+    }
+
+    /**
+     * 旧格式码：用户看过了「未加密」的提醒，还是要传（2026-12-09 加）。
+     *
+     * ⚠️ 网络那步必须在后台线程（[QrTransfer.fetchLegacy] 是阻塞的）。
+     */
+    private fun continueLegacyTransfer() {
+        val url = qrLegacyUrl.value ?: return
+        qrLegacyUrl.value = null
+        qrBusy.value = true
+        Thread {
+            val r = QrTransfer.fetchLegacy(url)
+            runOnUiThread {
+                qrBusy.value = false
+                handleQrResult(r)
+            }
+        }.also { it.isDaemon = true }.start()
     }
 
     private val openDoc = registerForActivityResult(
@@ -599,6 +674,26 @@ class MainActivity : FragmentActivity() {
                 if (r is UpdateStatus.Available) startupUpdate = r
             }
             UpdateDialog(startupUpdate, prefs) { startupUpdate = it }
+
+            // 扫码端：输对方的传输密码（2026-12-09 加，见 QrTransfer.QrPasswordAskDialog）
+            QrPasswordAskDialog(
+                visible = qrPwdTarget.value != null,
+                attemptsLeft = qrPwdAttemptsLeft.value,
+                busy = qrBusy.value,
+                errorText = qrPwdError.value,
+                onCancel = {
+                    qrPwdTarget.value = null
+                    qrPwdError.value = null
+                },
+                onSubmit = { pwd -> submitQrPassword(pwd) },
+            )
+
+            // 扫到旧格式码时的「未加密」提醒（2026-12-09 加）
+            QrLegacyWarningDialog(
+                visible = qrLegacyUrl.value != null,
+                onCancel = { qrLegacyUrl.value = null },
+                onContinue = { continueLegacyTransfer() },
+            )
         }
 
         // 同意过、又开着保护 → 立刻弹一次验证（没同意过就先别弹，人还没读政策呢）

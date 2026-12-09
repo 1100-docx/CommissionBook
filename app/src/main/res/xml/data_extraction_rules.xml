@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  安卓 12（API 31）起的新备份规则 —— 跟 manifest 里 allowBackup="false" 配套（2026-12-09 加）。
+
+  ⚠️ 为什么还要单独写这个文件：
+     allowBackup="false" 在 Android 12+ 上已经能整体关死「云备份」，
+     但**换机助手 / 设备间迁移（device-transfer）**在某些厂商 ROM 上是另一条通道
+     （OPPO / 华为 / 小米都有自己的一套）。这里把两边都显式排掉，
+     免得「用户以为数据只在这台手机上」的承诺被系统偷偷兜走一份。
+
+  ⛔ 以后如果真要做「换机迁移」：走 App 自己的导出备份 / 二维码传输那两条路，
+     它们看得见、能加密、由用户发起。不要把这里改回允许。
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </device-transfer>
+</data-extraction-rules>

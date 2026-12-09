@@ -47,9 +47,19 @@
          不上架 Google Play，不受它的政策限制。 -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- ⚠️ allowBackup 2026-12-09 从 true 改成 **false**（安全修复）：
+         以前是 true，且没有任何 fullBackupContent / dataExtractionRules 规则 ——
+         意思是整本账（files/commissions.json）、画师联系方式、图片备注，
+         会被**系统云备份**（Google / OPPO 云）或 `adb backup` 整包带走。
+         这跟 App 从头到尾的说法「数据只在你自己这台手机里」是矛盾的：
+         用户以为关掉联网就没人看得见，实际上系统的备份通道一直在往外拷。
+         现在关死。备份搬家还是走 App 自己的「导出备份 / 二维码传输」那套，
+         那套是用户自己选的、能加密的、他看得见的。 -->
     <application
         android:name=".App"
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"

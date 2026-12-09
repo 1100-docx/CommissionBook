@@ -547,6 +547,8 @@ System: Android %4$s (API %5$s)
     <string name="update_skip">Skip this version</string>
     <string name="update_title_forced">Update required: %1$s</string>
     <string name="update_forced_hint">This version fixes bugs, so you need to update before carrying on.</string>
+    <string name="update_bad_signature_title">Update package rejected</string>
+    <string name="update_bad_signature">The downloaded package is not signed with the same key as this app, so the download address may have been swapped. It was deleted and nothing was installed. Please download it manually from the GitHub repository.</string>
     <string name="update_downloading">Downloading… %1$d%%</string>
     <string name="update_download_failed">Download failed, try another network.</string>
     <string name="update_opening">Downloaded. Opening the installer…</string>
@@ -637,6 +639,27 @@ System: Android %4$s (API %5$s)
          The code expires in 5 minutes and works only once — see qr_show_lan_hint. -->
     <string name="qr_entry">QR transfer</string>
     <string name="qr_entry_desc">Old phone shows a code, new phone scans it — same Wi-Fi only. No internet, no server.</string>
+    <string name="qr_pwd_set_title">Set a transfer password</string>
+    <string name="qr_pwd_note">Both phones type this password by hand — it is never sent over the network. It only encrypts this one transfer.</string>
+    <string name="qr_pwd_label">Transfer password</string>
+    <string name="qr_pwd_ph">At least 6 characters</string>
+    <string name="qr_pwd_too_short">At least 6 characters</string>
+    <string name="qr_pwd_ok">OK</string>
+    <string name="qr_pwd_ask_title">Enter their transfer password</string>
+    <string name="qr_pwd_attempts_left">%1$d tries left</string>
+    <string name="qr_pwd_wrong">Wrong password. %1$d tries left.</string>
+    <string name="qr_pwd_locked">No tries left. Ask the other phone to show a new code (and set a new password).</string>
+    <string name="qr_pwd_verifying">Checking…</string>
+    <string name="qr_pwd_confirm_label">Type it again</string>
+    <string name="qr_pwd_mismatch">The two entries do not match</string>
+    <string name="qr_pwd_show">Show password</string>
+    <string name="qr_pwd_hide">Hide password</string>
+    <string name="qr_ack_done">Transfer complete — the data reached the other phone.</string>
+    <string name="qr_ack_waiting">Sent. Waiting for the other phone to confirm…</string>
+    <string name="qr_ack_timeout">No confirmation came back. The data may have arrived — ask them to check; if not, show a new code and transfer again.</string>
+    <string name="qr_legacy_title">Their version is older</string>
+    <string name="qr_legacy_desc">This is an old-format code, so the transfer is NOT encrypted. Anyone sniffing the same Wi-Fi could read it. Transfer anyway?</string>
+    <string name="qr_legacy_go">Import anyway</string>
     <string name="qr_role_title">Which phone is this?</string>
     <string name="qr_role_desc">The new phone scans; the old phone shows the code.</string>
     <string name="qr_role_new">New phone (scan)</string>

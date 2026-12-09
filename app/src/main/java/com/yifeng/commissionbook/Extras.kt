@@ -1175,10 +1175,16 @@ fun toastNow(context: Context, msg: String) {
  * 分享一张 PNG。
  * 先落一份到 cache/share，再用 FileProvider 给出去 ——
  * **不用任何存储权限**（相册那套要权限，这个不要，隐私政策也不用改）。
+ *
+ * ⚠️ 2026-12-09：`name` 里带着**画师名**（用户自己打的字）。名字里要有 `/`
+ *    就会写成子目录 → 父目录不存在 → 抛异常 → 被下面 runCatching 吞掉
+ *    → 用户看到的是「点了分享没反应」。所以先按 [Photos.safeName] 消毒。
  */
 fun sharePng(context: Context, bmp: android.graphics.Bitmap, name: String): Intent? = runCatching {
+    purgeShareCache(context)
     val dir = File(context.cacheDir, "share").apply { mkdirs() }
-    val file = File(dir, name)
+    val safe = Photos.safeName(name).ifBlank { "share.png" }
+    val file = File(dir, safe)
     file.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     Intent(Intent.ACTION_SEND).apply {

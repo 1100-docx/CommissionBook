@@ -539,6 +539,8 @@
     <string name="update_skip">跳过这个版本</string>
     <string name="update_title_forced">必须更新到 %1$s</string>
     <string name="update_forced_hint">这一版修了问题，得更新完才能继续用。</string>
+    <string name="update_bad_signature_title">安装包校验没通过</string>
+    <string name="update_bad_signature">下载到的安装包和当前版本不是同一把钥匙签的，可能是更新地址被人换掉了。已经删掉、没有安装。要到 GitHub 仓库里手动下载。</string>
     <string name="update_downloading">正在下载…%1$d%%</string>
     <string name="update_download_failed">下载失败，换个网络再试一次。</string>
     <string name="update_opening">下载好了，正在打开安装界面…</string>
@@ -631,6 +633,27 @@
          **5 分钟失效、只能扫一次** —— 截屏发给别人也用不了（见 qr_show_lan_hint）。 -->
     <string name="qr_entry">二维码传输</string>
     <string name="qr_entry_desc">旧手机出码、新手机扫一下 —— 只在同一个 Wi-Fi 内走，不出网、不经服务器。</string>
+    <string name="qr_pwd_set_title">设置传输密码</string>
+    <string name="qr_pwd_note">密码需双方手动输入，不会通过网络发送；它只用来给这一次传输加密。</string>
+    <string name="qr_pwd_label">传输密码</string>
+    <string name="qr_pwd_ph">至少 6 位</string>
+    <string name="qr_pwd_too_short">至少要 6 位</string>
+    <string name="qr_pwd_ok">确定</string>
+    <string name="qr_pwd_ask_title">输入对方的传输密码</string>
+    <string name="qr_pwd_attempts_left">还能再试 %1$d 次</string>
+    <string name="qr_pwd_wrong">密码不对，还能再试 %1$d 次</string>
+    <string name="qr_pwd_locked">试错次数用完了。让对面重新出一张码（密码也要重新设）。</string>
+    <string name="qr_pwd_verifying">校验中…</string>
+    <string name="qr_pwd_confirm_label">再输一次</string>
+    <string name="qr_pwd_mismatch">两次输入不一致</string>
+    <string name="qr_pwd_show">显示密码</string>
+    <string name="qr_pwd_hide">隐藏密码</string>
+    <string name="qr_ack_done">传输完成，数据已经到对面了。</string>
+    <string name="qr_ack_waiting">已经发出去了，等对面确认…</string>
+    <string name="qr_ack_timeout">没等到对面确认。数据可能已经过去了 —— 让对面看看有没有收到；没有的话重新出一张码再传一次。</string>
+    <string name="qr_legacy_title">对方的版本较旧</string>
+    <string name="qr_legacy_desc">这张码是旧格式，传输未加密。同一个 Wi-Fi 下有别人在抓包就能看到内容。还是现在传吗？</string>
+    <string name="qr_legacy_go">仍然导入</string>
     <string name="qr_role_title">这台手机是？</string>
     <string name="qr_role_desc">新手机负责扫，旧手机负责出码。</string>
     <string name="qr_role_new">新手机（扫码）</string>

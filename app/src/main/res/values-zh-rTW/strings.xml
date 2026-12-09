@@ -538,6 +538,8 @@
     <string name="update_skip">跳過這個版本</string>
     <string name="update_title_forced">必須更新到 %1$s</string>
     <string name="update_forced_hint">這一版修了問題，要更新完才能繼續用。</string>
+    <string name="update_bad_signature_title">安裝包校驗沒通過</string>
+    <string name="update_bad_signature">下載到的安裝包跟目前版本不是同一把鑰匙簽的，可能是更新位址被人換掉了。已經刪掉、沒有安裝。要到 GitHub 倉庫裡手動下載。</string>
     <string name="update_downloading">正在下載…%1$d%%</string>
     <string name="update_download_failed">下載失敗，換個網路再試一次。</string>
     <string name="update_opening">下載好了，正在開啟安裝畫面…</string>
@@ -631,6 +633,27 @@
          而且這張碼**5 分鐘失效、只能掃一次** —— 截圖傳給別人也不能用。 -->
     <string name="qr_entry">二維碼傳輸</string>
     <string name="qr_entry_desc">舊手機出碼、新手機掃一下 —— 只在同一個 Wi-Fi 內走，不出網、不經伺服器。</string>
+    <string name="qr_pwd_set_title">設定傳輸密碼</string>
+    <string name="qr_pwd_note">密碼需雙方手動輸入，不會透過網路傳送；它只用來加密這一次傳輸。</string>
+    <string name="qr_pwd_label">傳輸密碼</string>
+    <string name="qr_pwd_ph">至少 6 位</string>
+    <string name="qr_pwd_too_short">至少要 6 位</string>
+    <string name="qr_pwd_ok">確定</string>
+    <string name="qr_pwd_ask_title">輸入對方的傳輸密碼</string>
+    <string name="qr_pwd_attempts_left">還能再試 %1$d 次</string>
+    <string name="qr_pwd_wrong">密碼不對，還能再試 %1$d 次</string>
+    <string name="qr_pwd_locked">試錯次數用完了。讓對面重新出一張碼（密碼也要重新設）。</string>
+    <string name="qr_pwd_verifying">驗證中…</string>
+    <string name="qr_pwd_confirm_label">再輸入一次</string>
+    <string name="qr_pwd_mismatch">兩次輸入不一致</string>
+    <string name="qr_pwd_show">顯示密碼</string>
+    <string name="qr_pwd_hide">隱藏密碼</string>
+    <string name="qr_ack_done">傳輸完成，資料已經到對面了。</string>
+    <string name="qr_ack_waiting">已經送出去了，等對面確認…</string>
+    <string name="qr_ack_timeout">沒等到對面確認。資料可能已經過去了 —— 請對面看看有沒有收到；沒有的話重新出一張碼再傳一次。</string>
+    <string name="qr_legacy_title">對方的版本較舊</string>
+    <string name="qr_legacy_desc">這張碼是舊格式，傳輸未加密。同一個 Wi-Fi 下有別人在抓包就能看到內容。還是現在傳嗎？</string>
+    <string name="qr_legacy_go">仍然匯入</string>
     <string name="qr_role_title">這台手機是？</string>
     <string name="qr_role_desc">新手機負責掃，舊手機負責出碼。</string>
     <string name="qr_role_new">新手機（掃碼）</string>

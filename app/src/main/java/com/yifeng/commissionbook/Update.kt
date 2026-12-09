@@ -194,7 +194,13 @@ object Updater {
      * 落点选 App 自己的外部私有目录（`Android/data/<包名>/files/update/`）：
      * ① 不用申请任何存储权限；② 卸载 App 会跟着删掉，不留垃圾。
      */
-    fun download(context: Context, release: Release, onProgress: (Int) -> Unit): File? {
+    fun download(
+        context: Context,
+        release: Release,
+        onProgress: (Int) -> Unit,
+        /** 包下来了、但**签名不是同一把钥匙**（被换包了）时叫一下，好让界面说清楚原因 */
+        onBadSignature: () -> Unit = {},
+    ): File? {
         val dir = File(context.getExternalFilesDir(null) ?: context.cacheDir, "update")
         runCatching { dir.mkdirs() }
         runCatching { dir.listFiles()?.forEach { it.delete() } }
@@ -241,6 +247,14 @@ object Updater {
                 ) {
                     out.delete()
                     continue
+                }
+                // ② 签名必须是同一把钥匙（2026-12-09 加，见上面「签名校验」那段）。
+                //    ⚠️ 这一条**不再换源重试** —— 换哪个镜像拿到的都是同一个文件，
+                //       签名不对说明清单本身被人动过，重试只会把同一份坏包再下一遍。
+                if (!signedBySameKey(context, out)) {
+                    out.delete()
+                    onBadSignature()
+                    return null
                 }
                 return out
             } catch (t: Throwable) {
@@ -372,6 +386,80 @@ object Updater {
     } catch (t: Throwable) {
         ""
     }
+
+    // ---------- 签名校验（2026-12-09 加，安全修复）----------
+    //
+    // ⚠️ 为什么必须有这一段：
+    //    清单（version.json）里的 sha256 **只能证明「包下载完整」，证明不了「这包是我发的」**。
+    //    清单本身是通过 gh-proxy.com 这类第三方镜像拿的 —— 镜像运营者、或者手机里装了 CA
+    //    证书的中间人，完全可以给出一份「sha256 和 url 都是他自己写的」清单，
+    //    于是这个 App 会乖乖把别人的 APK 下下来、拉起系统安装界面。用户在那一刻看到的是
+    //    自己天天装的 App 的安装提示，多半直接点"安装" → 整套数据+账号落到别人手里。
+    //
+    //    现在补的一道闸：**下载完的包必须和本机已装的那一个用同一把钥匙签的**（比证书 SHA-256）。
+    //    签名对不上就删掉、一个字节都不装。安卓的签名机制在这一层是密码学硬的，伪造不了。
+    //
+    //    ⚠️ 拿不到本机证书（极罕见）时选择**放行** —— 宁可让更新通道还能用，
+    //       也不要在这种边角情况下把所有人卡在旧版上（这里失败后果不对称）。
+
+    /**
+     * 一组签名 → SHA-256 指纹集合。
+     *
+     * ⚠️ `PackageManager` 两条路给的都是 `Signature`（不是 `Certificate`）：
+     *    · API < 28 的 `PackageInfo.signatures`
+     *    · API ≥ 28 的 `SigningInfo.apkContentsSigners`
+     *    `Signature.toByteArray()` 就是那张证书的 DER 字节，跟 `keytool` / `apksigner`
+     *    算指纹用的是同一串，可以直接对比。
+     */
+    private fun signatureDigests(sigs: Array<out android.content.pm.Signature?>?): Set<String> {
+        if (sigs == null) return emptySet()
+        return sigs.filterNotNull().map { sha256Hex(it.toByteArray()) }.toSet()
+    }
+
+    private fun sha256Hex(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    /** 本机已装这一版的签名证书（拿不到就空集） */
+    fun installedCertDigests(context: Context): Set<String> = try {
+        val pm = context.packageManager
+        if (Build.VERSION.SDK_INT >= 28) {
+            val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            signatureDigests(info.signingInfo?.apkContentsSigners)
+        } else {
+            @Suppress("DEPRECATION")
+            val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
+            @Suppress("DEPRECATION")
+            signatureDigests(info.signatures)
+        }
+    } catch (t: Throwable) {
+        emptySet()
+    }
+
+    /** 一个 APK 文件里的签名证书（拿不到就空集） */
+    private fun apkCertDigests(context: Context, apk: File): Set<String> = try {
+        val pm = context.packageManager
+        val path = apk.absolutePath
+        if (Build.VERSION.SDK_INT >= 28) {
+            val info = pm.getPackageArchiveInfo(path, PackageManager.GET_SIGNING_CERTIFICATES)
+            signatureDigests(info?.signingInfo?.apkContentsSigners)
+        } else {
+            @Suppress("DEPRECATION")
+            val info = pm.getPackageArchiveInfo(path, PackageManager.GET_SIGNATURES)
+            @Suppress("DEPRECATION")
+            signatureDigests(info?.signatures)
+        }
+    } catch (t: Throwable) {
+        emptySet()
+    }
+
+    /** 这个包是不是同一把钥匙签的。拿不到本机证书时放行（见上面那段注释）。 */
+    private fun signedBySameKey(context: Context, apk: File): Boolean {
+        val mine = installedCertDigests(context)
+        if (mine.isEmpty()) return true
+        val theirs = apkCertDigests(context, apk)
+        // 对方的证书集合必须是本机集合的子集（正常单签名 = 完全相等）
+        return theirs.isNotEmpty() && theirs.all { it in mine }
+    }
 }
 
 // MARK: - 检查更新这一段的状态
@@ -400,6 +488,14 @@ sealed class UpdateStatus {
 
     /** 下载失败 —— 所有源都没拿到完整文件 */
     object DownloadFailed : UpdateStatus()
+
+    /**
+     * 包下来了，但**签名不是同一把钥匙**（2026-12-09 加）。
+     *
+     * 这不是网络问题：说明清单里的 url/sha256 被人换成了另一份包。已经删掉、没装。
+     * 文案不能写成「下载失败」—— 那会让人一直重试一件永远不会成功的事。
+     */
+    object BadSignature : UpdateStatus()
 
     /** 系统安装界面拉不起来（少见，可能是系统限制） */
     object InstallFailed : UpdateStatus()
@@ -491,13 +587,18 @@ fun UpdateDialog(
     fun downloadAndInstall(release: Updater.Release) {
         onStatus(UpdateStatus.Downloading(0))
         scope.launch {
+            // 签名不对时 download 会走 onBadSignature，得让界面说清楚原因而不是「下载失败」
+            var blocked = false
             val f = withContext(Dispatchers.IO) {
-                Updater.download(context, release) { pct ->
-                    onStatus(UpdateStatus.Downloading(pct))
-                }
+                Updater.download(
+                    context = context,
+                    release = release,
+                    onProgress = { pct -> onStatus(UpdateStatus.Downloading(pct)) },
+                    onBadSignature = { blocked = true },
+                )
             }
             if (f == null) {
-                onStatus(UpdateStatus.DownloadFailed)
+                onStatus(if (blocked) UpdateStatus.BadSignature else UpdateStatus.DownloadFailed)
                 return@launch
             }
             apk = f
@@ -559,6 +660,22 @@ fun UpdateDialog(
             },
             title = { Text(AppCtx.s(R.string.settings_update_check)) },
             text = { Text(AppCtx.s(R.string.update_download_failed), fontSize = 14.sp) },
+        )
+
+        // 签名不对 = 有人换了包。这一条必须说清楚，而且**不能引导重试**。
+        is UpdateStatus.BadSignature -> AlertDialog(
+            onDismissRequest = { onStatus(null) },
+            confirmButton = {
+                TextButton(onClick = { onStatus(null) }) { Text(AppCtx.s(R.string.update_ok)) }
+            },
+            title = { Text(AppCtx.s(R.string.update_bad_signature_title)) },
+            text = {
+                Text(
+                    AppCtx.s(R.string.update_bad_signature),
+                    fontSize = 13.sp,
+                    lineHeight = 20.sp,
+                )
+            },
         )
 
         is UpdateStatus.Available -> AlertDialog(
