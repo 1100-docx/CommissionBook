@@ -537,6 +537,8 @@
     <string name="update_scroll_hint">上下滑动可看全部 ↓</string>
     <string name="update_download">下载并安装</string>
     <string name="update_skip">跳过这个版本</string>
+    <string name="update_title_forced">必须更新到 %1$s</string>
+    <string name="update_forced_hint">这一版修了问题，得更新完才能继续用。</string>
     <string name="update_downloading">正在下载…%1$d%%</string>
     <string name="update_download_failed">下载失败，换个网络再试一次。</string>
     <string name="update_opening">下载好了，正在打开安装界面…</string>

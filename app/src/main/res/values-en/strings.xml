@@ -545,6 +545,8 @@ System: Android %4$s (API %5$s)
     <string name="update_scroll_hint">Scroll to read the rest ↓</string>
     <string name="update_download">Download and install</string>
     <string name="update_skip">Skip this version</string>
+    <string name="update_title_forced">Update required: %1$s</string>
+    <string name="update_forced_hint">This version fixes bugs, so you need to update before carrying on.</string>
     <string name="update_downloading">Downloading… %1$d%%</string>
     <string name="update_download_failed">Download failed, try another network.</string>
     <string name="update_opening">Downloaded. Opening the installer…</string>

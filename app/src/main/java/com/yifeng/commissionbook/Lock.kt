@@ -323,6 +323,20 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putInt("skippedUpdateCode", v).apply()
 
     /**
+     * 「有一条**强制更新**还没装完」—— 存的是那条清单的 JSON（2026-12-09 加）。
+     *
+     * 为什么要有它：强制更新不许跳过，但安卓不许静默安装 —— 用户在系统安装界面点「取消」
+     * 是拦不住的。拦不住就退一步：**下次打开 App 接着说**。可冷启动那次检查有 12 小时限流，
+     * 靠它会空一大段时间；每次都重查又要发请求，跟「关掉自动检查就一次请求都不发」打架。
+     * 所以把清单存下来，下次启动**直接拿它弹窗，一个字节都不上网**。
+     *
+     * 空串 = 没有待办的强制更新。装到该版本或更高之后由 [doCheck] 清掉。
+     */
+    var mandatoryPending: String
+        get() = sp.getString("mandatoryPending", "") ?: ""
+        set(v) = sp.edit().putString("mandatoryPending", v).apply()
+
+    /**
      * 首启那一问「你是买家还是画师」问过没有（2026-09-30 加）。
      *
      * false = 还没问过 → 启动时（政策同意完、权限要完）弹一次。

@@ -88,13 +88,22 @@ object Updater {
         "",
     )
 
-    /** version.json 里长这样：{"versionCode":32,"versionName":"3.5.8","url":"...","notes":"...","sha256":"..."} */
+    /** version.json 里长这样：{"versionCode":32,"versionName":"3.5.8","url":"...","notes":"...","sha256":"...","mandatory":false}
+     *
+     * ⚠️ `mandatory`（2026-12-09 加）：**这一版是不是「必须更新」**。
+     *    逸风定的规则（对着千问小讲堂那张「版本比对逻辑」的图讲的）：
+     *      · 只是加了新功能      → `false` / 不写 → **可选更新**，弹窗里有「跳过这个版本」；
+     *      · 里面含 Bug 修复      → `true`        → **强制更新**，弹窗里**不给跳**，也点不掉。
+     *    缺省为 `false`：老清单里没这个键 = 可选更新，行为和以前一模一样，不会把谁锁在门外。
+     */
     data class Release(
         val versionCode: Int,
         val versionName: String,
         val url: String,
         val notes: String,
         val sha256: String,
+        /** 含 Bug 修复 → true。强制更新的弹窗没有「跳过这个版本」，也不许点旁边关掉。 */
+        val mandatory: Boolean = false,
     )
 
     enum class InstallResult { OK, NEED_PERMISSION, FAILED }
@@ -312,15 +321,41 @@ object Updater {
         }
     }
 
-    private fun parse(text: String): Release? = try {
+    /**
+     * 解析清单。**公开**是为了让 MainActivity 能把「上次没装完的强制更新」从 Prefs 里读回来
+     * （见 [encode]）—— 那条记录不发任何网络请求，隐私政策和「关掉自动检查就一次请求都不发」都还站得住。
+     */
+    fun parse(text: String): Release? = try {
         val o = JSONObject(text)
         val code = o.optInt("versionCode", 0)
         val name = o.optString("versionName", "")
         val url = o.optString("url", "")
         if (code <= 0 || url.isEmpty()) null
-        else Release(code, name, url, o.optString("notes", ""), o.optString("sha256", ""))
+        else Release(
+            code,
+            name,
+            url,
+            o.optString("notes", ""),
+            o.optString("sha256", ""),
+            // 也认字符串形式的 "true"（手工改清单时容易写成字符串），别的写法一律当可选
+            o.optBoolean("mandatory", false),
+        )
     } catch (t: Throwable) {
         null
+    }
+
+    /** [parse] 的逆操作：把一条已知的强制更新塞进 Prefs，下次启动不用再问网络。 */
+    fun encode(r: Release): String = try {
+        JSONObject().apply {
+            put("versionCode", r.versionCode)
+            put("versionName", r.versionName)
+            put("url", r.url)
+            put("notes", r.notes)
+            put("sha256", r.sha256)
+            put("mandatory", r.mandatory)
+        }.toString()
+    } catch (t: Throwable) {
+        ""
     }
 
     private fun sha256(f: File): String = try {
@@ -405,9 +440,28 @@ suspend fun doCheck(
         r.versionCode <= Updater.currentCode(context) -> UpdateStatus.UpToDate
         // 用户说过「跳过这个版本」就别再拿它烦他（下一个版本的号更大，自然又会提示）。
         // ⚠️ 但**手动检查时不算数**（ignoreSkip）—— 否则手滑点过跳过就再也装不上了
-        !ignoreSkip && r.versionCode == prefs.skippedUpdateCode -> UpdateStatus.UpToDate
+        // ⚠️⚠️ **强制更新也不认这条记录**（2026-12-09）：含 Bug 修复的那一版不给跳，
+        //     否则「强制」两个字就没意义了 —— 跳过一次就永远不提示，等于放行旧版。
+        !r.mandatory && !ignoreSkip && r.versionCode == prefs.skippedUpdateCode -> UpdateStatus.UpToDate
         else -> UpdateStatus.Available(r)
     }
+
+    // 记住「有一条强制更新还没装完」（2026-12-09 加）。
+    //
+    // 为什么要记：安卓不许静默安装，用户在系统安装界面点「取消」是完全合法的 —— 那一刻
+    // 该做的不是放弃，而是**下次打开 App 接着说**（这才是「强制」的实际含义）。
+    // 但冷启动那次检查有 12 小时限流，光靠它会空一整段时间；而每分钟重查一次又要发请求，
+    // 跟隐私政策里「关掉自动检查就一次请求都不发」打架。折中：把这一条**存下来**，
+    // 下次启动直接拿它弹窗，**一个字节都不用再上网**。
+    when {
+        // 已经装到这一版或更高 → 强制更新的事结了，清掉
+        r == null -> Unit
+        r.versionCode <= Updater.currentCode(context) -> prefs.mandatoryPending = ""
+        r.mandatory -> prefs.mandatoryPending = Updater.encode(r)
+        // 后来出的新版是可选更新 → 那条旧的强制记录也作废（新清单说了不算）
+        else -> prefs.mandatoryPending = ""
+    }
+
     onStatus(out)
     return out
 }
@@ -508,9 +562,17 @@ fun UpdateDialog(
         )
 
         is UpdateStatus.Available -> AlertDialog(
-            // 点旁边空白 = 稍后再说（不写死在按钮上，免得三个按钮挤成一排）
-            onDismissRequest = { onStatus(null) },
-            title = { Text(AppCtx.s(R.string.update_title, s.release.versionName)) },
+            // 可选更新：点旁边空白 = 稍后再说（不写死在按钮上，免得三个按钮挤成一排）。
+            // 强制更新：点旁边、按返回键都**什么都不做** —— 只有「下载并安装」这一条路。
+            onDismissRequest = { if (!s.release.mandatory) onStatus(null) },
+            title = {
+                Text(
+                    AppCtx.s(
+                        if (s.release.mandatory) R.string.update_title_forced else R.string.update_title,
+                        s.release.versionName,
+                    )
+                )
+            },
             text = {
                 // 2026-10-09 修：更新说明可能很长（跨好几个版本时能到上千字），
                 // 原来直接铺进去 → 内容顶出弹窗、下面的字被切掉、按钮也跟着挤没。
@@ -519,6 +581,16 @@ fun UpdateDialog(
                 val notesText =
                     if (s.release.notes.isBlank()) AppCtx.s(R.string.update_no_notes) else s.release.notes
                 Column {
+                    // 强制更新先说清楚「为什么不能跳」，否则用户只会觉得被拦了
+                    if (s.release.mandatory) {
+                        Text(
+                            AppCtx.s(R.string.update_forced_hint),
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp,
+                            color = cs.error,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
                     Text(
                         AppCtx.s(R.string.update_notes_title),
                         fontSize = 13.sp,
@@ -554,11 +626,20 @@ fun UpdateDialog(
                     Text(AppCtx.s(R.string.update_download))
                 }
             },
-            dismissButton = {
-                TextButton(onClick = {
-                    prefs.skippedUpdateCode = s.release.versionCode
-                    onStatus(null)
-                }) { Text(AppCtx.s(R.string.update_skip)) }
+            // ⚠️ 强制更新**没有**这个按钮（2026-12-09，逸风定的规矩：含 Bug 修复的不许跳）。
+            //    注意这里不是「把按钮藏起来还会漏」—— onDismissRequest 也一起挡了，
+            //    返回键和点空白都关不掉。
+            //    而「万一装不上」还有生路：下载失败 / 打不开安装界面那两个状态是有「好」可以关的，
+            //    App 不会变成一块砖；下次启动会拿 Prefs 里存的那条记录再提示一次。
+            dismissButton = if (s.release.mandatory) {
+                null
+            } else {
+                {
+                    TextButton(onClick = {
+                        prefs.skippedUpdateCode = s.release.versionCode
+                        onStatus(null)
+                    }) { Text(AppCtx.s(R.string.update_skip)) }
+                }
             },
         )
 

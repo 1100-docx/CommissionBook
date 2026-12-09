@@ -573,6 +573,24 @@ class MainActivity : FragmentActivity() {
                 if (!agreed.value || locked.value) return@LaunchedEffect
                 // 老机兼容版：更新的活儿一概不干（连静默检查都不发，那是一次网络请求）
                 if (BuildConfig.LEGACY_COMPAT) return@LaunchedEffect
+
+                // ① 先看有没有「上次没弹出结果」的强制更新（2026-12-09 加）。
+                //
+                //    安卓不许静默安装，用户能在系统安装界面点取消 —— 那之后必须**下次开 App 接着说**，
+                //    否则「强制更新」就成了「提示过一次」。
+                //    这里用的是 Prefs 里存下的那份清单：**不发任何网络请求**，
+                //    所以就算用户关掉了「启动时自动检查」，隐私政策那句「一次请求都不发」也还算数。
+                val pending = Updater.parse(prefs.mandatoryPending)
+                if (pending != null &&
+                    pending.mandatory &&
+                    pending.versionCode > Updater.currentCode(this@MainActivity)
+                ) {
+                    startupUpdate = UpdateStatus.Available(pending)
+                    return@LaunchedEffect
+                }
+                // 已经装上去了（或记录是坏的）→ 清掉，别留着
+                if (prefs.mandatoryPending.isNotEmpty()) prefs.mandatoryPending = ""
+
                 if (!prefs.updateAutoCheck) return@LaunchedEffect
                 if (System.currentTimeMillis() - prefs.lastUpdateCheckAt < 12L * 60 * 60 * 1000) {
                     return@LaunchedEffect

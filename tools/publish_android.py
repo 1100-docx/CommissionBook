@@ -47,6 +47,16 @@ for old in dist.glob("CommissionBook_*.apk"):
     if old.name != name:
         old.unlink()
 
+# 强制更新 / 可选更新（2026-12-09 加）。
+#
+# ⚠️ 逸风定的规矩（对照千问小讲堂那张「版本比对逻辑」）：
+#   · 这一版**只是加了新功能**  → 可选更新 → 第 4 个参数不写（= false）→ 弹窗里有「跳过这个版本」
+#   · 这一版**含 Bug 修复**      → 强制更新 → 第 4 个参数写 true / 1 / yes
+#                                 → App 里没有跳过按钮，点旁边也关不掉；没装完下次启动接着说
+#
+# 用法：python3 tools/publish_android.py 3.9.53 141 "" true
+mandatory = len(sys.argv) > 4 and sys.argv[4].strip().lower() in ("true", "1", "yes", "y", "mandatory")
+
 manifest = {
     "versionCode": version_code,
     "versionName": version_name,
@@ -54,6 +64,7 @@ manifest = {
     "size": size,
     "sha256": digest,
     "notes": notes,
+    "mandatory": mandatory,
 }
 (repo / "version.json").write_text(
     json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
