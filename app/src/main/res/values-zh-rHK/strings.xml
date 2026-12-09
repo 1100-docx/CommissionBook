@@ -538,7 +538,7 @@
     <string name="update_skip">跳過這個版本</string>
     <string name="update_title_forced">必須更新到 %1$s</string>
     <string name="update_forced_hint">呢一版修好咗問題，要更新完先可以繼續用。</string>
-    <string name="update_bad_signature_title">安裝包校驗唔過</string>
+    <string name="update_bad_signature_title">更新包校驗唔過</string>
     <string name="update_bad_signature">下載到嘅安裝包同而家呢個版本唔係同一條鎖匙簽，可能個更新地址畀人換咗。已經刪咗、冇裝到。要去 GitHub 倉庫度自己手動下載。</string>
     <string name="update_downloading">正在下載…%1$d%%</string>
     <string name="update_download_failed">下載失敗，換個網絡再試一次。</string>
@@ -783,4 +783,9 @@
     <string name="wm_guide">正片疊底只會將底壓暗：淺色區域最清楚、深色區域會淡返；想成張圖都睇得清，就用「正常」配淺色。</string>
     <string name="help_wm_blend_title">水印兩種模式 · 推薦濃淡 20–40%% / 50–70%%</string>
     <string name="help_wm_blend_where">編輯嗰一單 → 參考圖 → 水印 → 混合模式</string>
+    <string name="update_sig_incompatible_title">簽名唔兼容</string>
+    <string name="update_sig_incompatible">而家呢個版本同新版簽名唔兼容，請先去「設定 → 資料備份」匯出帳本，然後解除安裝而家呢個版本，再裝過新版本。</string>
+    <string name="update_go_backup">去備份</string>
+    <string name="update_later">遲啲</string>
+    <string name="update_backup_hint">喺設定度向下滑到「資料備份」嗰一截。</string>
 </resources>

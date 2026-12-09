@@ -156,6 +156,14 @@ class MainActivity : FragmentActivity() {
     private val qrLegacyUrl = mutableStateOf<String?>(null)
 
     /**
+     * 「去备份」信号（2026-12-09 加）。
+     *
+     * 更新弹窗里那个「去备份」要跳设置页，但弹窗那块 composable 拿不到 `pager`
+     * （pager 在另一层作用域里）。所以用这个计数信号：弹窗 +1，pager 那层看到就切页。
+     */
+    private val goSettingsSignal = mutableStateOf(0)
+
+    /**
      * 扫码（2026-10-08 加，二维码传输）。
      *
      * 用的是我们自己画的那个取景页 [QrScanActivity]（照逸风发的参考图做的），
@@ -414,6 +422,13 @@ class MainActivity : FragmentActivity() {
                 val tabs = Tab.entries
                 val pager = rememberPagerState(pageCount = { tabs.size })
                 var showHelp by remember { mutableStateOf(false) }
+                // 「去备份」信号（2026-12-09 加）：更新弹窗点了「去备份」→ 切到设置页。
+                // 只有在 pager 这一层才够得着它，所以监听放这儿。
+                LaunchedEffect(goSettingsSignal.value) {
+                    if (goSettingsSignal.value > 0) {
+                        pager.animateScrollToPage(Tab.Settings.ordinal)
+                    }
+                }
                 val scope = rememberCoroutineScope()
 
                 // ── 通知权限：安卓 13（API 33）起，能不能弹通知要用户点头 ──────────
@@ -673,7 +688,16 @@ class MainActivity : FragmentActivity() {
                 val r = doCheck(this@MainActivity, prefs) { /* 启动这次不要中间态 */ }
                 if (r is UpdateStatus.Available) startupUpdate = r
             }
-            UpdateDialog(startupUpdate, prefs) { startupUpdate = it }
+            UpdateDialog(
+                status = startupUpdate,
+                prefs = prefs,
+                onGoBackup = {
+                    // 「去备份」（2026-12-09 加）：切到设置页 + 告诉他备份在哪儿。
+                    // 切页交给 pager 那层的 LaunchedEffect（这里够不着 pager）。
+                    goSettingsSignal.value += 1
+                    toast(AppCtx.s(R.string.update_backup_hint))
+                },
+            ) { startupUpdate = it }
 
             // 扫码端：输对方的传输密码（2026-12-09 加，见 QrTransfer.QrPasswordAskDialog）
             QrPasswordAskDialog(

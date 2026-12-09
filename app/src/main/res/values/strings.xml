@@ -539,7 +539,7 @@
     <string name="update_skip">跳过这个版本</string>
     <string name="update_title_forced">必须更新到 %1$s</string>
     <string name="update_forced_hint">这一版修了问题，得更新完才能继续用。</string>
-    <string name="update_bad_signature_title">安装包校验没通过</string>
+    <string name="update_bad_signature_title">更新包校验失败</string>
     <string name="update_bad_signature">下载到的安装包和当前版本不是同一把钥匙签的，可能是更新地址被人换掉了。已经删掉、没有安装。要到 GitHub 仓库里手动下载。</string>
     <string name="update_downloading">正在下载…%1$d%%</string>
     <string name="update_download_failed">下载失败，换个网络再试一次。</string>
@@ -786,4 +786,9 @@
     <string name="wm_guide">正片叠底只把底压暗：浅色区域最清楚、深色区域会淡掉；想要整张图都看得清，用「正常」配浅色。</string>
     <string name="help_wm_blend_title">水印两种模式 · 推荐浓淡 20–40%% / 50–70%%</string>
     <string name="help_wm_blend_where">编辑那一单 → 参考图 → 水印 → 混合模式</string>
+    <string name="update_sig_incompatible_title">签名不兼容</string>
+    <string name="update_sig_incompatible">当前版本与新版签名不兼容，请先在「设置 → 数据备份」中导出账本，然后卸载当前版本，再重新安装新版本。</string>
+    <string name="update_go_backup">去备份</string>
+    <string name="update_later">稍后</string>
+    <string name="update_backup_hint">在设置里往下翻到「数据备份」这一块。</string>
 </resources>

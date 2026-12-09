@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -198,8 +199,10 @@ object Updater {
         context: Context,
         release: Release,
         onProgress: (Int) -> Unit,
-        /** 包下来了、但**签名不是同一把钥匙**（被换包了）时叫一下，好让界面说清楚原因 */
+        /** 包下来了、但**签名不是 release 钥匙签的**（被换包了）时叫一下 */
         onBadSignature: () -> Unit = {},
+        /** 包是对的，但**本机这个装的和它签名不同**（装不上，得导出备份再重装）时叫一下 */
+        onIncompatible: () -> Unit = {},
     ): File? {
         val dir = File(context.getExternalFilesDir(null) ?: context.cacheDir, "update")
         runCatching { dir.mkdirs() }
@@ -248,13 +251,21 @@ object Updater {
                     out.delete()
                     continue
                 }
-                // ② 签名必须是同一把钥匙（2026-12-09 加，见上面「签名校验」那段）。
-                //    ⚠️ 这一条**不再换源重试** —— 换哪个镜像拿到的都是同一个文件，
-                //       签名不对说明清单本身被人动过，重试只会把同一份坏包再下一遍。
-                if (!signedBySameKey(context, out)) {
-                    out.delete()
-                    onBadSignature()
-                    return null
+                // ② 签名检查（2026-12-09 加，逸风要求的三步）：
+                //    包必须是硬编码 release 指纹签的；本机装的也得是同一把 ——
+                //    后者不成立的话硬装必然报 -7（INSTALL_FAILED_UPDATE_INCOMPATIBLE）。
+                when (checkSignatures(context, out)) {
+                    SignCheck.OK -> Unit
+                    SignCheck.BAD_PACKAGE -> {
+                        out.delete()
+                        onBadSignature()
+                        return null
+                    }
+                    SignCheck.INCOMPATIBLE -> {
+                        out.delete()
+                        onIncompatible()
+                        return null
+                    }
                 }
                 return out
             } catch (t: Throwable) {
@@ -272,6 +283,28 @@ object Updater {
      *    假装什么都没发生、只说一句「安装失败」，那才叫让人抓瞎。
      */
     fun install(context: Context, file: File): InstallResult {
+        val i = installIntent(context, file) ?: return InstallResult.NEED_PERMISSION
+        return try {
+            context.startActivity(i)
+            InstallResult.OK
+        } catch (t: Throwable) {
+            InstallResult.FAILED
+        }
+    }
+
+    /**
+     * 拿到「拉起系统安装界面」那个 Intent（2026-12-09 加，为的是能收安装结果）。
+     *
+     * @return null = 还没允许「安装未知应用」（调用方该把用户送去那个设置页）
+     *
+     * ⚠️ 为什么单独抽出来：[UpdateDialog] 用 `rememberLauncherForActivityResult` 发这个
+     *    Intent，才能拿到回来时的 resultCode —— 这是逸风要求的「安装失败要能兜底提示」的前提。
+     * ⚠️ 但**别指望 resultCode 一定是真的安装结果**：从安卓 7 起，`ACTION_VIEW` 装 APK
+     *    这条路基本总是回 RESULT_CANCELED（真正装没装成要看包版本变没变，见 UpdateDialog）。
+     *    `INSTALL_FAILED_UPDATE_INCOMPATIBLE`（-7）这条错误码根本不会通过它传回来 ——
+     *    所以签名不兼容这件事在**下载完就拦下来**（[checkSignatures]），而不是等系统报错。
+     */
+    fun installIntent(context: Context, file: File): Intent? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !context.packageManager.canRequestPackageInstalls()
         ) {
@@ -283,23 +316,19 @@ object Updater {
                     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
             }
-            return InstallResult.NEED_PERMISSION
+            return null
         }
-        return try {
+        return runCatching {
             val uri = FileProvider.getUriForFile(
                 context,
                 "${context.packageName}.fileprovider",
                 file,
             )
-            val i = Intent(Intent.ACTION_VIEW).apply {
+            Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            context.startActivity(i)
-            InstallResult.OK
-        } catch (t: Throwable) {
-            InstallResult.FAILED
-        }
+        }.getOrNull()
     }
 
     // ---------- 小工具 ----------
@@ -460,6 +489,51 @@ object Updater {
         // 对方的证书集合必须是本机集合的子集（正常单签名 = 完全相等）
         return theirs.isNotEmpty() && theirs.all { it in mine }
     }
+
+    /**
+     * **硬编码的 release 指纹**（2026-12-09 加，逸风要求）。
+     *
+     * 跟 keystore 里那把 release key 的证书 SHA-256 一致（`keytool -list -v` 可核对）。
+     * 下载完的包必须带着这个指纹才允许装 —— 光比「跟本机一致」是不够的：
+     * 万一有人把本机装的那个换掉了，比本机就等于跟攻击者对齐。
+     */
+    private const val RELEASE_CERT_SHA256 =
+        "3d23130808c265788976d1ca80645f744620bf1d51837f55fc3d5e3a90e6b220"
+
+    /** 签名检查的三种结果 */
+    enum class SignCheck {
+        /** 包是逸风的钥匙签的，本机也是同一把 → 正常，可以装 */
+        OK,
+
+        /** 包根本不该信（不是 release 钥匙签的）→ 删掉，不许装 */
+        BAD_PACKAGE,
+
+        /**
+         * 包是对的，但**本机装的这个不是同一把钥匙**（老版本 debug 签名那种）。
+         * 硬装会报 INSTALL_FAILED_UPDATE_INCOMPATIBLE（-7）→ 只能导出备份 → 卸载 → 重装。
+         */
+        INCOMPATIBLE,
+    }
+
+    /**
+     * 下载完之后的三道签名检查（2026-12-09 加，逸风要求的第一步）。
+     *
+     * ① 包里的证书必须包含 [RELEASE_CERT_SHA256]（硬编码指纹，防换包）
+     * ② 本机已装的那个也必须是同一把（否则装上去必报 -7）
+     */
+    fun checkSignatures(context: Context, apk: File): SignCheck {
+        val theirs = apkCertDigests(context, apk)
+        if (theirs.isEmpty()) return SignCheck.BAD_PACKAGE
+        if (theirs.none { it.equals(RELEASE_CERT_SHA256, ignoreCase = true) }) {
+            return SignCheck.BAD_PACKAGE
+        }
+        val mine = installedCertDigests(context)
+        if (mine.isEmpty()) return SignCheck.OK   // 拿不到本机证书：放行（失败后果不对称）
+        if (mine.none { it.equals(RELEASE_CERT_SHA256, ignoreCase = true) }) {
+            return SignCheck.INCOMPATIBLE
+        }
+        return SignCheck.OK
+    }
 }
 
 // MARK: - 检查更新这一段的状态
@@ -496,6 +570,16 @@ sealed class UpdateStatus {
      * 文案不能写成「下载失败」—— 那会让人一直重试一件永远不会成功的事。
      */
     object BadSignature : UpdateStatus()
+
+    /**
+     * 包是好的（release 指纹对上了），但**本机装的这个不是同一把钥匙** ——
+     * 系统硬装会回 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`（-7）。
+     *
+     * 唯一的路：导出备份 → 卸载旧版 → 装新版 → 导回备份。
+     * 这个提示**不写 mandatoryPending**（2026-12-09，逸风要求）：关了之后下次照样走检查更新，
+     * 别把人卡在同一个弹窗上。
+     */
+    object Incompatible : UpdateStatus()
 
     /** 系统安装界面拉不起来（少见，可能是系统限制） */
     object InstallFailed : UpdateStatus()
@@ -574,6 +658,12 @@ suspend fun doCheck(
 fun UpdateDialog(
     status: UpdateStatus?,
     prefs: Prefs,
+    /**
+     * 「去备份」—— 由 MainActivity 提供：跳到设置页（2026-12-09 加）。
+     * ⚠️ 必须排在 `onStatus` **前面**：满地都是 `UpdateDialog(a, b) { … }` 的尾随 lambda，
+     *    加在后面会把 lambda 绑错参数（这类错 2026-12-09 已经踩过一次）。
+     */
+    onGoBackup: () -> Unit = {},
     onStatus: (UpdateStatus?) -> Unit,
 ) {
     val s = status ?: return
@@ -581,7 +671,39 @@ fun UpdateDialog(
     val scope = rememberCoroutineScope()
     // 下好还没装上时留在手里：允许「安装未知应用」回来之后要拿它再装一次
     var apk by remember { mutableStateOf<File?>(null) }
+    // 这一轮要装的是哪个版本（装完/装失败了用来判断「版本号变没变」）
+    var pendingRelease by remember { mutableStateOf<Updater.Release?>(null) }
     val cs = MaterialTheme.colorScheme
+
+    /**
+     * 安装结果回来了（2026-12-09 加，逸风要求的第二步）。
+     *
+     * ⚠️ **别信 resultCode**：从安卓 7 起 `ACTION_VIEW` 装 APK 这条路基本永远回
+     *    `RESULT_CANCELED`，`RESULT_OK` 和 -7 都不会好好给你。真正的判据是
+     *    **版本号变没变** —— 变了就是装上了，没变就是没装上（用户返回 / 签名不兼容）。
+     */
+    val installer = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { _ ->
+        val rel = pendingRelease
+        if (rel == null) {
+            onStatus(null)
+            return@rememberLauncherForActivityResult
+        }
+        if (Updater.currentCode(context) >= rel.versionCode) {
+            // 真装上了
+            prefs.mandatoryPending = ""
+            onStatus(null)
+        } else {
+            // 没装上。签名不兼容的话，把包再验一次就能确定是不是这个原因
+            val f = apk
+            val incompatible = f != null &&
+                Updater.checkSignatures(context, f) == Updater.SignCheck.INCOMPATIBLE
+            // ③ 不写 pending：关掉之后下次启动照常走检查更新，不卡死在同一个弹窗
+            prefs.mandatoryPending = ""
+            onStatus(if (incompatible) UpdateStatus.Incompatible else UpdateStatus.InstallFailed)
+        }
+    }
 
     /** 下载 + 拉起安装，一步到底 */
     fun downloadAndInstall(release: Updater.Release) {
@@ -589,25 +711,36 @@ fun UpdateDialog(
         scope.launch {
             // 签名不对时 download 会走 onBadSignature，得让界面说清楚原因而不是「下载失败」
             var blocked = false
+            var incompatible = false
             val f = withContext(Dispatchers.IO) {
                 Updater.download(
                     context = context,
                     release = release,
                     onProgress = { pct -> onStatus(UpdateStatus.Downloading(pct)) },
                     onBadSignature = { blocked = true },
+                    onIncompatible = { incompatible = true },
                 )
             }
             if (f == null) {
-                onStatus(if (blocked) UpdateStatus.BadSignature else UpdateStatus.DownloadFailed)
+                onStatus(
+                    when {
+                        incompatible -> UpdateStatus.Incompatible
+                        blocked -> UpdateStatus.BadSignature
+                        else -> UpdateStatus.DownloadFailed
+                    }
+                )
                 return@launch
             }
             apk = f
-            onStatus(UpdateStatus.Installing)
-            when (Updater.install(context, f)) {
-                Updater.InstallResult.OK -> onStatus(null)
-                Updater.InstallResult.NEED_PERMISSION -> onStatus(UpdateStatus.NeedPermission)
-                Updater.InstallResult.FAILED -> onStatus(UpdateStatus.InstallFailed)
+            pendingRelease = release
+            // 走 launcher 发安装 Intent —— 只有这样才能在回来的时候判断「装上了没」
+            val intent = Updater.installIntent(context, f)
+            if (intent == null) {
+                onStatus(UpdateStatus.NeedPermission)
+                return@launch
             }
+            onStatus(UpdateStatus.Installing)
+            installer.launch(intent)
         }
     }
 
@@ -661,6 +794,36 @@ fun UpdateDialog(
             title = { Text(AppCtx.s(R.string.settings_update_check)) },
             text = { Text(AppCtx.s(R.string.update_download_failed), fontSize = 14.sp) },
         )
+
+        // 签名不兼容（2026-12-09 加，逸风要求的兜底）：包是对的，但本机这个装的是别的钥匙签的，
+        // 硬装必报 -7。只能导出备份 → 卸载 → 重装。
+        // ⚠️ 这个弹窗**不写 mandatoryPending**：关掉之后下次启动照常走检查更新流程，
+        //    而不是被同一个弹窗卡死（逸风第 3 条要求）。
+        is UpdateStatus.Incompatible -> {
+            LaunchedEffect(Unit) { prefs.mandatoryPending = "" }
+            AlertDialog(
+                onDismissRequest = { onStatus(null) },
+                title = { Text(AppCtx.s(R.string.update_sig_incompatible_title)) },
+                text = {
+                    Text(
+                        AppCtx.s(R.string.update_sig_incompatible),
+                        fontSize = 13.sp,
+                        lineHeight = 20.sp,
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        onStatus(null)
+                        onGoBackup()
+                    }) { Text(AppCtx.s(R.string.update_go_backup)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { onStatus(null) }) {
+                        Text(AppCtx.s(R.string.update_later))
+                    }
+                },
+            )
+        }
 
         // 签名不对 = 有人换了包。这一条必须说清楚，而且**不能引导重试**。
         is UpdateStatus.BadSignature -> AlertDialog(

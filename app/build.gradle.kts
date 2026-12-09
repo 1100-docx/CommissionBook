@@ -235,8 +235,14 @@ android {
         //        ⑦ sharePng 文件名消毒（画师名里有 / 会静默失败）
         //        ⑧ 口令常量时间比较
         //        ⑨ 恢复备份加 64 MB 上限
-        versionCode = 142
-        versionName = "3.9.54"
+        // 3.9.55（2026-12-09）：强制更新流程加签名兜底 ——
+        //        ① 下载完先按**硬编码 release 指纹**校验（getPackageArchiveInfo +
+        //          GET_SIGNING_CERTIFICATES），不过就报「更新包校验失败」、不装
+        //        ② 装的时候走 launcher 收结果：回来版本号没变 = 没装上
+        //        ③ 签名不兼容（本机是别的钥匙签的，会报 -7）→ 弹「导出备份→卸载→重装」
+        //        ④ 那个弹窗**不写 mandatoryPending**，关掉后下次照常走检查更新
+        versionCode = 143
+        versionName = "3.9.55"
         // ⚠️ 2026-10-03 多语言：这行原来是 `listOf("zh")` ——
         //    意思是「只打包中文资源，其它语言全砍掉」。
         //    留着它的话，values-en / values-zh-rTW 会被 aapt 直接剔出包，
