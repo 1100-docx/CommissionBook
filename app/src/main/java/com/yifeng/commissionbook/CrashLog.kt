@@ -62,15 +62,32 @@ object CrashLog {
 
     // ---------- 会话心跳 ----------
 
-    /** Activity.onStart / 回到前台 */
+    /** Activity.onResume / 回到前台 */
     fun onForeground(c: Context) = sp(c).edit().putBoolean("foreground", true).apply()
 
     /**
-     * Activity.onStop / 退到后台。
+     * Activity.onPause / 退到后台。
      * ⚠️ 这一步是把「正常退出」记下来：之后进程被系统回收、被一键清理，都算**正常**，
      *    不会误报成崩溃。
+     *
+     * ⚠️⚠️ 2026-12-09 修误报（PHY110 / ColorOS / Android 16 上「清后台」被记成崩溃）：
+     *    两个原因叠在一起，都在这一行上：
+     *
+     *    ① **`apply()` 是异步的。** 原来这里用 `apply()`，写盘排到后台线程去。
+     *       ColorOS 的「一键清理」是 onStop 之后**立刻**杀进程，那段异步写经常还没来得及落盘
+     *       人就没了 —— 下次启动读到的还是 `true`，于是补一条子虚乌有的「异常退出」。
+     *       这里必须用 `commit()`（同步写），慢一点无所谓：一整个生命周期只写一次。
+     *       （处理真崩溃那段本来就用的 `commit()`，同一个理由。）
+     *
+     *    ② **挂的时机太晚。** 原来挂在 `onStop`。`onPause` 比它早一步，而且在
+     *       「按 Home / 划到最近任务 / 被别的界面盖住」这些一定会发生的时刻都保证被调到，
+     *       留出的落盘时间也更宽。所以 MainActivity 那边已经改成 onResume ↔ onPause 配对。
+     *
+     *    代价：App 退到后台之后再真崩（比如后台任务崩了），不会再补记录。
+     *    这个 App 没有后台任务，而**误报比漏报讨厌得多** —— 误报是拿一个不存在的崩溃
+     *    去烦用户，还会把真正的崩溃记录挤掉（一次只显示最新一条）。
      */
-    fun onBackground(c: Context) = sp(c).edit().putBoolean("foreground", false).apply()
+    fun onBackground(c: Context) = sp(c).edit().putBoolean("foreground", false).commit()
 
     /** 记一句「现在停在哪儿」——崩溃日志里最有用的那一行 */
     fun breadcrumb(c: Context, where: String) {

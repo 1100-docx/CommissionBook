@@ -244,9 +244,13 @@ android {
         //        ⑤ 2026-12-09 第二轮（逸风提的顺序问题）：**查更新时先看本机钥匙**
         //           （`Updater.installedIsReleaseSigned()`，纯本地零网络）。本机不是
         //           release 签的 → 直接给可关闭的「签名不兼容」，**根本不弹强更框、不下载**。
-        //           这样「关不掉的强更框 + 一条必死 -7 的路」这个组合不可能出现。
-        versionCode = 144
-        versionName = "3.9.56"
+        //           「关不掉的强更框 + 一条必死 -7 的路」这个组合不可能出现。
+        //        ⑥ 2026-12-09 第三轮：修「清后台被记成崩溃」的误报 —— 心跳从
+        //           onStart/onStop 挪到 onResume/onPause，且退后台那次改成同步写
+        //           （commit）。ColorOS 一键清理在 onStop 后立刻杀进程，原来那条异步
+        //           apply 来不及落盘，下次启动就补一条子虚乌有的「异常退出」。
+        versionCode = 145
+        versionName = "3.9.57"
         // ⚠️ 2026-10-03 多语言：这行原来是 `listOf("zh")` ——
         //    意思是「只打包中文资源，其它语言全砍掉」。
         //    留着它的话，values-en / values-zh-rTW 会被 aapt 直接剔出包，

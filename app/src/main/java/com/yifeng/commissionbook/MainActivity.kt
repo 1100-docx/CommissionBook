@@ -737,16 +737,26 @@ class MainActivity : FragmentActivity() {
         if (agreed.value && locked.value) unlock()
     }
 
-    override fun onStart() {
-        super.onStart()
-        // 会话心跳（2026-10-07 加）：前台时置标记，onStop 清掉。
+    override fun onResume() {
+        super.onResume()
+        // 会话心跳（2026-10-07 加）：回到前台置标记，退到后台清掉。
         // 下次启动发现标记还在 = 上次是崩着退出的 —— 这是「原生崩溃抓不到堆栈」的兜底线索。
+        //
+        // ⚠️ 2026-12-09 从 onStart 改到 onResume：配对的那一头（onPause）比 onStop 早，
+        //    ColorOS「一键清理」在 onStop 之后立刻杀进程，原来那条异步写来不及落盘，
+        //    于是清后台被记成崩溃（PHY110 上实测）。详见 CrashLog.onBackground 的注释。
         CrashLog.onForeground(this)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // 配对的那一头：正常情况下这就是「最后一次能被保证执行的时机」。
+        // 同步写盘（commit），不给「人已经没了、写还在队列里」留窗口。
+        CrashLog.onBackground(this)
     }
 
     override fun onStop() {
         super.onStop()
-        CrashLog.onBackground(this)
         // 切后台 = 重新上锁；只是去选个文件的就不锁，免得回来又弹一次
         if (!expectingFileResult && prefs.lockEnabled) locked.value = true
     }
