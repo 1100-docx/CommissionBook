@@ -1012,3 +1012,13 @@
 "报价文本已复制 ✓" = "Quote text copied ✓";
 "还没加价项 —— 点右上「自己定」加一个" = "No add-ons yet — tap “Custom” at the top right to add one";
 "写你实际会跟客户说的话就行（「急单」「买断」「加小人」…）" = "Just write what you'd actually say to the client (“rush”, “buyout”, “extra character”…)";
+"几张" = "Quantity";
+"报价" = "Quote";
+"自己定" = "Customize";
+"合计 " = "Total ";
+"叫什么、加多少、按比例还是固定金额 —— 都你自己定" = "Name, amount, and whether it's a percentage or a flat fee — all up to you";
+"例：固定 " = "e.g. flat ";
+"例：单价 100、3 张、加急 30% → 100×3×(1+30%) = " = "e.g. unit ¥100, 3 pcs, rush +30% → 100×3×(1+30%) = ";
+" —— 不管画几张、单价多少，都加这么多" = " — a flat fee regardless of quantity or unit price";
+"【报价】%1$@ %2$@ × %3$d 张" = "[Quote] %1$@ %2$@ × %3$d pcs";
+"%1$d 张" = "%1$d pcs";

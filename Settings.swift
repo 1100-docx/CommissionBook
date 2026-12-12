@@ -867,7 +867,13 @@ struct SettingsView: View {
                         FeedbackView { sheet = nil }
                     }
                 case .calculator:
-                    QuoteCalculatorView()
+                    // ⚠️ 2026-12-12 修：这屏以前**没有包 NavigationStack**（别的 sheet 分支都包了）。
+                    //    后果不是「难看」而是「功能断」：`QuoteCalculatorView` 里那句
+                    //    `.navigationTitle` 和右上角「自己定」工具栏按钮都依赖导航容器才渲染，
+                    //    所以「改加价项」的入口根本不存在，而空清单还在指「点右上『自己定』」。
+                    NavigationStack {
+                        QuoteCalculatorView()
+                    }
                 case .setPassword:
                     // 设密码 → 现场封一份 → 关掉这屏再弹分享面板（见 `pendingSheet`）。
                     // 内容抽到 `setPasswordSheet` —— 直接写在这儿会把整个 `body` 的

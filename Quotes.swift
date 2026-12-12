@@ -101,7 +101,10 @@ enum QuoteExtrasStore {
 func cbQuoteText(typeName: String, unit: Double, qty: Int,
                  extras: [QuoteExtra], total: Double) -> String {
     var lines: [String] = []
-    lines.append("【报价】\(typeName) \(cbMoney(unit)) × \(qty) 张")
+    // ⚠️ 2026-12-12：首行以前是硬编码中文（`"【报价】\(typeName) … × \(qty) 张"`），
+    //    英文界面上会冒出中文。改成走资源 key，跟安卓 `script_quote_line` 对齐。
+    lines.append(String(format: String(localized: "【报价】%1$@ %2$@ × %3$d 张"),
+                        typeName, cbMoney(unit), qty))
     if !extras.isEmpty {
         let items = extras.map { "\($0.name)\($0.label())" }.joined(separator: "、")
         lines.append(items + String(localized: "（已算进总价）"))
@@ -117,6 +120,13 @@ func cbQuoteText(typeName: String, unit: Double, qty: Int,
 // MARK: - 报价计算器
 
 struct QuoteCalculatorView: View {
+    // 这屏是从设置里以 sheet 呈现的。以前它没被 NavigationStack 包起来，
+    // 于是 `.navigationTitle` 和右上角「自己定」那颗工具栏按钮**根本不渲染** ——
+    // 空清单那句「点右上『自己定』加一个」指向一个不存在的按钮，改加价项的入口等于断的。
+    // 修法有两半：① Settings.swift 里给 `.calculator` 分支补 NavigationStack；
+    //            ② 这里加一颗原生「完成」，不然进了 sheet 只能下滑关闭。
+    @Environment(\.dismiss) private var dismiss
+
     @State private var typeIndex = 1
     @State private var unit = cbMoneyNum(100)
     @State private var qty = 1
@@ -189,7 +199,7 @@ struct QuoteCalculatorView: View {
                     HStack {
                         Text(String(localized: "几张"))
                         Spacer()
-                        Text("\(qty) 张")
+                        Text(String(format: String(localized: "%1$d 张"), qty))
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
                     }
@@ -243,6 +253,10 @@ struct QuoteCalculatorView: View {
         // 「自己定」放导航栏右上角 —— 原生位置，也正好对上空清单那句
         // 「点右上『自己定』加一个」（以前它是卡片里的一颗自绘按钮）
         .toolbar {
+            // 原生「完成」放左上 —— sheet 的常规位置，跟这一屏其他 sheet 一致
+            ToolbarItem(placement: .topBarLeading) {
+                Button(String(localized: "完成")) { dismiss() }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     tick()
