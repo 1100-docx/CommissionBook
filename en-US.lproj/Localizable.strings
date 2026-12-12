@@ -254,6 +254,8 @@
 "备份是一份明文的 JSON 文件：里面有你的约稿记录、金额、备注、画师联系方式，参考图也在里头（base64 编码）。发给谁，就等于把这些全交给他了 —— 请妥善保管这份文件。" = "A backup is a plain-text JSON file: it contains your commission records, amounts, notes and artist contact details, plus reference images (base64 encoded). Whoever you send it to gets all of that — please keep the file safe.";
 "备份里是全部约稿 + 画师备注。都按时间命名（手动那份多一个「-手动」），存在这里：\n\n「文件」App → 浏览 → 位置 → 我的 iPhone → 约稿账本\n\n最多留 10 份，旧的自动清。恢复的时候把备份文件拖进上面那个文件夹，再点「从文件夹恢复」——\n它会先把文件夹里的备份列出来，你自己挑要哪一份（空的会标成橙色）。" = "Backups contain all commissions + artist notes. All are named by time (the manual one has an extra \"-manual\"), and are stored here:\n\nFiles app → Browse → Locations → On My iPhone → Commission Ledger\n\nKeeps up to 10, older ones are cleared automatically. To restore, drag the backup file into the folder above, then tap \"Restore from Folder\" —\nit will first list the backups in the folder, and you pick which one you want (empty ones are marked in orange).";
 "备注" = "Note";
+"联系方式" = "Contact";
+"只读 —— 要改请去「编辑条目」的联系方式那一栏。" = "Read-only — to change it, open the entry and edit the contact field.";
 "备注 / 联系方式" = "Note / Contact Info";
 "复制" = "Copy";
 "复制报价文本" = "Copy Quote Text";
@@ -1015,3 +1017,8 @@
 "输入传输密码" = "Enter transfer password";
 "仍然继续" = "Continue anyway";
 "这张码是旧版 App 出的，数据走的是明文 HTTP —— 同一个 Wi-Fi 下，别人能抓到整份账本。确定还要继续吗？" = "This code came from an older version of the app, and the data goes over plain HTTP — anyone on the same Wi-Fi can grab your whole ledger. Continue anyway?";
+"加价项（可多选）" = "Add-ons (multi-select)";
+"单价（可以自己改）" = "Unit price (editable)";
+"报价文本已复制 ✓" = "Quote text copied ✓";
+"还没加价项 —— 点右上「自己定」加一个" = "No add-ons yet — tap “Custom” at the top right to add one";
+"写你实际会跟客户说的话就行（「急单」「买断」「加小人」…）" = "Just write what you'd actually say to the client (“rush”, “buyout”, “extra character”…)";
