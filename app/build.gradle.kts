@@ -249,8 +249,8 @@ android {
         //           onStart/onStop 挪到 onResume/onPause，且退后台那次改成同步写
         //           （commit）。ColorOS 一键清理在 onStop 后立刻杀进程，原来那条异步
         //           apply 来不及落盘，下次启动就补一条子虚乌有的「异常退出」。
-        versionCode = 145
-        versionName = "3.9.57"
+        versionCode = 146
+        versionName = "3.9.58"
         // ⚠️ 2026-10-03 多语言：这行原来是 `listOf("zh")` ——
         //    意思是「只打包中文资源，其它语言全砍掉」。
         //    留着它的话，values-en / values-zh-rTW 会被 aapt 直接剔出包，

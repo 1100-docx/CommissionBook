@@ -796,4 +796,5 @@ System: Android %4$s (API %5$s)
     <string name="update_go_backup">Go to backup</string>
     <string name="update_later">Later</string>
     <string name="update_backup_hint">Scroll down to “Data backup” in Settings.</string>
+    <string name="artist_contact_copied">Contact copied ✓</string>
 </resources>

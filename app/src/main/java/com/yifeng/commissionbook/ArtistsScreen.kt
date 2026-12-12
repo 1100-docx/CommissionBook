@@ -58,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -514,6 +515,43 @@ fun ArtistsScreen(modifier: Modifier, state: AppState) {
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
+
+                    // 联系方式（2026-12-09 加，逸风：编辑条目时填的联系方式，这一页看不到）
+                    //
+                    // ⚠️ 为什么以前看不到：联系方式是按「人」单独存的一本小册子
+                    //    （`contacts` / `contactOf()`），而上面那个备注框写的是**另一份**
+                    //    （`state.notes`）—— 这一页从没读过联系方式。
+                    //    所以在编辑条目里填的联系方式，只进了它自己那个文件。
+                    //
+                    // ⚠️ 2026-12-09 定的规矩（逸风选的方案 A）：**这里只读、可点复制，不做输入框。**
+                    //    编辑入口统一留在「编辑条目」那个表单里；两处都能改同一份数据，
+                    //    迟早出现「哪边是新的」这种烂问题。
+                    val contactText = state.contactOf(g.key).trim()
+                    if (contactText.isNotEmpty()) {
+                        Spacer(Modifier.height(14.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    AppCtx.s(R.string.common_note_contact),
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(contactText, fontSize = 14.sp)
+                            }
+                            val clip = LocalClipboardManager.current
+                            val ctx = LocalContext.current
+                            TextButton(onClick = {
+                                clip.setText(androidx.compose.ui.text.AnnotatedString(contactText))
+                                toastNow(ctx, AppCtx.s(R.string.artist_contact_copied))
+                            }) {
+                                Text(AppCtx.s(R.string.common_copy), fontSize = 13.sp)
+                            }
+                        }
+                    }
 
                     // 图片备注（2026-10-11 加，**仅安卓**）：跟参考图表单里那条一模一样的
                     // 交互（缩略图右上角 ✕ 删、点开看大图、到 6 张就不显示「加图」）。

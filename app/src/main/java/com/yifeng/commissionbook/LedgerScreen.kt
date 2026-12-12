@@ -1358,7 +1358,20 @@ fun EditSheet(
     var wmOn by remember { mutableStateOf(wmSeed?.wmOn ?: false) }
     var wmText by remember { mutableStateOf(wmSeed?.wmText ?: "") }
     var wmColor by remember { mutableStateOf(wmSeed?.wmColorArgb ?: Watermark.DEFAULT_COLOR) }
-    var wmPercent by remember { mutableStateOf(wmSeed?.wmPercent ?: Watermark.DEFAULT_PERCENT) }
+    // ⚠️ 2026-12-09 修（逸风：新建单子一打开水印，不透明度总是 80%）：
+    //    `wmSeed` 是「最近一条填过水印的单子」，以前这里**原样照抄**它的不透明度。
+    //    他那几条老单子存的是 80%，而现在的推荐区间是 正常 20–40 / 正片叠底 50–70 ——
+    //    于是每新建一单都从 80% 起，只有手动切一次混合模式才会被 snapToRecommended 拉回来。
+    //    改法：**起手值先落进推荐区间**再给（区间按那一条自己的混合模式算）。
+    //    ⚠️ 编辑老单子（original != null）保持原样不动 —— 那是那一单真实存着的值，
+    //       静默改成 30% 等于悄悄改了人家已经交付出去的图。
+    var wmPercent by remember {
+        val seeded = wmSeed?.wmPercent ?: Watermark.DEFAULT_PERCENT
+        val seededBlend = wmSeed?.wmBlend ?: WatermarkBlend.NORMAL
+        mutableStateOf(
+            if (original == null) Watermark.snapToRecommended(seeded, seededBlend) else seeded
+        )
+    }
     // 混合模式（2026-12-07 加）：老单子没这个字段 → 默认「正常」，观感一个字不变
     var wmBlend by remember { mutableStateOf(wmSeed?.wmBlend ?: WatermarkBlend.NORMAL) }
     var showColorPicker by remember { mutableStateOf(false) }

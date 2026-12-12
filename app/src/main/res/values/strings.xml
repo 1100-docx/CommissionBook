@@ -791,4 +791,6 @@
     <string name="update_go_backup">去备份</string>
     <string name="update_later">稍后</string>
     <string name="update_backup_hint">在设置里往下翻到「数据备份」这一块。</string>
+    <!-- 2026-12-09：画师/客户详情页「联系方式」点复制之后的提示 -->
+    <string name="artist_contact_copied">联系方式已复制 ✓</string>
 </resources>

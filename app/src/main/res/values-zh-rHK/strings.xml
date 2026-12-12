@@ -788,4 +788,5 @@
     <string name="update_go_backup">去備份</string>
     <string name="update_later">遲啲</string>
     <string name="update_backup_hint">喺設定度向下滑到「資料備份」嗰一截。</string>
+    <string name="artist_contact_copied">聯絡方式已複製 ✓</string>
 </resources>
