@@ -48,13 +48,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         // 全局点击震动那只「耳朵」——窗口这时还没建好，等一拍再挂（见 Haptics.installGlobalEar）
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             Haptics.installGlobalEar()
+            // 同一时机挂上「点空白处收键盘」（2026-12-09 加，筱樾要求）
+            KeyboardDismiss.install()
         }
         return true
     }
 
-    /// 每次回到前台再确认一遍：万一窗口被重建过（换场景 / 换图标），耳朵要跟着挂到新窗口上
+    /// 每次回到前台再确认一遍：万一窗口被重建过（换场景 / 换图标），耳朵和收键盘都要跟着挂到新窗口上
     func applicationDidBecomeActive(_ application: UIApplication) {
         Haptics.installGlobalEar()
+        KeyboardDismiss.install()
     }
 }
 

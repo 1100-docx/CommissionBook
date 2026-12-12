@@ -272,6 +272,8 @@ struct ArtistDetailView: View {
     @Binding var allItems: [Commission]
     let mode: AppMode
     @State private var notes = ""
+    /// 「联系方式」那块点复制之后短暂显示「已复制」（2026-12-09 加）
+    @State private var copiedContact = false
     @State private var photoItems: [PhotosPickerItem] = []
     /// 换头像：系统图片选择器挑一张（不用相册权限）
     @State private var pickedAvatar: PhotosPickerItem?
@@ -316,6 +318,43 @@ struct ArtistDetailView: View {
                     .onChange(of: notes) { _, v in
                         var n = Storage.loadNotes(); n[name] = v; Storage.saveNotes(n)
                     }
+            }
+            // 联系方式（2026-12-09 加，筱樾：编辑条目时填的联系方式，详情页看不到）
+            //
+            // ⚠️ 为什么以前看不到：联系方式是按「人」单独存的一本小册子
+            //    （`artistContacts.json` / `Storage.loadContacts()`），
+            //    而上面那块「备注」读的是**另一份**（`artistNotes`）—— 这一页从没读过联系方式。
+            //    所以在编辑条目里填的联系方式，只进了它自己那个文件，详情页根本不知道。
+            //
+            // ⚠️ 2026-12-09 定的规矩（筱樾选的方案 A）：**这里只读、可点复制，不做输入框。**
+            //    编辑入口统一留在「编辑条目」那个表单里。两个地方都能改同一份数据，
+            //    迟早出现「哪边是新的」这种烂问题。
+            let contact = (Storage.loadContacts()[name] ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !contact.isEmpty {
+                Section {
+                    HStack(alignment: .top) {
+                        Text(contact)
+                            .font(.callout)
+                            .textSelection(.enabled)
+                        Spacer(minLength: 8)
+                        Button {
+                            UIPasteboard.general.string = contact
+                            copiedContact = true
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+                                copiedContact = false
+                            }
+                        } label: {
+                            Text(copiedContact ? String(localized: "已复制") : String(localized: "复制"))
+                                .font(.caption)
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                } header: {
+                    Text(String(localized: "联系方式"))
+                } footer: {
+                    Text(String(localized: "只读 —— 要改请去「编辑条目」的联系方式那一栏。"))
+                }
             }
             // 图片备注（2026-12-06 加）：安卓早就有，iOS 一直缺 —— 见 ArtistPhotoNote.swift
             if name != mode.otherBlank {

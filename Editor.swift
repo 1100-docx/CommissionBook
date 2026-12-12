@@ -469,7 +469,12 @@ struct CommissionFormView: View {
                     wmOn = s.wmOn
                     wmText = s.wmText
                     wmColorArgb = s.wmColorArgb
-                    wmPercent = s.wmPercent
+                    // ⚠️ 2026-12-09 修（筱樾：新建单子一打开水印，不透明度总是 80%）：
+                    //    以前起手值是**原样照抄**上一条的。他早期那几条存的是 80%，
+                    //    而现在的推荐区间是 正常 20–40 / 正片叠底 50–70 —— 于是每新建一单
+                    //    都从 80% 起，只有手动切一次混合模式才会被 onChange 拉回推荐区间。
+                    //    这里改成**先落进推荐区间再给**（区间按那一条自己的混合模式算）。
+                    wmPercent = Watermark.snapToRecommended(s.wmPercent, blend: s.wmBlend)
                     wmBlend = s.wmBlend
                 }
                 guard let e = editing else { return }

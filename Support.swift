@@ -212,6 +212,83 @@ final class TapEar: NSObject, UIGestureRecognizerDelegate {
                            shouldRequireFailureOf other: UIGestureRecognizer) -> Bool { false }
 }
 
+// MARK: - 点空白处收起键盘（2026-12-09 加，筱樾要求）
+
+/// 点「不是输入框」的地方，就把键盘收起来。
+///
+/// 为什么挂在**窗口**上，而不是逐个界面加 `.onTapGesture`：
+///   · 新建订单那张表是 sheet 弹出来的，挂在根视图上的手势**管不到 sheet 里**；
+///     窗口这一层级在 sheet 之上，一处搞定全部界面（含 Sheet / Alert / 搜索框）。
+///   · `cancelsTouchesInView = false` ＋ 全放行的手势代理：这只手势只做「顺手收键盘」，
+///     **不抢任何触摸** —— 按钮、卡片左右滑、列表滚动、翻页全都照旧。
+///   · 落点如果落在输入框上（或输入框里面的子视图），**不动键盘** ——
+///     那是用户想切换光标，不是在点空白。
+///
+/// ⚠️ 跟 `Haptics.installGlobalEar()` 是同一套写法（窗口层级、换窗口要重挂），
+///    但**是两只独立的手势**：震动那只不带位置信息、也不知道点到了什么，
+///    硬塞进去反而会互相牵连。拆开各管一件事。
+enum KeyboardDismiss {
+    private static weak var installedOn: UIView?
+
+    /// 收键盘。整个 App 任何地方都可以直接调。
+    static func hide() {
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil
+        )
+    }
+
+    static func install() {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        guard let window = scene?.windows.first(where: { $0.isKeyWindow }) ?? scene?.windows.first
+        else { return }
+        guard installedOn !== window else { return }
+
+        // 旧窗口上的那只拆掉（换场景 / 换图标重挂窗口时不会叠出两只）
+        if let old = installedOn {
+            for g in old.gestureRecognizers ?? [] where g is DismissKeyboardTapGesture {
+                old.removeGestureRecognizer(g)
+            }
+        }
+
+        let tap = DismissKeyboardTapGesture(
+            target: DismissKeyboardTapper.shared,
+            action: #selector(DismissKeyboardTapper.shared.fired(_:))
+        )
+        tap.cancelsTouchesInView = false
+        tap.delaysTouchesEnded = false
+        tap.delegate = DismissKeyboardTapper.shared
+        window.addGestureRecognizer(tap)
+        installedOn = window
+    }
+}
+
+/// 只为了让上面那只手势**认得出自己**（重挂窗口时按类型摘掉旧的那只）
+final class DismissKeyboardTapGesture: UITapGestureRecognizer {}
+
+final class DismissKeyboardTapper: NSObject, UIGestureRecognizerDelegate {
+    static let shared = DismissKeyboardTapper()
+
+    @objc func fired(_ g: UITapGestureRecognizer) {
+        guard let host = g.view else { return }
+        // 从落点往上走一层层看：中途撞到输入框就说明「这一下是点在输入框上」，不动键盘
+        var v: UIView? = host.hitTest(g.location(in: host), with: nil)
+        while let cur = v {
+            if cur is UITextField || cur is UITextView || cur.isFirstResponder { return }
+            v = cur.superview
+        }
+        KeyboardDismiss.hide()
+    }
+
+    // 全放行：这只手势不参与任何「谁先谁后」的争夺，纯粹搭个便车
+    func gestureRecognizer(_ g: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    func gestureRecognizer(_ g: UIGestureRecognizer,
+                           shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool { false }
+    func gestureRecognizer(_ g: UIGestureRecognizer,
+                           shouldRequireFailureOf other: UIGestureRecognizer) -> Bool { false }
+}
+
 // MARK: - 截止日提醒
 
 enum Reminders {

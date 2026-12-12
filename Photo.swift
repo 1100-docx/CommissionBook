@@ -236,7 +236,13 @@ struct PhotoViewerView: View {
     /// 拖到第一张还想往右 / 最后一张还想往左时，位移只算 35% —— 这就是边上那点橡皮筋的手感，
     /// 系统相册也是这么做的（不这样的话边缘会是一片死硬的空白）。
     private func pager(w: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 1)
+        // ⚠️ 2026-12-09 修（筱樾：「加图片大图，左右切换按钮会失灵」）：
+        //    `minimumDistance` 原来是 **1**。手指按在左下/右下那两颗圆钮上时，
+        //    几乎一定会带 1–3pt 的微小位移，于是这个拖拽手势**在按下瞬间就开始跟踪**，
+        //    跟上层按钮抢同一次触摸 —— 表现出来就是「有时候点得动、有时候点了没反应」。
+        //    提到 8pt：正常点按（含手指抖动）再也不会被当成拖拽，而真要翻页
+        //    手指至少要移 8pt，手感一点没变。
+        DragGesture(minimumDistance: 8)
             .onChanged { g in
                 guard w > 0, abs(g.translation.width) > abs(g.translation.height) else { return }
                 var d = g.translation.width
@@ -283,12 +289,16 @@ struct PhotoViewerView: View {
             if #available(iOS 26.0, *) {
                 Button(action: action) { glyph }
                     .buttonStyle(.plain)
+                    // 明确告诉系统「这一整颗 46×46 都是可点的」—— 光有 frame 不够，
+                    // 图标周围那圈空白默认不参与命中测试（2026-12-09 跟拖拽手势抢触摸一起修的）
+                    .contentShape(Circle())
                     .glassEffect(.regular.interactive(), in: Circle())
             } else {
                 Button(action: action) {
                     glyph.background(.ultraThinMaterial, in: Circle())
                 }
                 .buttonStyle(.plain)
+                .contentShape(Circle())
             }
         }
         .disabled(!enabled)
