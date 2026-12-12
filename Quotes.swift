@@ -151,19 +151,107 @@ struct QuoteCalculatorView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 12) {
-                typeCard
-                resultCard
-                copyButton
+        // ⚠️ 2026-12-12 整屏改成**原生 Form**（筱樾要求：全部用原生组件，不要自己绘制）。
+        //    以前这里是 ScrollView + VStack + 一堆自绘零件：
+        //      · 「画什么」= 自己排一排 Button，再垫 RoundedRectangle 当选中态
+        //      · 「几张」  = 自己画 −/+ 两颗圆形按钮
+        //      · 「加价项」= 自绘 FlowChips 流式标签
+        //      · 「报价」  = 自绘 LinearGradient 卡片
+        //    现在换成系统组件：分段选择 Picker(.segmented)、张数 Stepper、
+        //    加价项 Toggle、金额/结果 LabeledContent、复制走 Button + Label。
+        //    好处不是「好看」，是**深浅色、动态字体、旁白、横屏、大字号全自动**，
+        //    这些自绘的东西每一样都得自己补，而且总有一处漏。
+        Form {
+            Section(String(localized: "画什么")) {
+                Picker(String(localized: "画什么"), selection: $typeIndex) {
+                    ForEach(Array(types.enumerated()), id: \.offset) { i, t in
+                        Text(t.0).tag(i)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .onChange(of: typeIndex) { _, i in
+                    unit = cbMoneyNum(types[i].1)
+                    tick()
+                }
+
+                LabeledContent(String(localized: "单价（可以自己改）")) {
+                    HStack(spacing: 4) {
+                        Text("¥").foregroundStyle(.secondary)
+                        TextField("0", text: $unit)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .monospacedDigit()
+                    }
+                }
+
+                Stepper(value: $qty, in: 1...99) {
+                    HStack {
+                        Text(String(localized: "几张"))
+                        Spacer()
+                        Text("\(qty) 张")
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .onChange(of: qty) { _, _ in tick() }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 28)
+
+            Section {
+                ForEach(extraList) { e in
+                    Toggle(isOn: onOff(e.name)) {
+                        HStack {
+                            Text(e.name)
+                            Spacer()
+                            Text(e.label()).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                if extraList.isEmpty {
+                    Text(String(localized: "还没加价项 —— 点右上「自己定」加一个"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text(String(localized: "加价项（可多选）"))
+            }
+
+            Section {
+                LabeledContent(String(localized: "报价")) {
+                    Text(cbMoney(total))
+                        .font(.title2.weight(.semibold))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .animation(.snappy(duration: 0.2), value: total)
+                }
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button {
+                    tick()
+                    let text = cbQuoteText(typeName: types[typeIndex].0, unit: unitValue,
+                                           qty: qty, extras: chosen, total: total)
+                    UIPasteboard.general.string = text
+                    showToast(String(localized: "报价文本已复制 ✓"))
+                } label: {
+                    Label(String(localized: "复制报价文本"), systemImage: "doc.on.doc")
+                }
+            }
         }
-        .background(Color(.systemGroupedBackground))
         .navigationTitle(String(localized: "报价计算器"))
         .navigationBarTitleDisplayMode(.inline)
+        // 「自己定」放导航栏右上角 —— 原生位置，也正好对上空清单那句
+        // 「点右上『自己定』加一个」（以前它是卡片里的一颗自绘按钮）
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    tick()
+                    editing = true
+                } label: {
+                    Label(String(localized: "自己定"), systemImage: "slider.horizontal.3")
+                }
+            }
+        }
         .sheet(isPresented: $editing) {
             QuoteExtrasSheet(list: extraList) { newList in
                 extraList = newList
@@ -188,163 +276,17 @@ struct QuoteCalculatorView: View {
         .animation(.easeInOut(duration: 0.2), value: toast)
     }
 
-    // MARK: 画什么 / 单价 / 张数 / 加价项
-
-    private var typeCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(String(localized: "画什么"))
-                .font(.subheadline.weight(.semibold))
-
-            HStack(spacing: 6) {
-                ForEach(Array(types.enumerated()), id: \.offset) { i, t in
-                    Button {
-                        typeIndex = i
-                        unit = cbMoneyNum(t.1)
-                        tick()
-                    } label: {
-                        Text(t.0)
-                            .font(.caption.weight(.semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 9)
-                            .background(
-                                typeIndex == i ? Color.accentColor : Color(.secondarySystemBackground),
-                                in: RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            )
-                            .foregroundStyle(typeIndex == i ? Color.white : Color.primary)
-                    }
-                    .buttonStyle(.plain)
-                }
+    /// 某一项加价项的开关。`picked` 用名字当键，跟清单里的名字一一对应。
+    private func onOff(_ name: String) -> Binding<Bool> {
+        Binding(
+            get: { picked.contains(name) },
+            set: { on in
+                if on { picked.insert(name) } else { picked.remove(name) }
+                tick()
             }
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text(String(localized: "单价（可以自己改）"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                HStack(spacing: 6) {
-                    Text("¥").foregroundStyle(.secondary)
-                    TextField("0", text: $unit)
-                        .keyboardType(.decimalPad)
-                        .monospacedDigit()
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(Color(.secondarySystemBackground),
-                            in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text(String(localized: "几张"))
-                    .font(.subheadline.weight(.semibold))
-                HStack(spacing: 6) {
-                    stepButton("−", enabled: qty > 1) { if qty > 1 { qty -= 1 } }
-                    Text("\(qty) 张")
-                        .font(.headline)
-                        .monospacedDigit()
-                        .frame(minWidth: 62)
-                    stepButton("+", enabled: qty < 99) { if qty < 99 { qty += 1 } }
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text(String(localized: "加价项（可多选）"))
-                        .font(.subheadline.weight(.semibold))
-                    Spacer()
-                    Button {
-                        tick()
-                        editing = true
-                    } label: {
-                        Label(String(localized: "自己定"), systemImage: "slider.horizontal.3")
-                            .font(.caption.weight(.semibold))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Color.accentColor)
-                }
-
-                if extraList.isEmpty {
-                    Text(String(localized: "还没加价项 —— 点右上「自己定」加一个"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    // 跟安卓一样自动换行铺开
-                    FlowChips(items: extraList.map { ("\($0.name) \($0.label())", picked.contains($0.name)) }) { idx in
-                        // ⚠️ 按下标取，别拿标题去前缀匹配 —— 「加急」和「加急单」这种名字
-                        //    会让 hasPrefix 撞车（2026-12-12 写的，避开这个坑）
-                        guard extraList.indices.contains(idx) else { return }
-                        let name = extraList[idx].name
-                        if picked.contains(name) { picked.remove(name) } else { picked.insert(name) }
-                        tick()
-                    }
-                }
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    // MARK: 结果
-
-    private var resultCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(String(localized: "报价"))
-                .font(.caption)
-                .foregroundStyle(.white.opacity(0.85))
-            Text(cbMoney(total))
-                .font(.system(size: 34, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(.white)
-                .contentTransition(.numericText())
-                .animation(.snappy(duration: 0.2), value: total)
-            Text(detail)
-                .font(.caption)
-                .foregroundStyle(.white.opacity(0.85))
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            LinearGradient(colors: [Color.accentColor, Color.accentColor.opacity(0.72)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
         )
     }
 
-    private var copyButton: some View {
-        Button {
-            tick()
-            let text = cbQuoteText(typeName: types[typeIndex].0, unit: unitValue,
-                                   qty: qty, extras: chosen, total: total)
-            UIPasteboard.general.string = text
-            showToast(String(localized: "报价文本已复制 ✓"))
-        } label: {
-            Text(String(localized: "复制报价文本"))
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 15)
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.roundedRectangle(radius: 16))
-    }
-
-    // MARK: 小零件
-
-    private func stepButton(_ title: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button {
-            if enabled { tick() }
-            action()
-        } label: {
-            Text(title)
-                .font(.title3.weight(.semibold))
-                .frame(width: 42, height: 42)
-                .background(Color(.secondarySystemBackground), in: Circle())
-                .foregroundStyle(enabled ? Color.primary : Color.secondary)
-        }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
-    }
 
     private func tick() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -519,36 +461,3 @@ private struct QuoteExtrasSheet: View {
     }
 }
 
-// MARK: - 自动换行的 chip 组
-
-/// 安卓那边是 `FlowRow`，SwiftUI 没有现成的 —— 用固定列数的网格近似：
-/// chip 都很短（「加急 +30%」这种），两列或三列铺开，跟安卓观感一致。
-private struct FlowChips: View {
-    let items: [(String, Bool)]
-    let onTap: (Int) -> Void
-
-    private let columns = [GridItem(.adaptive(minimum: 96), spacing: 6)]
-
-    var body: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 6) {
-            ForEach(Array(items.enumerated()), id: \.offset) { idx, item in
-                Button {
-                    onTap(idx)
-                } label: {
-                    Text(item.0)
-                        .font(.caption.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background(
-                            item.1 ? Color.accentColor : Color(.tertiarySystemBackground),
-                            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        )
-                        .foregroundStyle(item.1 ? Color.white : Color.primary)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-}
