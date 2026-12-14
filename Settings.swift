@@ -482,7 +482,7 @@ struct SettingsView: View {
                     Text(String(localized: "主题颜色"))
                 } footer: {
                     if !hideDescriptions {
-                        Text(String(localized: "四套配色，挑一套整个界面的主色跟着换 —— 按钮、胶囊、开关、分享卡和年度报告卡都算在内。打开「跟随图标」就自动跟桌面上的图标同一套色。"))
+                        Text(String(localized: "四套配色加一个自定义，挑一套整个界面的主色跟着换 —— 按钮、胶囊、开关、分享卡和年度报告卡都算在内。打开「跟随图标」就自动跟桌面上的图标同一套色。挑的颜色太浅或太深会被自动压到能看清的深浅，所以看着可能跟色盘上那个不完全一样。"))
                     }
                 }
 

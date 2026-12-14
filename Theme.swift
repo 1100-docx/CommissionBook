@@ -28,6 +28,7 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
     case mint       // 薄荷
     case sakura     // 樱粉
     case violet     // 紫罗
+    case custom     // 自定义（2026-12-14 第二轮加）
 
     var id: String { rawValue }
 
@@ -37,6 +38,7 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
         case .mint:   return String(localized: "薄荷")
         case .sakura: return String(localized: "樱粉")
         case .violet: return String(localized: "紫罗")
+        case .custom: return String(localized: "自定义")
         }
     }
 
@@ -51,6 +53,7 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
         case .mint:   return Color(red: 0.10, green: 0.60, blue: 0.49)    // 偏深的薄荷，白底上扛得住
         case .sakura: return Color(red: 0.82, green: 0.32, blue: 0.54)    // 樱粉（比图标那版深一点，浅了看不清）
         case .violet: return Color(red: 0.42, green: 0.31, blue: 0.85)
+        case .custom: return ThemeMath.accent(ThemeChoice.customArgb)
         }
     }
 
@@ -74,6 +77,8 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
         case .violet:
             return [Color(red: 0.79, green: 0.74, blue: 1.00),
                     Color(red: 0.35, green: 0.24, blue: 0.78)]
+        case .custom:
+            return ThemeMath.gradient(ThemeChoice.customArgb, ThemeMath.shareStops)
         }
     }
 
@@ -92,6 +97,8 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
         case .violet:
             return [Color(red: 0.84, green: 0.80, blue: 1.00),
                     Color(red: 0.22, green: 0.14, blue: 0.55)]
+        case .custom:
+            return ThemeMath.gradient(ThemeChoice.customArgb, ThemeMath.reportStops)
         }
     }
 
@@ -100,6 +107,14 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
     /// 存的是 rawValue（"ice" 这种），不是显示名 —— 以后改叫法不会把存值读坏
     static let key = "themeColor"
     static let followIconKey = "themeFollowIcon"
+    /// 自定义色（"#RRGGBB"）。**安卓同名同义** —— 改算法时两边一起改。
+    static let customKey = "themeCustomColor"
+
+    /// 自定义色（ARGB Int）。没设过 / 读不出来 → 落回冰蓝那支 #2E74CA
+    static var customArgb: Int {
+        let hex = UserDefaults.standard.string(forKey: customKey) ?? ""
+        return ThemeMath.argb(fromHex: hex) ?? 0xFF2E74CA
+    }
 
     /// 现在存着哪一套。读不出来（老用户没这个键）就落回冰蓝。
     static var current: ThemeChoice {
@@ -126,6 +141,145 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
     }
 }
 
+// MARK: - 自定义色的护栏（2026-12-14 第二轮加）
+
+/// 用户自己挑的颜色**不能直接用** —— 得先过一遍护栏。
+///
+/// 为什么（上一轮劝过、逸风还是要，那就把坑堵上）：
+///   · 主色不只染按钮，还染**白底上的字**（胶囊字、链接、统计页那几个数字）。
+///     挑个浅黄 → 白底上的浅黄字基本看不见。
+///   · 主色太深也不行 —— 深色模式下压在深底上糊成一团。
+///
+/// ⚠️⚠️ **2026-12-14 第一版护栏是错的，别照抄那个思路**：
+///      第一版夹的是「HSL 亮度 L」—— 纯黄 #FFFF00 的 HSL 亮度只有 0.50
+///      （HSL 的 L 对任何饱和色都是 0.5 上下），于是它**没被夹住**，
+///      可它在白底上的对比度只有 1.07:1 —— 等于看不见。
+///      HSL 的 L 不是「看起来有多亮」。真正该夹的是**感知亮度**
+///      （WCAG 相对亮度：红 0.2126 / 绿 0.7152 / 蓝 0.0722，且要先线性化）。
+///      ⇒ 所以现在是：**二分求解 HSL 的 L，让感知亮度落到目标值**。
+///
+/// ⚠️⚠️ **安卓 `Theme.kt` 里 `shadeTo()` 是同一套算法和常数，改一边必须改另一边** ——
+///      不然同一个自定义色，iOS 和安卓导出的分享卡颜色不一样。
+enum ThemeMath {
+
+    // ── 目标感知亮度（两端共用）──
+    //
+    // 这些值是照**现有的四套固定色**量出来的（不是拍的）：
+    //   冰蓝 iOS #007AFF → 0.21 · 安卓 #2E74CA → 0.17
+    //   分享卡渐变 #8FC9F7 → 0.55 · 底部 #2973DE → 0.18
+    //   年度报告卡 #99D1F7 → 0.60 · 底部 #0F3385 → 0.04
+    /// 主色的感知亮度区间 —— 白底上看得清（对比度 3.6–4.7:1），深底上也不糊
+    static let accentY: ClosedRange<Double> = 0.13...0.22
+    /// 分享卡渐变两头（浅 → 深）
+    static let shareStops: [Double] = [0.55, 0.18]
+    /// 年度报告卡渐变两头（比分享卡更深一档，原本就这么定的）
+    static let reportStops: [Double] = [0.60, 0.04]
+
+    /// 主色：色相/饱和度听用户的，亮度二分调到「感知亮度落在 accentY 里」
+    static func accent(_ argb: Int) -> Color {
+        let c = hsl(argb)
+        let y = relativeLuminance(h: c.h, s: c.s, l: c.l)
+        let target = clampL(y, accentY)
+        return shade(argb, targetY: target)
+    }
+
+    /// 渐变：把同一个色相 / 饱和度按给定的**感知亮度档位**铺开
+    static func gradient(_ argb: Int, _ stops: [Double]) -> [Color] {
+        stops.map { shade(argb, targetY: $0) }
+    }
+
+    /// 二分 HSL 的 L，让这个颜色的感知亮度等于 targetY。
+    /// （固定色相 / 饱和度时，L 越大所有通道都越大 → 感知亮度单调递增，可以二分。）
+    static func shade(_ argb: Int, targetY: Double) -> Color {
+        let c = hsl(argb)
+        var lo = 0.0, hi = 1.0
+        for _ in 0..<24 {
+            let mid = (lo + hi) / 2
+            if relativeLuminance(h: c.h, s: c.s, l: mid) < targetY { lo = mid } else { hi = mid }
+        }
+        return color(h: c.h, s: c.s, l: (lo + hi) / 2)
+    }
+
+    /// WCAG 相对亮度（0 = 黑，1 = 白）。先做 sRGB 线性化再按 0.2126/0.7152/0.0722 加权。
+    static func relativeLuminance(h: Double, s: Double, l: Double) -> Double {
+        let c = rgb(h: h, s: s, l: l)
+        func lin(_ v: Double) -> Double {
+            v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
+    }
+
+    static func clampL(_ l: Double, _ r: ClosedRange<Double>) -> Double {
+        min(max(l, r.lowerBound), r.upperBound)
+    }
+
+    /// 原样的颜色（不过护栏）—— 只用来画取色器上那颗色卡和色盘回填。
+    /// ⚠️ 界面主色**不许**用它，用 `accent(_:)`。
+    static func rawColor(_ argb: Int) -> Color {
+        Color(red: Double((argb >> 16) & 0xFF) / 255,
+              green: Double((argb >> 8) & 0xFF) / 255,
+              blue: Double(argb & 0xFF) / 255)
+    }
+
+    // MARK: hex ↔ ARGB
+
+    static func argb(fromHex hex: String) -> Int? {
+        var s = hex.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if s.hasPrefix("#") { s.removeFirst() }
+        guard s.count == 6, let v = Int(s, radix: 16) else { return nil }
+        return 0xFF000000 | v
+    }
+
+    static func hex(fromArgb argb: Int) -> String {
+        String(format: "#%06X", argb & 0xFFFFFF)
+    }
+
+    // MARK: HSL
+
+    static func hsl(_ argb: Int) -> (h: Double, s: Double, l: Double) {
+        let r = Double((argb >> 16) & 0xFF) / 255
+        let g = Double((argb >> 8) & 0xFF) / 255
+        let b = Double(argb & 0xFF) / 255
+        let mx = max(r, g, b), mn = min(r, g, b)
+        let l = (mx + mn) / 2
+        let d = mx - mn
+        guard d > 0 else { return (0, 0, l) }
+        let s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn)
+        var h: Double
+        if mx == r {
+            h = (g - b) / d + (g < b ? 6 : 0)
+        } else if mx == g {
+            h = (b - r) / d + 2
+        } else {
+            h = (r - g) / d + 4
+        }
+        return (h * 60, s, l)
+    }
+
+    /// HSL → RGB（0–1 三个分量）。**SwiftUI 的 Color 读不出分量**，所以中间这一步发元组。
+    static func rgb(h: Double, s: Double, l: Double) -> (r: Double, g: Double, b: Double) {
+        let c = (1 - abs(2 * l - 1)) * s
+        let hp = h.truncatingRemainder(dividingBy: 360) / 60
+        let x = c * (1 - abs(hp.truncatingRemainder(dividingBy: 2) - 1))
+        var r = 0.0, g = 0.0, b = 0.0
+        switch hp {
+        case ..<1: r = c; g = x
+        case ..<2: r = x; g = c
+        case ..<3: g = c; b = x
+        case ..<4: g = x; b = c
+        case ..<5: r = x; b = c
+        default:   r = c; b = x
+        }
+        let m = l - c / 2
+        return (r + m, g + m, b + m)
+    }
+
+    static func color(h: Double, s: Double, l: Double) -> Color {
+        let c = rgb(h: h, s: s, l: l)
+        return Color(red: c.r, green: c.g, blue: c.b)
+    }
+}
+
 // MARK: - 主色往下传
 
 private struct CbAccentKey: EnvironmentKey {
@@ -146,6 +300,7 @@ extension EnvironmentValues {
 struct ThemeColorPicker: View {
     @AppStorage(ThemeChoice.key) private var themeRaw = ThemeChoice.ice.rawValue
     @AppStorage(ThemeChoice.followIconKey) private var followIcon = false
+    @AppStorage(ThemeChoice.customKey) private var customHex = "#2E74CA"
 
     private var picked: ThemeChoice { ThemeChoice(rawValue: themeRaw) ?? .ice }
 
@@ -176,7 +331,7 @@ struct ThemeColorPicker: View {
     private func swatch(_ c: ThemeChoice, on: Bool) -> some View {
         ZStack {
             Circle()
-                .fill(c.accent)
+                .fill(swatchColor(c))
                 .frame(width: 38, height: 38)
             if on {
                 Image(systemName: "checkmark")
@@ -186,9 +341,16 @@ struct ThemeColorPicker: View {
         }
         .overlay {
             Circle()
-                .strokeBorder(c.accent.opacity(on ? 0.28 : 0), lineWidth: 4)
+                .strokeBorder(swatchColor(c).opacity(on ? 0.28 : 0), lineWidth: 4)
                 .padding(-5)
         }
+    }
+
+    /// 色卡上那颗圆用哪个颜色。
+    /// 「自定义」那张**画用户挑的原色**（不然看不出自己挑的是啥），
+    /// 其余四张就是各自的主色。
+    private func swatchColor(_ c: ThemeChoice) -> Color {
+        c == .custom ? ThemeMath.rawColor(ThemeChoice.customArgb) : c.accent
     }
 
     var body: some View {
@@ -214,6 +376,19 @@ struct ThemeColorPicker: View {
 
             Divider()
 
+            // 自定义颜色（2026-12-14 第二轮加）
+            // ⚠️ 系统 ColorPicker（跟水印颜色那支同一个）—— 它没有预设槽，所以上面那排
+            //    色卡还是留着当快选；拖这里就是「用自定义」，色卡自动跳到第 5 颗。
+            // ⚠️ 挑的颜色**不会原样用**：亮度会被护栏夹一把（见 ThemeMath），
+            //    所以拖完看到的界面颜色可能跟色盘上那个不完全一样 —— 那是故意的。
+            ColorPicker(String(localized: "自定义颜色"),
+                        selection: customBinding,
+                        supportsOpacity: false)
+                .disabled(followIcon)
+                .opacity(followIcon ? 0.35 : 1)
+
+            Divider()
+
             Toggle(String(localized: "跟随图标"), isOn: $followIcon)
                 .onChange(of: followIcon) { _, on in
                     // 刚打开 → 立刻跟到当前图标那一套
@@ -223,5 +398,19 @@ struct ThemeColorPicker: View {
                 }
         }
         .padding(.vertical, 2)
+    }
+
+    /// 系统取色器 ↔ 存下来的十六进制
+    private var customBinding: Binding<Color> {
+        Binding(
+            get: { ThemeMath.rawColor(ThemeChoice.customArgb) },
+            set: { c in
+                customHex = ThemeMath.hex(fromArgb: Watermark.argb(from: c))
+                // 拖了颜色 = 我要用自定义。跟随图标跟自定义互斥，直接关掉那个开关，
+                // 不然会出现「开着跟随图标但显示的是我自己挑的色」这种看不懂的状态。
+                if followIcon { followIcon = false }
+                themeRaw = ThemeChoice.custom.rawValue
+            }
+        )
     }
 }

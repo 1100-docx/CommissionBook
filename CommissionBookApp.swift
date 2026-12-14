@@ -15,6 +15,10 @@ struct CommissionBookApp: App {
     /// 主题颜色（2026-12-14 加，见 Theme.swift）。跟「外观」一样是 @AppStorage ——
     /// 设置页一拨，这里跟着重算，整个 App 当场换色，不用重启。
     @AppStorage(ThemeChoice.key) private var themeRaw = ThemeChoice.ice.rawValue
+    /// ⚠️ 自定义色也得在这里盯着 —— `ThemeChoice.accent` 是直接读 UserDefaults 的，
+    ///    不挂这一行的话，拖色盘时 themeRaw 没变（一直是 "custom"）→ 这里不重算 →
+    ///    整个 App 不会当场换色。挂上就跟着重画。
+    @AppStorage(ThemeChoice.customKey) private var themeCustomHex = "#2E74CA"
 
     private var themeColor: ThemeChoice { ThemeChoice(rawValue: themeRaw) ?? .ice }
 

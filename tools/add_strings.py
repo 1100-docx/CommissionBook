@@ -211,6 +211,28 @@ NEW = {
         "en-US": "Match app icon",
         "en-GB": "Match app icon",
     },
+    # ---- 2026-12-14 第二轮：自定义主题色 ----
+    "自定义": {
+        "zh-Hans": "自定义",
+        "zh-TW": "自訂",
+        "zh-HK": "自訂",
+        "en-US": "Custom",
+        "en-GB": "Custom",
+    },
+    "自定义颜色": {
+        "zh-Hans": "自定义颜色",
+        "zh-TW": "自訂顏色",
+        "zh-HK": "自訂顏色",
+        "en-US": "Custom colour",
+        "en-GB": "Custom colour",
+    },
+    "四套配色加一个自定义，挑一套整个界面的主色跟着换 —— 按钮、胶囊、开关、分享卡和年度报告卡都算在内。打开「跟随图标」就自动跟桌面上的图标同一套色。挑的颜色太浅或太深会被自动压到能看清的深浅，所以看着可能跟色盘上那个不完全一样。": {
+        "zh-Hans": "四套配色加一个自定义，挑一套整个界面的主色跟着换 —— 按钮、胶囊、开关、分享卡和年度报告卡都算在内。打开「跟随图标」就自动跟桌面上的图标同一套色。挑的颜色太浅或太深会被自动压到能看清的深浅，所以看着可能跟色盘上那个不完全一样。",
+        "zh-TW": "四套配色加一個自訂，挑一套整個介面的主色跟著換 —— 按鈕、膠囊、開關、分享卡和年度報告卡都算在內。打開「跟隨圖示」就自動跟桌面上的圖示同一套色。挑的顏色太淺或太深會被自動壓到能看清的深淺，所以看著可能跟色盤上那個不完全一樣。",
+        "zh-HK": "四套配色加一個自訂，挑一套成個介面嘅主色跟住換 —— 按鈕、膠囊、開關、分享卡同年度報告卡都計在內。打開「跟隨圖示」就自動跟桌面上嘅圖示同一套色。揀嘅顏色太淺或太深會自動壓到睇得清嘅深淺，所以望落可能同色盤上面嗰個唔完全一樣。",
+        "en-US": "Four palettes plus a custom one — pick any and the whole interface recolours: buttons, pills, switches, the share card and the year report card alike. Turn on Match app icon and it follows whatever icon is on your home screen. A colour that is too light or too dark gets nudged to a readable shade, so it may look slightly different from the swatch you picked.",
+        "en-GB": "Four palettes plus a custom one — pick any and the whole interface recolours: buttons, pills, switches, the share card and the year report card alike. Turn on Match app icon and it follows whatever icon is on your home screen. A colour that is too light or too dark gets nudged to a readable shade, so it may look slightly different from the swatch you picked.",
+    },
     "四套配色，挑一套整个界面的主色跟着换 —— 按钮、胶囊、开关、分享卡和年度报告卡都算在内。打开「跟随图标」就自动跟桌面上的图标同一套色。": {
         "zh-Hans": "四套配色，挑一套整个界面的主色跟着换 —— 按钮、胶囊、开关、分享卡和年度报告卡都算在内。打开「跟随图标」就自动跟桌面上的图标同一套色。",
         "zh-TW": "四套配色，挑一套整個介面的主色跟著換 —— 按鈕、膠囊、開關、分享卡和年度報告卡都算在內。打開「跟隨圖示」就自動跟桌面上的圖示同一套色。",

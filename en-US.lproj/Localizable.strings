@@ -1044,3 +1044,8 @@
 "主题颜色" = "Theme colour";
 "跟随图标" = "Match app icon";
 "四套配色，挑一套整个界面的主色跟着换 —— 按钮、胶囊、开关、分享卡和年度报告卡都算在内。打开「跟随图标」就自动跟桌面上的图标同一套色。" = "Four palettes — pick one and the whole interface recolours: buttons, pills, switches, the share card and the year report card alike. Turn on Match app icon and it follows whatever icon is on your home screen.";
+
+/* 2026-12-04 加：备份加密（分享备份要设密码）＋ 隐私政策第八版 */
+"自定义" = "Custom";
+"自定义颜色" = "Custom colour";
+"四套配色加一个自定义，挑一套整个界面的主色跟着换 —— 按钮、胶囊、开关、分享卡和年度报告卡都算在内。打开「跟随图标」就自动跟桌面上的图标同一套色。挑的颜色太浅或太深会被自动压到能看清的深浅，所以看着可能跟色盘上那个不完全一样。" = "Four palettes plus a custom one — pick any and the whole interface recolours: buttons, pills, switches, the share card and the year report card alike. Turn on Match app icon and it follows whatever icon is on your home screen. A colour that is too light or too dark gets nudged to a readable shade, so it may look slightly different from the swatch you picked.";
