@@ -204,14 +204,17 @@ fun SoftCard(
 fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val dark = isDarkUi()
     val shape = RoundedCornerShape(24.dp)
+    // 主题颜色（2026-12-14 加）：渐变这两组原来写死冰蓝，现在跟着色板走。
+    // 冰蓝那一档的值跟改动前**一模一样**（见 Theme.kt 的 heroGradient / heroGradientDark）。
+    val pal = LocalPalette.current
     val brush = if (dark) {
         // ⚠️ 2026-10-11 修：原来那组（0xFF1C2E47 → 0xFF16202E）在真机深色下
         //    偏灰、发水泥色，跟整页的蓝调不搭。改成**同色系往里压**：
         //    起笔还是蓝（更深），收笔略偏靛 —— 深色下也要看出「这张卡是蓝的」。
-        Brush.linearGradient(listOf(Color(0xFF1E3C61), Color(0xFF14243B)))
+        Brush.linearGradient(pal.heroGradientDark)
     } else {
         // 三档渐变（深→中→亮），比两档更有层次
-        Brush.linearGradient(listOf(Color(0xFF2968BB), Color(0xFF4E93DE), Color(0xFF6FB4F2)))
+        Brush.linearGradient(pal.heroGradient)
     }
     Column(
         modifier
@@ -222,8 +225,8 @@ fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
                     elevation = 14.dp,
                     shape = shape,
                     clip = false,
-                    ambientColor = Color(0x332E74CA),
-                    spotColor = Color(0x4D2E74CA),
+                    ambientColor = pal.accent.copy(alpha = 0.20f),
+                    spotColor = pal.accent.copy(alpha = 0.30f),
                 )
             )
             .clip(shape)

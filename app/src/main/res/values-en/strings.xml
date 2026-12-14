@@ -803,4 +803,10 @@ System: Android %4$s (API %5$s)
     <string name="wm_quick_angle">Quick</string>
     <string name="wm_advanced_hint">Font size is measured against the image\'s short side, so the preview matches the exported image. 45° is the usual diagonal.</string>
     <string name="wm_text_too_long">Watermark text is limited to 20 characters</string>
+    <string name="theme_ice">Ice Blue</string>
+    <string name="theme_mint">Mint</string>
+    <string name="theme_sakura">Sakura</string>
+    <string name="theme_violet">Violet</string>
+    <string name="settings_theme_color">Theme colour</string>
+    <string name="settings_theme_color_desc">Four palettes — pick one and the whole interface recolours: buttons, pills, switches, the share card and the year report card alike.</string>
 </resources>

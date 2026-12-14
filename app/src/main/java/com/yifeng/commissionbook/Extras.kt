@@ -1105,7 +1105,8 @@ fun ReportCard(r: YearReport, mode: AppMode) {
             .width(320.dp)
             .clip(shape)
             .background(
-                Brush.verticalGradient(listOf(IceBlueLight, IceBlue, Color(0xFF14406F)))
+                // 主题颜色（2026-12-14）：年度报告卡跟着色板走
+                Brush.verticalGradient(LocalPalette.current.cardGradient)
             )
             .padding(22.dp),
     ) {

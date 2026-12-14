@@ -127,7 +127,7 @@ fun GuideDialog(
                     Modifier
                         .size(46.dp)
                         .clip(CircleShape)
-                        .background(Brush.verticalGradient(listOf(IceBlueLight, IceBlue))),
+                        .background(Brush.verticalGradient(LocalPalette.current.cardGradient.take(2))),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -190,7 +190,7 @@ private fun PrimaryPill(text: String, onClick: () -> Unit) {
                 scaleY = scale
             }
             .clip(RoundedCornerShape(15.dp))
-            .background(Brush.horizontalGradient(listOf(IceBlueLight, IceBlue)))
+            .background(Brush.horizontalGradient(LocalPalette.current.cardGradient.take(2)))
             .clickable(
                 interactionSource = interaction,
                 indication = null,

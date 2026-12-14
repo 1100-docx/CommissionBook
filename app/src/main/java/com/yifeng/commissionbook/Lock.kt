@@ -282,6 +282,16 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString("appearance", v).apply()
 
     /**
+     * 主题颜色（2026-12-14 加，见 [ThemePalette]）。
+     *
+     * 存的 key 跟 iOS 版**同名**（`themeColor`）：`"ice"` / `"mint"` / `"sakura"` / `"violet"`。
+     * 老用户升级上来没这个键 → 读出默认 ICE（冰蓝），跟升级前一模一样。
+     */
+    var themeColor: String
+        get() = sp.getString("themeColor", ThemePalette.ICE.key) ?: ThemePalette.ICE.key
+        set(v) = sp.edit().putString("themeColor", v).apply()
+
+    /**
      * 触感档位：轻 / 中 / 重（2026-10-07 加，见 [HapticLevel]）。
      *
      * 老用户升级上来没这个键 → 读出默认值 MEDIUM，跟以前那一下「轻点」手感最接近。

@@ -281,6 +281,18 @@ class AppState(private val context: Context) {
     }
 
     /**
+     * 主题颜色（2026-12-14 加，见 [ThemePalette]）。
+     * 跟 [appearance] 一样是 Compose 状态 —— 设置页一点，整页当场换色，不用重启。
+     */
+    var themePalette by mutableStateOf(ThemePalette.from(prefs.themeColor))
+        private set
+
+    fun switchThemeColor(p: ThemePalette) {
+        themePalette = p
+        prefs.themeColor = p.key
+    }
+
+    /**
      * 触感档位（2026-10-07 加，见 [HapticLevel] / [Haptics]）。
      *
      * ⚠️ 这里改的是**全局内存值** `Haptics.level` —— 所有点击反馈都读它，

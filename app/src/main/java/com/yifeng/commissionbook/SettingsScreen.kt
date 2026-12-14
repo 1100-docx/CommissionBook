@@ -36,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FileDownload
@@ -362,6 +363,34 @@ fun SettingsScreen(
                                     AppAppearance.entries.forEach { a ->
                                         SlimChip(a.label, state.appearance == a) {
                                             state.switchAppearance(a)
+                                        }
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+                }
+
+                // ①·6 主题颜色（2026-12-14 加）
+                //
+                // 跟 iOS 那边同一格功能（iOS 在「换个图标」下面）—— 4 套固定色。
+                // ⚠️ 安卓**没有**「跟随图标」那个开关：系统不让 App 换图标，
+                //    没东西可跟。（iOS 那个 setAlternateIconName 是苹果的 API。）
+                if (hit(SettingSec.ThemeColor)) {
+                Column {
+                    SectionLabel(AppCtx.s(R.string.settings_theme_color))
+                    InsetGroup {
+                        GroupRow(
+                            title = AppCtx.s(R.string.settings_theme_color),
+                            subtitle = if (hideDesc) null else AppCtx.s(R.string.settings_theme_color_desc),
+                            icon = Icons.Outlined.Palette,
+                            divider = false,
+                            trailing = {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ThemePalette.entries.forEach { p ->
+                                        PaletteDot(p, selected = state.themePalette == p) {
+                                            state.switchThemeColor(p)
                                         }
                                     }
                                 }

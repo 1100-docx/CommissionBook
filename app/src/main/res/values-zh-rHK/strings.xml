@@ -795,4 +795,10 @@
     <string name="wm_quick_angle">快捷</string>
     <string name="wm_advanced_hint">字號按圖片短邊嘅比例計，所以預覽同匯出嘅圖一樣；45° 係最常見嘅斜排。</string>
     <string name="wm_text_too_long">水印內容最多20字</string>
+    <string name="theme_ice">冰藍</string>
+    <string name="theme_mint">薄荷</string>
+    <string name="theme_sakura">櫻粉</string>
+    <string name="theme_violet">紫羅</string>
+    <string name="settings_theme_color">主題顏色</string>
+    <string name="settings_theme_color_desc">四套配色，揀一套成個介面嘅主色跟住換 —— 按鈕、膠囊、開關、分享卡同年度報告卡都計在內。</string>
 </resources>

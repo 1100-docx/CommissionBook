@@ -415,7 +415,11 @@ class MainActivity : FragmentActivity() {
             // 「跟随系统」才去看系统那档；「浅色 / 暗色」直接无视系统。
             // 用 state.appearance（Compose 状态）而不是 prefs —— 设置页一拨，
             // 整个 App 当场重画，不用重启。
-            AppTheme(dark = state.appearance.isDark(isSystemInDarkTheme())) {
+            AppTheme(
+                dark = state.appearance.isDark(isSystemInDarkTheme()),
+                // 主题颜色（2026-12-14 加）：跟深浅色一样是 Compose 状态，一点当场换色
+                palette = state.themePalette,
+            ) {
                 // 底栏页号 + 帮助页盖层放在**最外这一层**（2026-10-01 加）。
                 // 原来这两样都藏在 RootScreen 里，外面够不着 —— 挪上来就为了
                 // 首启引导里那句「现在去看」能**一步跳到设置页并掀开帮助页**。

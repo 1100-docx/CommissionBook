@@ -132,7 +132,7 @@ fun ModePickerDialog(
                     Modifier
                         .size(46.dp)
                         .clip(CircleShape)
-                        .background(Brush.verticalGradient(listOf(IceBlueLight, IceBlue))),
+                        .background(Brush.verticalGradient(LocalPalette.current.cardGradient.take(2))),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

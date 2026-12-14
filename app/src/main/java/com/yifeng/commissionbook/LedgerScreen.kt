@@ -1132,7 +1132,8 @@ fun CommissionShareCard(item: Commission, mode: AppMode) {
         Modifier
             .width(300.dp)
             .clip(RoundedCornerShape(22.dp))
-            .background(Brush.verticalGradient(listOf(IceBlueLight, IceBlue, Color(0xFF14406F))))
+            // 主题颜色（2026-12-14）：分享卡那条渐变跟着色板走
+            .background(Brush.verticalGradient(LocalPalette.current.cardGradient))
             .padding(20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

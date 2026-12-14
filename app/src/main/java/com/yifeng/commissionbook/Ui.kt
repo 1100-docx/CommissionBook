@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -342,6 +343,57 @@ fun LockScreen(hasBio: Boolean, onUnlock: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth().height(50.dp),
             ) { Text(AppCtx.s(R.string.common_unlock), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+        }
+    }
+}
+
+/**
+ * 一颗主题色圆点（2026-12-14 加，设置页「主题颜色」那一行右端）。
+ *
+ * ⚠️ 为什么自己画：系统的取色控件是「弹个色盘让你随便挑」—— 这个功能**故意**
+ *    只给 4 套固定色（自选一个浅色会把白字淹掉，见 Theme.kt），所以就是
+ *    4 个能点中的圆点，跟「头像首字母彩圈」一个性质：是内容不是控件，
+ *    用 Box + CircleShape 拼，不上 Canvas。
+ */
+@Composable
+fun PaletteDot(
+    palette: ThemePalette,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val ring by animateColorAsState(
+        targetValue = if (selected) palette.accent else Color.Transparent,
+        animationSpec = tween(180),
+        label = "paletteRing",
+    )
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            // 选中的在外面描一圈自己的颜色；没选中的留同样大的边，不然一排会跳
+            .border(2.dp, ring, CircleShape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = { onClick() },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .background(palette.accent, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Outlined.Check,
+                    contentDescription = palette.label,
+                    tint = Color.White,
+                    modifier = Modifier.size(13.dp),
+                )
+            }
         }
     }
 }
