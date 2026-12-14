@@ -1022,3 +1022,9 @@
 " —— 不管画几张、单价多少，都加这么多" = " — a flat fee regardless of quantity or unit price";
 "【报价】%1$@ %2$@ × %3$d 张" = "[Quote] %1$@ %2$@ × %3$d pcs";
 "%1$d 张" = "%1$d pcs";
+"高级选项" = "Advanced options";
+"字号" = "Size";
+"倾斜角度" = "Angle";
+"快捷" = "Quick";
+"水印内容最多20字" = "Watermark text is limited to 20 characters";
+"字号按图片短边的比例算，所以预览和导出的图长得一样；角度 45° 是常见的斜排。" = "Font size is measured against the image's short side, so the preview matches the exported image. 45° is the usual diagonal.";

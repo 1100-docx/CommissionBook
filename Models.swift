@@ -168,12 +168,42 @@ struct WatermarkStyle {
     var percent: Double
     /// 老数据 / 没设过 → 正常
     var blend: WatermarkBlend = .normal
+    /// 字号（2026-12-14 加的高级选项）。**不是绝对 pt**，是「相对短边的比例刻度」：
+    /// 实际字号 = 短边 × size / 240 —— 这样同一套参数在预览小样和导出大图上
+    /// 占的比例一样，才谈得上「所见即所得」。默认 24 = 短边的 1/10（跟安卓原来那档一致）。
+    var size: Double = Watermark.defaultSize
+    /// 倾斜角（度，0…360），顺时针为正、我们取负值画（左低右高）。默认 45
+    var angle: Double = Watermark.defaultAngle
 }
 
 enum Watermark {
     /// 默认颜色（2026-12-08 改）：浅蓝 #CFE6FF —— 筱樾指定的预设，浅底深底都比纯白稳
     static let defaultColorArgb: Int = 0xFFCFE6FF
     static let defaultPercent: Double = 30
+
+    // MARK: 高级选项（2026-12-14 加，筱樾：「新增高级选项，里面是字号调节与倾斜角度控制」）
+
+    /// 字号范围 12…72、默认 24。24 对应「短边的 1/10」，就是原来写死的那档
+    static let minSize: Double = 12
+    static let maxSize: Double = 72
+    static let defaultSize: Double = 24
+
+    /// 倾角范围 0…360、默认 45（原来是写死的 -25）
+    static let minAngle: Double = 0
+    static let maxAngle: Double = 360
+    static let defaultAngle: Double = 45
+
+    /// 快捷倾角（筱樾：「最好能提供一个 0°、45°、90° 的快捷选择」）
+    static let quickAngles: [Double] = [0, 45, 90]
+
+    /// 内容字数上限（筱樾：「水印输入内容上限为20字」）
+    static let maxTextCount: Int = 20
+
+    /// 把实际字号算出来：短边 × size / 240。
+    /// ⚠️ 预览与导出**必须**都调这一个函数，否则又会「预览一个样、导出一个样」。
+    static func fontSize(shortSide: Double, size: Double) -> Double {
+        max(1, shortSide * size / 240)
+    }
 
     /// 常用颜色预设（2026-12-08 加，筱樾：「把浅蓝 #CFE6FF 设成取色器里的一个默认预设」）。
     /// iOS 的系统 `ColorPicker` **没有**预设槽，所以编辑器里另摆一排色块，点一下就换。
@@ -241,6 +271,7 @@ struct Commission: Identifiable, Codable, Equatable {
         l.photos == r.photos && l.wmOn == r.wmOn && l.wmText == r.wmText &&
         l.wmColorArgb == r.wmColorArgb && l.wmPercent == r.wmPercent && l.usage == r.usage
             && l.wmBlend == r.wmBlend
+            && l.wmSize == r.wmSize && l.wmAngle == r.wmAngle
     }
 
     var id: UUID = UUID()
@@ -262,6 +293,9 @@ struct Commission: Identifiable, Codable, Equatable {
     var wmPercent: Double = Watermark.defaultPercent
     /// 水印混合模式（2026-12-07 加）。老数据没有这个键 → 正常，界面不会突然变样
     var wmBlend: WatermarkBlend = .normal
+    /// 字号刻度 / 倾斜角（2026-12-14 加的高级选项）。老数据没有这两个键 → 取默认值
+    var wmSize: Double = Watermark.defaultSize
+    var wmAngle: Double = Watermark.defaultAngle
     var usage: UsageRight = .none
 
     /// 编辑表单新增条目时用的构造（Views.swift 里带标签传参）
@@ -271,6 +305,7 @@ struct Commission: Identifiable, Codable, Equatable {
          note: String = "", mode: AppMode = .buyer, photos: [PhotoItem] = [],
          wmOn: Bool = false, wmText: String = "", wmColorArgb: Int = Watermark.defaultColorArgb,
          wmPercent: Double = Watermark.defaultPercent, wmBlend: WatermarkBlend = .normal,
+         wmSize: Double = Watermark.defaultSize, wmAngle: Double = Watermark.defaultAngle,
          usage: UsageRight = .none) {
         self.id = id; self.artist = artist; self.title = title; self.total = total
         self.deposit = deposit; self.status = status; self.date = date; self.archived = archived
@@ -278,6 +313,7 @@ struct Commission: Identifiable, Codable, Equatable {
         self.photos = photos; self.wmOn = wmOn; self.wmText = wmText
         self.wmColorArgb = wmColorArgb; self.wmPercent = wmPercent; self.usage = usage
         self.wmBlend = wmBlend
+        self.wmSize = wmSize; self.wmAngle = wmAngle
     }
 
     var unpaid: Double { max(0, total - deposit) }
@@ -289,7 +325,8 @@ struct Commission: Identifiable, Codable, Equatable {
     var watermark: WatermarkStyle? {
         Watermark.active(enabled: wmOn, text: wmText)
             ? WatermarkStyle(text: wmText.trimmingCharacters(in: .whitespacesAndNewlines),
-                             colorArgb: wmColorArgb, percent: wmPercent, blend: wmBlend)
+                             colorArgb: wmColorArgb, percent: wmPercent, blend: wmBlend,
+                             size: wmSize, angle: wmAngle)
             : nil
     }
 
@@ -313,6 +350,7 @@ struct Commission: Identifiable, Codable, Equatable {
     enum CodingKeys: String, CodingKey {
         case id, artist, title, total, deposit, status, date, archived
         case deadline, note, mode, photos, wm, wmText, wmColor, wmPercent, wmBlend
+        case wmSize, wmAngle
         case usage, slot
     }
 
@@ -351,6 +389,9 @@ struct Commission: Identifiable, Codable, Equatable {
         wmPercent = p
         // 混合模式（2026-12-07 加）。老数据/安卓旧包没有这个键 → 正常
         wmBlend = WatermarkBlend(rawValue: try c.decodeIfPresent(String.self, forKey: .wmBlend) ?? "") ?? .normal
+        // 字号 / 倾角（2026-12-14 加）。老数据没有这两个键 → 用默认值，界面不变样
+        wmSize  = try c.decodeIfPresent(Double.self, forKey: .wmSize) ?? Watermark.defaultSize
+        wmAngle = try c.decodeIfPresent(Double.self, forKey: .wmAngle) ?? Watermark.defaultAngle
     }
 
     func encode(to encoder: Encoder) throws {
@@ -379,6 +420,10 @@ struct Commission: Identifiable, Codable, Equatable {
             if wmBlend != .normal {
                 try c.encode(wmBlend.rawValue, forKey: .wmBlend)
             }
+            // 同理：只有**偏离默认值**才写，默认 24 / 45 不写 ——
+            // 老版本安卓不认这两个键（会忽略），但没必要求把 JSON 弄胖
+            if wmSize != Watermark.defaultSize { try c.encode(wmSize, forKey: .wmSize) }
+            if wmAngle != Watermark.defaultAngle { try c.encode(wmAngle, forKey: .wmAngle) }
         }
     }
 }

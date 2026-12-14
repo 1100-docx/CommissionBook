@@ -48,19 +48,28 @@ struct WatermarkOverlay: View {
     private func glyphs(colorArgb: Int, percent: Double) -> some View {
         Canvas { ctx, size in
             guard !style.text.isEmpty, size.width > 1, size.height > 1 else { return }
+            // ⚠️ 2026-12-14 修「iOS 预览跟导出的水印不一样」：
+            //    以前字号写死 `.font(.caption)`（绝对 12pt）、倾角写死 -25°。
+            //    预览卡只有一百来 pt 高，12pt 的字看着挺大；导出那张长边 1600pt，
+            //    同一个 12pt 在上面小得像蚂蚁、铺得密密麻麻 —— 两边根本不是一回事。
+            //    现在字号按**短边比例**算（短边 × size / 240），倾角跟着 style.angle 走，
+            //    格子间距也改成按容器尺寸的 1/8、1/6（原来是写死的 30 / 26）。
+            //    这样同一个参数在预览小样和导出大图上占的比例一致，才是真正的所见即所得。
+            let short = min(size.width, size.height)
+            let fontPx = Watermark.fontSize(shortSide: short, size: style.size)
             let resolved = ctx.resolve(
                 Text(style.text)
-                    .font(.caption)
+                    .font(.system(size: fontPx, weight: .regular))
                     .foregroundColor(Watermark.color(colorArgb)
                         .opacity(percent / 100))
             )
             // 一格的宽高 = 字宽/字高 + 间距；字为空时量出来接近 0，下面兜住
             let textSize = resolved.measure(in: CGSize(width: 4000, height: 4000))
-            let stepX = textSize.width + 30
-            let stepY = textSize.height + 26
+            let stepX = textSize.width + size.width / 8
+            let stepY = textSize.height + size.height / 6
             guard stepX > 2, stepY > 2 else { return }
 
-            // 往左上多铺一格、往右下多铺一格 —— 文字转了 -25°，
+            // 往左上多铺一格、往右下多铺一格 —— 文字是斜的，
             // 四角那几格不这样补就会露出空白边
             var y = -stepY
             while y < size.height + stepY {
@@ -68,7 +77,7 @@ struct WatermarkOverlay: View {
                 while x < size.width + stepX {
                     var cell = ctx
                     cell.translateBy(x: x + stepX / 2, y: y + stepY / 2)
-                    cell.rotate(by: .degrees(-25))
+                    cell.rotate(by: .degrees(-style.angle))
                     cell.draw(resolved, at: .zero, anchor: .center)
                     x += stepX
                 }
@@ -84,6 +93,9 @@ struct WatermarkPreviewCard: View {
     let percent: Double
     /// 混合模式（2026-12-07 加）：小样必须跟真水印用同一档，不然「预览和成品不一样」
     var blend: WatermarkBlend = .normal
+    /// 字号刻度 / 倾角（2026-12-14 加）：小样必须跟着一起动，否则又变成「预览一个样、导出一个样」
+    var size: Double = Watermark.defaultSize
+    var angle: Double = Watermark.defaultAngle
 
     /// 预览卡高度。原来写 90，水印一改「铺满」之后按 90 只能看见两行多，
     /// 拉高一点才看得出真铺在图上是什么密度。
@@ -96,7 +108,9 @@ struct WatermarkPreviewCard: View {
                 WatermarkOverlay(style: WatermarkStyle(text: text,
                                                       colorArgb: colorArgb,
                                                       percent: percent,
-                                                      blend: blend))
+                                                      blend: blend,
+                                                      size: size,
+                                                      angle: angle))
             }
         }
         .compositingGroup()   // 正片叠底只跟这张灰卡合成，别把表单背景乘进来

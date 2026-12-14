@@ -63,6 +63,13 @@ struct CommissionFormView: View {
     @State private var wmPercent = Watermark.defaultPercent
     /// 混合模式（2026-12-07 加，群里 星辉Xinghui 提的：正常 / 正片叠底）
     @State private var wmBlend: WatermarkBlend = .normal
+    /// 字号刻度 / 倾斜角（2026-12-14 加的高级选项）
+    @State private var wmSize: Double = Watermark.defaultSize
+    @State private var wmAngle: Double = Watermark.defaultAngle
+    /// 高级选项是否展开（默认收起 —— 常用那几项在上面就够了）
+    @State private var wmAdvancedOpen = false
+    /// 水印内容超字数时弹的那句提示
+    @State private var wmToast: String?
 
     /// 取色器的绑定：Color ↔ 存盘的 ARGB Int 来回转
     /// （存成 Int 是为了跟安卓那份备份完全一致 —— 那边也是同一个打包方式）
@@ -349,7 +356,15 @@ struct CommissionFormView: View {
                     if wmOn {
                         // ⚠️ 空着就是空着 —— 这只是**提示语**（他要的「默认提示文字为请输入内容」），
                         //    不是预填内容。内容空着 = 不加印（下面那行小字会说）。
+                        // 字数上限 20（2026-12-14 筱樾：「水印输入内容上限为20字，超出时给出 Toast 提示」）
                         TextField("请输入内容", text: $wmText)
+                            .onChange(of: wmText) { _, newValue in
+                                let limit = Watermark.maxTextCount
+                                if newValue.count > limit {
+                                    wmText = String(newValue.prefix(limit))
+                                    wmToast = String(localized: "水印内容最多20字")
+                                }
+                            }
                         // 颜色：**iOS 有系统取色器**（安卓没有，那边是手画的，见 ColorPickerDialog.kt）
                         ColorPicker("水印颜色", selection: wmColorBinding, supportsOpacity: false)
                         // 常用颜色预设（2026-12-08 加）：系统取色器没有「预设」这回事，
@@ -432,8 +447,72 @@ struct CommissionFormView: View {
                             text: wmText.trimmingCharacters(in: .whitespacesAndNewlines),
                             colorArgb: wmColorArgb,
                             percent: wmPercent,
-                            blend: wmBlend
+                            blend: wmBlend,
+                            size: wmSize,
+                            angle: wmAngle
                         )
+                        // 高级选项（2026-12-14 加，筱樾：「新增高级选项，里面是字号调节与倾斜角度控制」）
+                        //
+                        // 收在 DisclosureGroup 里：字号和角度是「调一次就定下来」的东西，
+                        // 而颜色 / 浓淡是常改的 —— 全摊开会让这一节长得没边。
+                        // ⚠️ 展开后小样在**上面**，拖滑块时眼睛不用来回跑。
+                        DisclosureGroup(isExpanded: $wmAdvancedOpen) {
+                            VStack(alignment: .leading, spacing: 10) {
+                                // 字号 12…72，默认 24
+                                HStack(spacing: 10) {
+                                    Text("字号")
+                                    Slider(value: $wmSize,
+                                           in: Watermark.minSize...Watermark.maxSize,
+                                           step: 1)
+                                    Text(verbatim: "\(Int(wmSize))")
+                                        .monospacedDigit()
+                                        .foregroundStyle(.secondary)
+                                        .frame(width: 34, alignment: .trailing)
+                                }
+                                // 倾斜角 0…360，默认 45
+                                HStack(spacing: 10) {
+                                    Text("倾斜角度")
+                                    Slider(value: $wmAngle,
+                                           in: Watermark.minAngle...Watermark.maxAngle,
+                                           step: 5)
+                                    Text(verbatim: "\(Int(wmAngle))°")
+                                        .monospacedDigit()
+                                        .foregroundStyle(.secondary)
+                                        .frame(width: 44, alignment: .trailing)
+                                }
+                                // 快捷角度（筱樾：「最好能提供一个 0°、45°、90° 的快捷选择」）
+                                HStack(spacing: 8) {
+                                    Text("快捷").font(.caption).foregroundStyle(.secondary)
+                                    ForEach(Watermark.quickAngles, id: \.self) { a in
+                                        Button {
+                                            wmAngle = a
+                                        } label: {
+                                            Text(verbatim: "\(Int(a))°")
+                                                .font(.footnote)
+                                                .padding(.horizontal, 10)
+                                                .padding(.vertical, 5)
+                                                .background(
+                                                    Capsule().fill(
+                                                        Int(wmAngle) == Int(a)
+                                                            ? Color.accentColor.opacity(0.22)
+                                                            : Color.secondary.opacity(0.14)
+                                                    )
+                                                )
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                    Spacer()
+                                }
+                                Text("字号按图片短边的比例算，所以预览和导出的图长得一样；角度 45° 是常见的斜排。")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .padding(.top, 4)
+                        } label: {
+                            Label(String(localized: "高级选项"), systemImage: "slider.horizontal.3")
+                                .font(.subheadline)
+                        }
                     }
                 } header: {
                     Text("参考图水印")
@@ -476,6 +555,8 @@ struct CommissionFormView: View {
                     //    这里改成**先落进推荐区间再给**（区间按那一条自己的混合模式算）。
                     wmPercent = Watermark.snapToRecommended(s.wmPercent, blend: s.wmBlend)
                     wmBlend = s.wmBlend
+                    wmSize = s.wmSize
+                    wmAngle = s.wmAngle
                 }
                 guard let e = editing else { return }
                 artist = e.artist
@@ -499,6 +580,8 @@ struct CommissionFormView: View {
                 wmColorArgb = e.wmColorArgb
                 wmPercent = e.wmPercent
                 wmBlend = e.wmBlend
+                wmSize = e.wmSize
+                wmAngle = e.wmAngle
             }
             // 名字一变，联系方式跟着换成那个人的（没留过 = 空）
             .onChange(of: typedName) { _, newName in
@@ -519,10 +602,31 @@ struct CommissionFormView: View {
                         ? WatermarkStyle(
                             text: wmText.trimmingCharacters(in: .whitespacesAndNewlines),
                             colorArgb: wmColorArgb,
-                            percent: min(max(wmPercent, Watermark.minPercent), Watermark.maxPercent)
+                            percent: min(max(wmPercent, Watermark.minPercent), Watermark.maxPercent),
+                            blend: wmBlend,
+                            size: wmSize,
+                            angle: wmAngle
                           )
                         : nil
                 )
+            }
+            // 水印内容超 20 字时的那一句提示（2026-12-14 加，筱樾要的 Toast）
+            .overlay(alignment: .bottom) {
+                if let t = wmToast {
+                    Text(t)
+                        .font(.footnote)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(Capsule().fill(Color.black.opacity(0.82)))
+                        .padding(.bottom, 28)
+                        .transition(.opacity)
+                }
+            }
+            .task(id: wmToast) {
+                guard wmToast != nil else { return }
+                try? await Task.sleep(nanoseconds: 1_800_000_000)
+                withAnimation(.easeOut(duration: 0.2)) { wmToast = nil }
             }
         }
     }
@@ -554,6 +658,8 @@ struct CommissionFormView: View {
             items[i].wmColorArgb = wmColorArgb
             items[i].wmPercent = wmPercent
             items[i].wmBlend = wmBlend
+            items[i].wmSize = wmSize
+            items[i].wmAngle = wmAngle
             // 使用权等级（2026-10-09 加，#6）
             items[i].usage = usage
             if autoArchiveNow { items[i].archived = true }
@@ -570,6 +676,8 @@ struct CommissionFormView: View {
                                     wmText: wmText.trimmingCharacters(in: .whitespacesAndNewlines),
                                     wmColorArgb: wmColorArgb,
                                     wmPercent: wmPercent,
+                                    wmSize: wmSize,
+                                    wmAngle: wmAngle,
                                     usage: usage))
         }
         // 联系方式按人记（跟这条单走不走没关系）
