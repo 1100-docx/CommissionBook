@@ -793,4 +793,10 @@
     <string name="update_backup_hint">在设置里往下翻到「数据备份」这一块。</string>
     <!-- 2026-12-09：画师/客户详情页「联系方式」点复制之后的提示 -->
     <string name="artist_contact_copied">联系方式已复制 ✓</string>
+    <string name="wm_advanced">高级选项</string>
+    <string name="wm_size_label">字号</string>
+    <string name="wm_angle_label">倾斜角度</string>
+    <string name="wm_quick_angle">快捷</string>
+    <string name="wm_advanced_hint">字号按图片短边的比例算，所以预览和导出的图长得一样；45° 是最常见的斜排。</string>
+    <string name="wm_text_too_long">水印内容最多20字</string>
 </resources>

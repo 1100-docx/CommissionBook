@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
@@ -1377,6 +1378,12 @@ fun EditSheet(
     }
     // 混合模式（2026-12-07 加）：老单子没这个字段 → 默认「正常」，观感一个字不变
     var wmBlend by remember { mutableStateOf(wmSeed?.wmBlend ?: WatermarkBlend.NORMAL) }
+    // 字号刻度 / 倾斜角（2026-12-14 加的高级选项）：老单子没这两个字段 → 默认 24 / 45°
+    var wmSize by remember { mutableStateOf(wmSeed?.wmSize ?: Watermark.DEFAULT_SIZE) }
+    var wmAngle by remember { mutableStateOf(wmSeed?.wmAngle ?: Watermark.DEFAULT_ANGLE) }
+    // 高级选项默认收起 —— 字号/角度是「调一次就定下来」的东西，全摊开会把这一节拉得很长
+    var wmAdvancedOpen by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
     var showColorPicker by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -1741,7 +1748,16 @@ fun EditSheet(
             }
             if (wmOn) {
                 OutlinedTextField(
-                    wmText, { wmText = it },
+                    wmText,
+                    { v ->
+                        // 字数上限 20（2026-12-14 筱樾：「水印输入内容上限为20字，超出时给出 Toast 提示」）
+                        if (v.length > Watermark.MAX_TEXT) {
+                            wmText = v.take(Watermark.MAX_TEXT)
+                            toastNow(ctx, AppCtx.s(R.string.wm_text_too_long))
+                        } else {
+                            wmText = v
+                        }
+                    },
                     // ⚠️ 空着就是空着 —— 这只是**提示语**（他明确要求「默认提示文字为请输入内容」），
                     //    不是预填内容。内容空着 = 不加印（下面会提示一句）。
                     placeholder = { Text(AppCtx.s(R.string.wm_text_hint)) },
@@ -1855,7 +1871,88 @@ fun EditSheet(
                 }
 
                 // 小样：灰底上盖一层真水印（跟看图页、分享出去那套是同一个函数）
-                WmPreviewCard(text = wmText.trim(), colorArgb = wmColor, percent = wmPercent, blend = wmBlend)
+                WmPreviewCard(
+                    text = wmText.trim(), colorArgb = wmColor, percent = wmPercent,
+                    blend = wmBlend, size = wmSize, angle = wmAngle
+                )
+                // 高级选项（2026-12-14 加，筱樾：「新增高级选项，里面是字号调节与倾斜角度控制」）
+                // 默认收起；展开后小样就在上面，拖滑块时所见即所得。
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(fieldShape)
+                        .clickable { wmAdvancedOpen = !wmAdvancedOpen }
+                        .padding(horizontal = 4.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Outlined.ChevronRight,
+                        contentDescription = null,
+                        // 收着箭头朝右、展开朝下 —— ExpandLess/ExpandMore 在图标库里不一定有，
+                        // 直接用已有的 ChevronRight 转 90° 最省事
+                        modifier = Modifier
+                            .size(18.dp)
+                            .rotate(if (wmAdvancedOpen) 90f else 0f),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(AppCtx.s(R.string.wm_advanced), fontSize = 14.sp)
+                }
+                if (wmAdvancedOpen) {
+                    // 字号 12…72，默认 24
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(AppCtx.s(R.string.wm_size_label), fontSize = 14.sp)
+                        Spacer(Modifier.width(10.dp))
+                        Slider(
+                            value = wmSize.toFloat(),
+                            onValueChange = { wmSize = it.roundToInt() },
+                            valueRange = Watermark.MIN_SIZE.toFloat()..Watermark.MAX_SIZE.toFloat(),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "$wmSize",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.width(34.dp),
+                        )
+                    }
+                    // 倾斜角 0…360，默认 45
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(AppCtx.s(R.string.wm_angle_label), fontSize = 14.sp)
+                        Spacer(Modifier.width(10.dp))
+                        Slider(
+                            value = wmAngle,
+                            onValueChange = { wmAngle = it },
+                            valueRange = Watermark.MIN_ANGLE..Watermark.MAX_ANGLE,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "${wmAngle.roundToInt()}°",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.width(44.dp),
+                        )
+                    }
+                    // 快捷角度：0° / 45° / 90°（筱樾：「最好能提供一个快捷选择」）
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            AppCtx.s(R.string.wm_quick_angle),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Watermark.QUICK_ANGLES.forEach { a ->
+                            FilterChip(
+                                selected = wmAngle.roundToInt() == a.roundToInt(),
+                                onClick = { wmAngle = a },
+                                label = { Text("${a.roundToInt()}°", fontSize = 13.sp) },
+                            )
+                            Spacer(Modifier.width(6.dp))
+                        }
+                    }
+                    PhotoHint(AppCtx.s(R.string.wm_advanced_hint))
+                }
                 PhotoHint(
                     if (wmText.isBlank()) AppCtx.s(R.string.wm_empty_hint)
                     else AppCtx.s(R.string.wm_hint)
@@ -1885,6 +1982,8 @@ fun EditSheet(
                             wmColorArgb = wmColor,
                             wmPercent = wmPercent,
                             wmBlend = wmBlend,
+                            wmSize = wmSize,
+                            wmAngle = wmAngle,
                             // 使用权等级（2026-10-09 加，#6）：存的是 key（英文小写），跟语言无关
                             usage = usage.key,
                             // 交付时段（2026-10-16 加）：存 key（英文小写，跟 iOS 一致）。
@@ -1910,7 +2009,7 @@ fun EditSheet(
             onDismiss = { viewerAt = null },
             // 这一单的水印（开关没开 / 内容空着 → null，看图页就什么都不盖）
             watermark = if (Watermark.active(wmOn, wmText)) {
-                Watermark.styleOf(wmText.trim(), wmColor, wmPercent, wmBlend)
+                Watermark.styleOf(wmText.trim(), wmColor, wmPercent, wmBlend, wmSize, wmAngle)
             } else {
                 null
             },

@@ -797,4 +797,10 @@ System: Android %4$s (API %5$s)
     <string name="update_later">Later</string>
     <string name="update_backup_hint">Scroll down to “Data backup” in Settings.</string>
     <string name="artist_contact_copied">Contact copied ✓</string>
+    <string name="wm_advanced">Advanced options</string>
+    <string name="wm_size_label">Size</string>
+    <string name="wm_angle_label">Angle</string>
+    <string name="wm_quick_angle">Quick</string>
+    <string name="wm_advanced_hint">Font size is measured against the image\'s short side, so the preview matches the exported image. 45° is the usual diagonal.</string>
+    <string name="wm_text_too_long">Watermark text is limited to 20 characters</string>
 </resources>

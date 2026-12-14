@@ -340,6 +340,15 @@ data class Commission(
     var wmBlend: WatermarkBlend = WatermarkBlend.NORMAL,
 
     /**
+     * 字号刻度 / 倾斜角（2026-12-14 加的高级选项）。
+     *
+     * ⚠️ 键名跟 iOS 的 `wmSize` / `wmAngle` **逐字一致**（那边是 Double，这边读 Double 再转）。
+     *    只在偏离默认值时才写 —— 老备份长什么样，新备份还长什么样。
+     */
+    var wmSize: Int = Watermark.DEFAULT_SIZE,
+    var wmAngle: Float = Watermark.DEFAULT_ANGLE,
+
+    /**
      * 使用权等级（2026-10-09 加，#6）。存的是 [UsageRight.key]。
      *
      * ⚠️ 老数据没有 `usage` 这个键 → 默认 `"none"`（未指定），
@@ -363,7 +372,7 @@ data class Commission(
      */
     val watermark: WatermarkStyle?
         get() = if (Watermark.active(wmOn, wmText)) {
-            Watermark.styleOf(wmText, wmColorArgb, wmPercent, wmBlend)
+            Watermark.styleOf(wmText, wmColorArgb, wmPercent, wmBlend, wmSize, wmAngle)
         } else {
             null
         }
@@ -468,6 +477,9 @@ object Json {
                 // 只在真是正片叠底时才写这个键 —— 跟「一张都没挂就不写 artistPhotos」
                 // 一个规矩：老备份长什么样、新备份还长什么样，不凭空多出字段。
                 if (c.wmBlend != WatermarkBlend.NORMAL) o.put("wmBlend", c.wmBlend.key)
+                // 字号 / 倾角同理：只在不是默认值时写（老版本读不到这些键 = 用默认）
+                if (c.wmSize != Watermark.DEFAULT_SIZE) o.put("wmSize", c.wmSize)
+                if (c.wmAngle != Watermark.DEFAULT_ANGLE) o.put("wmAngle", c.wmAngle.toDouble())
             }
             arr.put(o)
         }
@@ -525,6 +537,11 @@ object Json {
                     // 混合模式（2026-12-07 加）。老数据 / iOS 老版本没这个键 → 正常。
                     // 认不出来的值也一律当正常（不抛异常、不丢整条）。
                     wmBlend = WatermarkBlend.of(o.optString("wmBlend")),
+                    // 字号 / 倾角（2026-12-14 加）。老数据 / iOS 老版本没这两个键 → 默认。
+                    wmSize = o.optInt("wmSize", Watermark.DEFAULT_SIZE)
+                        .coerceIn(Watermark.MIN_SIZE, Watermark.MAX_SIZE),
+                    wmAngle = o.optDouble("wmAngle", Watermark.DEFAULT_ANGLE.toDouble())
+                        .toFloat().coerceIn(Watermark.MIN_ANGLE, Watermark.MAX_ANGLE),
                     // 使用权等级（2026-10-09 加）。老数据 / iOS 老版本没这个键 → 未指定。
                     // 认不出来的值也一律当未指定（不抛异常、不丢整条）。
                     usage = UsageRight.from(o.optString("usage").ifBlank { UsageRight.NONE.key }).key,

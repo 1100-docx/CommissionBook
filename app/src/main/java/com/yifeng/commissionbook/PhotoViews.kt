@@ -481,8 +481,10 @@ fun PhotoHint(text: String) {
  */
 @Composable
 fun WmPreviewCard(text: String, colorArgb: Int, percent: Int,
-                  blend: WatermarkBlend = WatermarkBlend.NORMAL) {
-    val style = Watermark.styleOf(text, colorArgb, percent, blend)
+                  blend: WatermarkBlend = WatermarkBlend.NORMAL,
+                  size: Int = Watermark.DEFAULT_SIZE,
+                  angle: Float = Watermark.DEFAULT_ANGLE) {
+    val style = Watermark.styleOf(text, colorArgb, percent, blend, size, angle)
     val density = LocalDensity.current
     val wPx = with(density) { 320.dp.toPx() }.toInt().coerceAtLeast(1)
     val hPx = with(density) { 130.dp.toPx() }.toInt().coerceAtLeast(1)
@@ -501,7 +503,8 @@ fun WmPreviewCard(text: String, colorArgb: Int, percent: Int,
             layers.forEach { l ->
                 drawImage(
                     image = l.bitmap.asImageBitmap(),
-                    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                    // ⚠️ 必须写 this.size —— 外面那个 `size: Int`（字号刻度）参数会把它遮住
+                    dstSize = IntSize(this.size.width.toInt(), this.size.height.toInt()),
                     blendMode = when (l.blend) {
                         Watermark.LayerBlend.MULTIPLY -> BlendMode.Multiply
                         Watermark.LayerBlend.SCREEN -> BlendMode.Screen

@@ -55,12 +55,33 @@ data class WatermarkStyle(
     val colorArgb: Int,
     val percent: Int,
     val blend: WatermarkBlend = WatermarkBlend.NORMAL,
+    /** 字号刻度（12…72，默认 24）：实际字号 = 短边 × size / 240 —— 2026-12-14 高级选项 */
+    val size: Int = Watermark.DEFAULT_SIZE,
+    /** 倾斜角（0…360，默认 45） */
+    val angle: Float = Watermark.DEFAULT_ANGLE,
 )
 
 object Watermark {
 
     /** 倾斜角（度）。斜着铺像水印，正着铺像贴标签 */
-    private const val ANGLE = -28f
+    ///
+    /// ⚠️ 2026-12-14：原来是写死的 -28°，现在改成**参数**（高级选项里的「倾斜角度」），
+    ///    默认 45°，画的时候取负值（左低右高）—— 跟 iOS 的 `.degrees(-style.angle)` 一致。
+    const val DEFAULT_ANGLE = 45f
+    const val MIN_ANGLE = 0f
+    const val MAX_ANGLE = 360f
+    /** 快捷倾角（筱樾：「最好能提供一个 0°、45°、90° 的快捷选择」） */
+    val QUICK_ANGLES = floatArrayOf(0f, 45f, 90f)
+
+    /// 字号刻度（2026-12-14 加的高级选项）。**不是绝对 px**，是「相对短边的刻度」：
+    /// 实际字号 = 短边 × size / 240。默认 24 = 短边的 1/10，跟原来那档写死的 `min/10` 一致，
+    /// 所以老数据升级上来长相不变。
+    const val MIN_SIZE = 12
+    const val MAX_SIZE = 72
+    const val DEFAULT_SIZE = 24
+
+    /// 水印内容字数上限（筱樾：「水印输入内容上限为20字」）
+    const val MAX_TEXT = 20
 
     /** 不透明度范围（%）：太低看不见、太高把图糊死，两头都不给 */
     const val MIN_PERCENT = 5
@@ -89,11 +110,15 @@ object Watermark {
 
     /** 内容空着的默认那一套（给预览用，省得到处判 null） */
     fun styleOf(text: String, colorArgb: Int, percent: Int,
-                blend: WatermarkBlend = WatermarkBlend.NORMAL) = WatermarkStyle(
+                blend: WatermarkBlend = WatermarkBlend.NORMAL,
+                size: Int = DEFAULT_SIZE,
+                angle: Float = DEFAULT_ANGLE) = WatermarkStyle(
         text = text,
         colorArgb = colorArgb,
         percent = percent.coerceIn(MIN_PERCENT, MAX_PERCENT),
         blend = blend,
+        size = size.coerceIn(MIN_SIZE, MAX_SIZE),
+        angle = angle.coerceIn(MIN_ANGLE, MAX_ANGLE),
     )
 
     /**
@@ -126,13 +151,15 @@ object Watermark {
         if (blend == WatermarkBlend.MULTIPLY) 50..70 else 20..40
 
     /** 字号：按**短边**的 1/10 算 —— 大图上不至于小得像蚂蚁，小图上不至于糊满整张 */
-    private fun textSize(w: Float, h: Float): Float = (minOf(w, h) / 10f).coerceAtLeast(12f)
+    private fun textSize(w: Float, h: Float, size: Int): Float =
+        (minOf(w, h) * size / 240f).coerceAtLeast(6f)
 
-    private fun paintFor(w: Float, h: Float, colorArgb: Int, percent: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private fun paintFor(w: Float, h: Float, colorArgb: Int, percent: Int, size: Int) =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = colorArgb
         // ⚠️ 透明度要单独设 alpha（0-255），别把 alpha 乘进颜色值里 —— 那样跟其它地方的颜色对不上
         alpha = (255 * percent.coerceIn(0, 100) / 100f).toInt()
-        textSize = textSize(w, h)
+        textSize = textSize(w, h, size)
         // 中文别用默认字体：有的机型默认字体没有中文字形，会出豆腐块
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
     }
@@ -152,7 +179,8 @@ object Watermark {
         if (w <= 0 || h <= 0 || style.text.isBlank()) return emptyList()
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         drawTiled(Canvas(bmp), w.toFloat(), h.toFloat(), style.text,
-            paintFor(w.toFloat(), h.toFloat(), style.colorArgb, style.percent))
+            paintFor(w.toFloat(), h.toFloat(), style.colorArgb, style.percent, style.size),
+            style.angle)
         val blend = if (style.blend == WatermarkBlend.MULTIPLY) LayerBlend.MULTIPLY else LayerBlend.NORMAL
         return listOf(WatermarkLayer(bmp, blend))
     }
@@ -173,18 +201,19 @@ object Watermark {
         val canvas = Canvas(out)
         val w = out.width.toFloat()
         val h = out.height.toFloat()
-        val paint = paintFor(w, h, style.colorArgb, style.percent)
+        val paint = paintFor(w, h, style.colorArgb, style.percent, style.size)
         if (style.blend == WatermarkBlend.MULTIPLY) {
             paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.MULTIPLY)
         }
-        drawTiled(canvas, w, h, style.text, paint)
+        drawTiled(canvas, w, h, style.text, paint, style.angle)
         return out
     }
 
     /**
      * 平铺那一段 —— 预览、分享、两道水印**全走这一个函数**，不然差一点点就被人一眼看出来。
      */
-    private fun drawTiled(canvas: Canvas, w: Float, h: Float, text: String, paint: Paint) {
+    private fun drawTiled(canvas: Canvas, w: Float, h: Float, text: String, paint: Paint,
+                          angle: Float) {
         val tw = paint.measureText(text)
         val fm = paint.fontMetrics
         val th = fm.descent - fm.ascent
@@ -194,7 +223,7 @@ object Watermark {
 
         canvas.save()
         // 整块一起转（不是一个字一个字转）—— 旋转中心放在画布正中，四个角才铺得匀
-        canvas.rotate(ANGLE, w / 2f, h / 2f)
+        canvas.rotate(-angle, w / 2f, h / 2f)
         // ⚠️ 旋转之后要盖满整张图，铺的范围得按**对角线**算，否则转出来四个角会空一块
         val span = hypot(w, h)
         var y = h / 2f - span / 2f

@@ -788,4 +788,10 @@
     <string name="update_later">稍後</string>
     <string name="update_backup_hint">在設定裡往下滑到「資料備份」這一塊。</string>
     <string name="artist_contact_copied">聯絡方式已複製 ✓</string>
+    <string name="wm_advanced">進階選項</string>
+    <string name="wm_size_label">字號</string>
+    <string name="wm_angle_label">傾斜角度</string>
+    <string name="wm_quick_angle">快捷</string>
+    <string name="wm_advanced_hint">字號依圖片短邊的比例計算，所以預覽與匯出的圖一致；45° 是最常見的斜排。</string>
+    <string name="wm_text_too_long">水印內容最多20字</string>
 </resources>
