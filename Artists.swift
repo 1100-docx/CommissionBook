@@ -84,14 +84,19 @@ struct ArtistListView: View {
         !search.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
-    /// 搜到的人：**名字和备注都能搜**（备注里常写联系方式、常用价、脾气 —— 那才是真要找的东西）
+    /// 搜到的人：**名字、备注、联系方式三样都能搜**
+    /// （备注里常写常用价、脾气；联系方式是 2026-12-08 拆出去的**另一本小册子**
+    ///   `artistContacts.json` / `Storage.loadContacts()`，跟 `artistNotes` 不是一个文件 ——
+    ///   2026-12-14 之前只查了前两样，所以填在「联系方式」里的电话/微信/QQ 搜不到。）
     private var hits: [ArtistSummary] {
         let q = search.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return [] }
         let notes = Storage.loadNotes()
+        let contacts = Storage.loadContacts()
         return sort.apply(everybody).filter { p in
             p.name.localizedCaseInsensitiveContains(q)
                 || (notes[p.name] ?? "").localizedCaseInsensitiveContains(q)
+                || (contacts[p.name] ?? "").localizedCaseInsensitiveContains(q)
         }
     }
 
