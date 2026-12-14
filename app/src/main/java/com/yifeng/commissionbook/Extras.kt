@@ -987,7 +987,10 @@ fun YearReportScreen(
                                 runCatching {
                                     val bmp = gl!!.toImageBitmap().asAndroidBitmap().fillTransparentEdges()
                                     onSharePng(bmp)
-                                }.onFailure { onCopied(AppCtx.s(R.string.stats_image_failed)) }
+                                }.onFailure { e ->
+                                    android.util.Log.e("CommissionBook", "年度报告图生成失败", e)
+                                    onCopied(AppCtx.s(R.string.stats_image_failed))
+                                }
                             }
                         }
                     },
@@ -1033,37 +1036,54 @@ fun YearReportScreen(
 fun android.graphics.Bitmap.fillTransparentEdges(): android.graphics.Bitmap {
     val w = width
     val h = height
-    if (w <= 0 || h <= 0) return this
+    if (w <= 0 || h <= 0 || isRecycled) return this
+
+    // ① 先确保这是一张「能读像素」的软件位图。
+    //    ⚠️ 2026-12-14 修：3.9.59 直接在原图上 getPixels，真机上抛异常导致
+    //       「生成图片失败」—— HARDWARE 配置的位图（Compose 的 GraphicsLayer
+    //       在某些机型/系统版本上给的就是这个）读像素会抛 IllegalStateException。
+    //       所以配置不是 ARGB_8888 时先拷一份软件位图再处理。
+    val src = if (config == android.graphics.Bitmap.Config.ARGB_8888) {
+        this
+    } else {
+        runCatching { copy(android.graphics.Bitmap.Config.ARGB_8888, false) }.getOrNull() ?: return this
+    }
+
     val px = IntArray(w * h)
-    getPixels(px, 0, w, 0, 0, w, h)
+    if (runCatching { src.getPixels(px, 0, w, 0, 0, w, h) }.isFailure) return this
+
     var changed = false
     for (y in 0 until h) {
         val row = y * w
-        // 左边
+        // 左边：找到第一个「完全不透明」的像素，把它左侧全部涂成这个颜色。
+        // ⚠️ 判据必须是 alpha == 255，不能是 alpha == 0 ——
+        //    实测（2026-12-14 在模拟器上抓到导出的 PNG）圆角外侧那圈不是全透明，
+        //    而是 alpha ≈ 45 的半透明像素（浅蓝渐变打底、18% 覆盖），
+        //    只按「== 0」找的话一个都命中不了，白边原样留着。
         var left = 0
-        while (left < w && (px[row + left] ushr 24) == 0) left++
-        if (left > 0) {
+        while (left < w && (px[row + left] ushr 24) != 255) left++
+        if (left in 1 until w) {
             changed = true
-            if (left < w) {
-                val c = px[row + left]
-                for (x in 0 until left) px[row + x] = c
-            }
+            val c = px[row + left] or 0xFF000000.toInt()   // 强制成不透明
+            for (x in 0 until left) px[row + x] = c
         }
         // 右边
         var right = w - 1
-        while (right >= 0 && (px[row + right] ushr 24) == 0) right--
-        if (right < w - 1) {
+        while (right >= 0 && (px[row + right] ushr 24) != 255) right--
+        if (right in 0 until w - 1) {
             changed = true
-            if (right >= 0) {
-                val c = px[row + right]
-                for (x in right + 1 until w) px[row + x] = c
-            }
+            val c = px[row + right] or 0xFF000000.toInt()
+            for (x in right + 1 until w) px[row + x] = c
         }
     }
-    if (!changed) return this
-    return android.graphics.Bitmap
-        .createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
-        .apply { setPixels(px, 0, w, 0, 0, w, h) }
+    if (!changed) return src
+
+    // ② 补角本身失败也不许把整张分享卡带崩 —— 退回原图，最多四角还在。
+    return runCatching {
+        android.graphics.Bitmap
+            .createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+            .apply { setPixels(px, 0, w, 0, 0, w, h) }
+    }.getOrElse { src }
 }
 
 /**

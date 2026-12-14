@@ -1100,7 +1100,10 @@ fun SingleShareDialog(
                     scope.launch {
                         runCatching { gl.toImageBitmap().asAndroidBitmap().fillTransparentEdges() }
                             .onSuccess { onShare(it) }
-                            .onFailure { toastNow(context, AppCtx.s(R.string.stats_image_failed)) }
+                            .onFailure { e ->
+                                android.util.Log.e("CommissionBook", "分享卡图片生成失败", e)
+                                toastNow(context, AppCtx.s(R.string.stats_image_failed))
+                            }
                     }
                 },
                 shape = RoundedCornerShape(16.dp),
