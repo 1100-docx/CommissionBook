@@ -1098,7 +1098,7 @@ fun SingleShareDialog(
             Button(
                 onClick = {
                     scope.launch {
-                        runCatching { gl.toImageBitmap().asAndroidBitmap() }
+                        runCatching { gl.toImageBitmap().asAndroidBitmap().fillTransparentEdges() }
                             .onSuccess { onShare(it) }
                             .onFailure { toastNow(context, AppCtx.s(R.string.stats_image_failed)) }
                     }

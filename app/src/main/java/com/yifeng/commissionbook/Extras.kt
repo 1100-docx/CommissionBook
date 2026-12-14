@@ -985,7 +985,7 @@ fun YearReportScreen(
                         } else {
                             scope.launch {
                                 runCatching {
-                                    val bmp = gl!!.toImageBitmap().asAndroidBitmap()
+                                    val bmp = gl!!.toImageBitmap().asAndroidBitmap().fillTransparentEdges()
                                     onSharePng(bmp)
                                 }.onFailure { onCopied(AppCtx.s(R.string.stats_image_failed)) }
                             }
@@ -1014,6 +1014,56 @@ fun YearReportScreen(
             }
         }
     }
+}
+
+/**
+ * 把图片左右两侧那圈**透明像素**用同一行最近的实色补满（2026-12-13 加）。
+ *
+ * ⚠️ 为什么需要：分享卡、年度报告卡都是圆角的，`clip(RoundedCornerShape)` 之后
+ *    圆角外侧那四小块 alpha = 0。截图走 `GraphicsLayer.toImageBitmap()` 原样保留 alpha，
+ *    存成 PNG 发出去，在微信 / 相册这些**白底**的地方看就是四个白角（深色背景上变黑角）。
+ *    —— 逸风反馈的「分享出去有白边」就是这个。
+ *
+ * 补的方式：横向从两端往中间找第一个不透明像素，把它左边的全填成这个颜色。
+ * 卡片是渐变底、相邻像素几乎同色，补完肉眼看不出接缝；而且每行必然有实色像素
+ * （圆角半径远小于宽度），所以一趟横向扫描就够，不用再做纵向。
+ *
+ * 没有任何透明像素时**原样返回**，不额外拷一份。
+ */
+fun android.graphics.Bitmap.fillTransparentEdges(): android.graphics.Bitmap {
+    val w = width
+    val h = height
+    if (w <= 0 || h <= 0) return this
+    val px = IntArray(w * h)
+    getPixels(px, 0, w, 0, 0, w, h)
+    var changed = false
+    for (y in 0 until h) {
+        val row = y * w
+        // 左边
+        var left = 0
+        while (left < w && (px[row + left] ushr 24) == 0) left++
+        if (left > 0) {
+            changed = true
+            if (left < w) {
+                val c = px[row + left]
+                for (x in 0 until left) px[row + x] = c
+            }
+        }
+        // 右边
+        var right = w - 1
+        while (right >= 0 && (px[row + right] ushr 24) == 0) right--
+        if (right < w - 1) {
+            changed = true
+            if (right >= 0) {
+                val c = px[row + right]
+                for (x in right + 1 until w) px[row + x] = c
+            }
+        }
+    }
+    if (!changed) return this
+    return android.graphics.Bitmap
+        .createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        .apply { setPixels(px, 0, w, 0, 0, w, h) }
 }
 
 /**

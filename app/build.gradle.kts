@@ -249,8 +249,15 @@ android {
         //           onStart/onStop 挪到 onResume/onPause，且退后台那次改成同步写
         //           （commit）。ColorOS 一键清理在 onStop 后立刻杀进程，原来那条异步
         //           apply 来不及落盘，下次启动就补一条子虚乌有的「异常退出」。
-        versionCode = 146
-        versionName = "3.9.58"
+        // 3.9.59（2026-12-14）：分享卡 / 年度报告卡导出成图片时，四角是**透明**的 ——
+        //        在微信、相册这些白底的地方看就是四个白角（逸风反馈的「白边」）。
+        //        原因是圆角 clip 之后角外那四小块 alpha = 0，截图原样保留了 alpha。
+        //        修法：导出后调 fillTransparentEdges()，按行从左/右两端往中间找第一块
+        //        实色像素，把外面那圈透明都填成同一个颜色（渐变相邻像素几乎同色，看不出接缝）。
+        //        iOS 端同一个毛病更严重：ImageRenderer 开了 isOpaque，透明被填成**纯黑**，
+        //        那边改成导出时 corner = 0（渐变卡满版，圆角在图片里本来也看不出来）。
+        versionCode = 147
+        versionName = "3.9.59"
         // ⚠️ 2026-10-03 多语言：这行原来是 `listOf("zh")` ——
         //    意思是「只打包中文资源，其它语言全砍掉」。
         //    留着它的话，values-en / values-zh-rTW 会被 aapt 直接剔出包，
