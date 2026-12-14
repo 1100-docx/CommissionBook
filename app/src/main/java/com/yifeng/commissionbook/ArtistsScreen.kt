@@ -139,8 +139,13 @@ fun ArtistsScreen(modifier: Modifier, state: AppState) {
     var sort by remember { mutableStateOf(ArtistSort.ByCount) }
 
     // 搜索（2026-11-18 加，照账本页那一套）：只筛**显示**，不碰任何数据。
-    // 搜「名字 / 备注 / 联系方式」三样 —— 后两样本来就是同一格文字（小册子 `notes`），
-    // 所以搜那一格就等于两样都搜到了。不区分大小写（联系方式常是字母数字混排）。
+    // 搜「名字 / 备注 / 联系方式」三样。
+    // ⚠️ **三样是两本册子**（2026-12-14 修）：备注在 `state.notes`，联系方式在
+    //    `state.contacts`（`artistContacts.json` / `contactOf()`）—— 12-08 之前
+    //    联系方式确实写在备注那格里，后来拆成独立一本，这里却只查了 `g.note`，
+    //    所以填在「联系方式」里的电话/微信/QQ 一个都搜不到。
+    //    加新字段时记得回来看一眼这句。
+    // 不区分大小写（联系方式常是字母数字混排）。
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
 
@@ -190,7 +195,12 @@ fun ArtistsScreen(modifier: Modifier, state: AppState) {
     /** 搜索之后真正画出来的那一摞（没在搜 = 跟 `groups` 一模一样） */
     val q = query.trim()
     val shown = groups.filter { g ->
-        q.isEmpty() || g.name.contains(q, ignoreCase = true) || g.note.contains(q, ignoreCase = true)
+        q.isEmpty() ||
+            g.name.contains(q, ignoreCase = true) ||
+            g.note.contains(q, ignoreCase = true) ||
+            // 联系方式是独立的一本（`artistContacts.json`）—— 2026-12-14 补上，
+            // 不然填在「联系方式」里的电话/微信/QQ 搜不到。
+            state.contactOf(g.key).contains(q, ignoreCase = true)
     }
     /** 搜了、但一个都没找着 —— 这时候提示「没有找到」，别再显示「还没有画师呢」 */
     val noHit = groups.isNotEmpty() && shown.isEmpty()
