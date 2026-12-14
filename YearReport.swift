@@ -60,6 +60,10 @@ struct YearReportCard: View {
     let stats: YearStats
     let mode: AppMode
 
+    /// 屏幕预览 24，导出成图片时给 0 —— 理由见 `ShareCardView.corner` 那段注释
+    /// （圆角外侧透明，导出后 iOS 会被 isOpaque 填成黑角、安卓是白角）。
+    var corner: CGFloat = 24
+
     /// 年份按截图那样带千位分隔（2,026）
     private var yearText: String {
         let f = NumberFormatter()
@@ -132,7 +136,7 @@ struct YearReportCard: View {
                 endPoint: .bottomTrailing
             )
         )
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
     }
 
     private func row(_ label: String, value: String) -> some View {

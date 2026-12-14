@@ -25,6 +25,17 @@ struct ShareCardView: View {
     let item: Commission
     let mode: AppMode
 
+    /// 卡片的圆角大小。**屏幕预览给 24，导出成图片时给 0。**
+    ///
+    /// ⚠️ 为什么导出必须方角（2026-12-13 修「分享出去有白边」）：
+    ///    `clipShape` 圆角裁切之后，圆角外面那四小块是**透明的**。
+    ///    而 `ImageRenderer` 开了 `isOpaque = true`，透明的地方会被填成**纯黑**
+    ///    （实测：四角 RGB 全是 0，alpha 1.0）；安卓那边 PNG 直接保留 alpha，
+    ///    在微信、相册这种白底的地方看就是四个白角。
+    ///    渐变卡本身是满版的，圆角在图片里根本看不出来 —— 所以导出直接不裁角，
+    ///    屏幕上想看圆角由外层容器去裁（见 `SharePreviewView`）。
+    var corner: CGFloat = 24
+
     private var name: String {
         item.artist.isEmpty ? mode.otherBlank : item.artist
     }
@@ -137,7 +148,7 @@ struct ShareCardView: View {
                 endPoint: .bottomTrailing
             )
         )
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
     }
 }
 
@@ -174,7 +185,7 @@ enum ShareImage {
         let cal = Calendar.current
         let year = cal.component(.year, from: .now)
         let stats = YearStats(year: year, items: items.filter { cal.component(.year, from: $0.date) == year })
-        let card = YearReportCard(stats: stats, mode: mode)
+        let card = YearReportCard(stats: stats, mode: mode, corner: 0)
             .frame(width: 420)          // ImageRenderer 没有父容器，宽度得给死
         guard let image = render(card) else {
             return String(localized: "没生成出来，再试一次")

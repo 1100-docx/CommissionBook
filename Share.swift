@@ -28,6 +28,10 @@ struct SharePreviewView: View {
 
     private var card: ShareCardView { ShareCardView(item: item, mode: mode) }
 
+    /// 导出成图片的那一份：**圆角给 0**（方角满版，渐变铺满整张）。
+    /// 屏幕上那张仍然是圆角，原因是圆角外侧是透明的，导出后会变成黑角/白角。
+    private var exportCard: ShareCardView { ShareCardView(item: item, mode: mode, corner: 0) }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -103,7 +107,7 @@ struct SharePreviewView: View {
         guard !saving else { return }
         saving = true
         Task {
-            guard let image = ShareImage.render(card) else {
+            guard let image = ShareImage.render(exportCard) else {
                 saving = false
                 note = String(localized: "没生成出来，再试一次")
                 return
@@ -116,7 +120,7 @@ struct SharePreviewView: View {
     }
 
     private func shareOut() {
-        guard let image = ShareImage.render(card) else {
+        guard let image = ShareImage.render(exportCard) else {
             note = String(localized: "没生成出来，再试一次")
             return
         }
