@@ -292,6 +292,15 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString("themeColor", v).apply()
 
     /**
+     * 自定义主题色（2026-12-14 第二轮加），存 "#RRGGBB"。
+     * ⚠️ 跟 iOS 版**同一个键名**（`themeCustomColor`）。
+     * 没设过 → 空串，解析时落回 #2E74CA（冰蓝那支）。
+     */
+    var themeCustomColor: String
+        get() = sp.getString("themeCustomColor", "") ?: ""
+        set(v) = sp.edit().putString("themeCustomColor", v).apply()
+
+    /**
      * 触感档位：轻 / 中 / 重（2026-10-07 加，见 [HapticLevel]）。
      *
      * 老用户升级上来没这个键 → 读出默认值 MEDIUM，跟以前那一下「轻点」手感最接近。

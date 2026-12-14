@@ -419,6 +419,7 @@ class MainActivity : FragmentActivity() {
                 dark = state.appearance.isDark(isSystemInDarkTheme()),
                 // 主题颜色（2026-12-14 加）：跟深浅色一样是 Compose 状态，一点当场换色
                 palette = state.themePalette,
+                customHex = state.themeCustomHex,
             ) {
                 // 底栏页号 + 帮助页盖层放在**最外这一层**（2026-10-01 加）。
                 // 原来这两样都藏在 RootScreen 里，外面够不着 —— 挪上来就为了

@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -357,13 +358,14 @@ fun LockScreen(hasBio: Boolean, onUnlock: () -> Unit) {
  */
 @Composable
 fun PaletteDot(
-    palette: ThemePalette,
+    color: Color,
+    label: String,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val ring by animateColorAsState(
-        targetValue = if (selected) palette.accent else Color.Transparent,
+        targetValue = if (selected) color else Color.Transparent,
         animationSpec = tween(180),
         label = "paletteRing",
     )
@@ -383,14 +385,15 @@ fun PaletteDot(
         Box(
             modifier = Modifier
                 .size(22.dp)
-                .background(palette.accent, CircleShape),
+                .background(color, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             if (selected) {
                 Icon(
                     imageVector = Icons.Outlined.Check,
-                    contentDescription = palette.label,
-                    tint = Color.White,
+                    contentDescription = label,
+                    // 浅色底上用深色勾，深色底上用白勾 —— 不然浅黄上面那个白勾看不见
+                    tint = if (color.luminance() > 0.55f) Color(0xFF1B1B1F) else Color.White,
                     modifier = Modifier.size(13.dp),
                 )
             }

@@ -808,5 +808,7 @@ System: Android %4$s (API %5$s)
     <string name="theme_sakura">Sakura</string>
     <string name="theme_violet">Violet</string>
     <string name="settings_theme_color">Theme colour</string>
-    <string name="settings_theme_color_desc">Four palettes — pick one and the whole interface recolours: buttons, pills, switches, the share card and the year report card alike.</string>
+    <string name="settings_theme_color_desc">Five palettes (including a custom one) — pick any and the whole interface recolours: buttons, pills, switches, the share card and the year report card alike. A colour that is too light or too dark gets nudged to a readable shade, so it may look slightly different from the swatch you picked.</string>
+    <string name="theme_custom">Custom</string>
+    <string name="settings_theme_custom_color">Custom colour</string>
 </resources>

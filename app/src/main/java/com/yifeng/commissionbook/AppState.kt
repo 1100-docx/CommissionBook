@@ -292,6 +292,20 @@ class AppState(private val context: Context) {
         prefs.themeColor = p.key
     }
 
+    /** 自定义主题色的十六进制（2026-12-14 第二轮加，见 [customColors]） */
+    var themeCustomHex by mutableStateOf(prefs.themeCustomColor)
+        private set
+
+    fun switchThemeCustomHex(hex: String) {
+        themeCustomHex = hex
+        prefs.themeCustomColor = hex
+        // 挑了自定义色 = 就要用自定义那一档（不然拖完色盘界面没反应）
+        if (themePalette != ThemePalette.CUSTOM) {
+            themePalette = ThemePalette.CUSTOM
+            prefs.themeColor = ThemePalette.CUSTOM.key
+        }
+    }
+
     /**
      * 触感档位（2026-10-07 加，见 [HapticLevel] / [Haptics]）。
      *

@@ -799,5 +799,7 @@
     <string name="theme_sakura">櫻粉</string>
     <string name="theme_violet">紫羅</string>
     <string name="settings_theme_color">主題顏色</string>
-    <string name="settings_theme_color_desc">四套配色，挑一套整個介面的主色跟著換 —— 按鈕、膠囊、開關、分享卡和年度報告卡都算在內。</string>
+    <string name="settings_theme_color_desc">五套配色（含自訂），挑一套整個介面的主色跟著換 —— 按鈕、膠囊、開關、分享卡和年度報告卡都算在內。挑的顏色太淺或太深會被自動壓到能看清的深淺，所以看著可能跟色盤上那個不完全一樣。</string>
+    <string name="theme_custom">自訂</string>
+    <string name="settings_theme_custom_color">自訂顏色</string>
 </resources>

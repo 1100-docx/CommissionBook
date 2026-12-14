@@ -58,6 +58,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -128,6 +135,14 @@ fun SettingsScreen(
     var setSearch by remember { mutableStateOf("") }
     /** 这一块要不要露出来（没在搜 = 全都露） */
     fun hit(s: SettingSec): Boolean = s.matches(setSearch)
+
+    /**
+     * 色点上那颗圆用什么颜色（2026-12-14 第二轮加）。
+     * 「自定义」那颗画**用户挑的原色**（不然看不出自己挑的是啥），其余四颗就是各自的主色。
+     */
+    fun paletteDotColor(p: ThemePalette): Color =
+        if (p == ThemePalette.CUSTOM) Color(parseHex(state.themeCustomHex) ?: 0xFF2E74CA.toInt())
+        else p.accent
     /** 搜了、但一个分区都没命中 → 摆一句「没找到」，别让页面空着像坏了 */
     val setNoHit = setSearch.isNotBlank() && SettingSec.entries.none { it.matches(setSearch) }
 
@@ -140,6 +155,8 @@ fun SettingsScreen(
     var reminderMinute by remember { mutableIntStateOf(prefs.reminderMinute) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showLangSheet by remember { mutableStateOf(false) }
+    // 自定义主题色的取色器（2026-12-14 第二轮加）
+    var showThemePicker by remember { mutableStateOf(false) }
     // 选完语言后的「要现在重启吗」确认框（2026-10-03 加）
     //
     // ⚠️ 为什么不直接重启：直接闪一下重启，界面「刷」地没了，太难看。
@@ -381,20 +398,83 @@ fun SettingsScreen(
                 Column {
                     SectionLabel(AppCtx.s(R.string.settings_theme_color))
                     InsetGroup {
-                        GroupRow(
-                            title = AppCtx.s(R.string.settings_theme_color),
-                            subtitle = if (hideDesc) null else AppCtx.s(R.string.settings_theme_color_desc),
-                            icon = Icons.Outlined.Palette,
-                            divider = false,
-                            trailing = {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    ThemePalette.entries.forEach { p ->
-                                        PaletteDot(p, selected = state.themePalette == p) {
-                                            state.switchThemeColor(p)
-                                        }
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
+                            // 5 颗色点（4 套固定色 + 自定义）—— 一行铺开，字在下面
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                            ) {
+                                ThemePalette.entries.forEach { p ->
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier.clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                        ) { state.switchThemeColor(p) },
+                                    ) {
+                                        PaletteDot(
+                                            color = paletteDotColor(p),
+                                            label = p.label,
+                                            selected = state.themePalette == p,
+                                        ) { state.switchThemeColor(p) }
+                                        Spacer(Modifier.height(5.dp))
+                                        Text(
+                                            p.label,
+                                            fontSize = 11.sp,
+                                            color = if (state.themePalette == p)
+                                                MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontWeight = if (state.themePalette == p) FontWeight.SemiBold
+                                            else FontWeight.Normal,
+                                        )
                                     }
                                 }
-                            },
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Spacer(Modifier.height(12.dp))
+                            // 自定义颜色那一行 —— 点开自绘取色器（跟水印颜色同一支）
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                    ) { showThemePicker = true },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    AppCtx.s(R.string.settings_theme_custom_color),
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Spacer(Modifier.weight(1f))
+                                if (state.themePalette == ThemePalette.CUSTOM) {
+                                    Box(
+                                        Modifier
+                                            .size(18.dp)
+                                            .background(
+                                                customColors(state.themeCustomHex).accent,
+                                                CircleShape,
+                                            ),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                Text(
+                                    state.themeCustomHex.ifBlank { "#2E74CA" },
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    if (!hideDesc) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            AppCtx.s(R.string.settings_theme_color_desc),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 6.dp),
                         )
                     }
                 }
@@ -1108,6 +1188,21 @@ fun SettingsScreen(
 
                 // 提醒时间选择器（2026-10-05 加，3.5.36）
                 // 跟上面那些框一个规矩：挂在最下面，不挤乱设置项的缩进。
+                // 自定义主题色取色器（2026-12-14 第二轮加）——
+                // 跟水印颜色同一个自绘取色器（安卓没有系统取色器）
+                if (showThemePicker) {
+                    ColorPickerDialog(
+                        initialArgb = parseHex(state.themeCustomHex) ?: 0xFF2E74CA.toInt(),
+                        onPick = { argb ->
+                            state.switchThemeCustomHex(
+                                String.format("#%06X", 0xFFFFFF and argb)
+                            )
+                            showThemePicker = false
+                        },
+                        onDismiss = { showThemePicker = false },
+                    )
+                }
+
                 if (showTimePicker) {
                     ReminderTimeDialog(
                         hour = reminderHour,
