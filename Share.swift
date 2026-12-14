@@ -17,6 +17,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct SharePreviewView: View {
+    @Environment(\.cbAccent) private var cbAccent
     let item: Commission
     let mode: AppMode
 
@@ -50,7 +51,7 @@ struct SharePreviewView: View {
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
-                        .background(Color.accentColor, in: Capsule())
+                        .background(cbAccent, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .disabled(saving)
@@ -63,7 +64,7 @@ struct SharePreviewView: View {
                                 .font(.system(size: 17, weight: .semibold))
                             Text(String(localized: "分享出去")).font(.headline)
                         }
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(cbAccent)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
                         .background(Color(.secondarySystemBackground), in: Capsule())

@@ -26,6 +26,7 @@
 import SwiftUI
 
 struct LockScreen: View {
+    @Environment(\.cbAccent) private var cbAccent
     let onFaceID: () -> Void
 
     /// 每次出现重算一次：用户可能刚去系统设置里录了指纹 / 开了面容。
@@ -73,7 +74,7 @@ struct LockScreen: View {
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(Color.accentColor, in: Capsule())
+                    .background(cbAccent, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 56)

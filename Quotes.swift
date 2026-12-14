@@ -320,6 +320,7 @@ struct QuoteCalculatorView: View {
 /// 跟安卓 `QuoteExtrasSheet` 同一个结构 —— 安卓那边特意没做「Sheet 里再弹 Dialog」，
 /// 套两层弹窗来回点会闪。
 private struct QuoteExtrasSheet: View {
+    @Environment(\.cbAccent) private var cbAccent
     let list: [QuoteExtra]
     let onChange: ([QuoteExtra]) -> Void
 
@@ -369,7 +370,7 @@ private struct QuoteExtrasSheet: View {
                             }
                             Spacer()
                             Image(systemName: "pencil").font(.footnote)
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(cbAccent)
                         }
                     }
                     .buttonStyle(.plain)

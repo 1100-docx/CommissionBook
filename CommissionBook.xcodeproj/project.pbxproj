@@ -49,6 +49,7 @@
 		AAD61703599FB14E3F958A15 /* CommissionBookApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBDCE34E8738444726030525 /* CommissionBookApp.swift */; };
 		AAD993E2D8BEA17C4252C009 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB905003407BD32DF832BF18 /* MainTabView.swift */; };
 		AAE02E17B52635049160A788 /* Quotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB05C1C95C842B20081B134C /* Quotes.swift */; };
+		C0FFEE11B52635049160A001 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB05C1C95C842B20081B9E01 /* Theme.swift */; };
 		AAE50E0B86C0BB36D8577787 /* Help.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB2342E921A5BBEEEE029945 /* Help.swift */; };
 		AAECC240B753675B80A680DE /* Photo.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB6F82AC9F945EACF5A92E50 /* Photo.swift */; };
 		AAFABC8E781134D0EC84A692 /* Stats.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0CBB1545A00C0D153E8EE2 /* Stats.swift */; };
@@ -75,6 +76,7 @@
 		BB0000000000000000DF000B /* zh-HK */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-HK"; path = "zh-HK.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		BB0000000000000000DF000C /* en-GB */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-GB"; path = "en-GB.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		BB05C1C95C842B20081B134C /* Quotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Quotes.swift; sourceTree = "<group>"; };
+		BB05C1C95C842B20081B9E01 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		BB0874E7985AF4F905D23639 /* SaneTextField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaneTextField.swift; sourceTree = "<group>"; };
 		BB08A22579D0A03C82676473 /* AppIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIcon.swift; sourceTree = "<group>"; };
 		BB0CBB1545A00C0D153E8EE2 /* Stats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stats.swift; sourceTree = "<group>"; };
@@ -163,6 +165,7 @@
 				BB63E7DE15F59CEE1762A261 /* Popups.swift */,
 				BBAF60DA1D5A85219F6970F6 /* QRTransfer.swift */,
 				BB05C1C95C842B20081B134C /* Quotes.swift */,
+				BB05C1C95C842B20081B9E01 /* Theme.swift */,
 				BB0874E7985AF4F905D23639 /* SaneTextField.swift */,
 				BB1407E6989AFB1EAA4222E2 /* Settings.swift */,
 				BB9559DAA7AAFC9F05269A75 /* Share.swift */,
@@ -288,6 +291,7 @@
 				AA51EF2B844CFF3DBC7D593F /* Popups.swift in Sources */,
 				AAB56E946698FE4848D58640 /* QRTransfer.swift in Sources */,
 				AAE02E17B52635049160A788 /* Quotes.swift in Sources */,
+				C0FFEE11B52635049160A001 /* Theme.swift in Sources */,
 				AA48D309A7EB14AC6660BE8E /* SaneTextField.swift in Sources */,
 				AA8C5B8859AE0B32F2A7AFEC /* Settings.swift in Sources */,
 				AA6F478155FB79E8D637693C /* Share.swift in Sources */,
@@ -384,7 +388,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 36;
+				CURRENT_PROJECT_VERSION = 37;
 				DEVELOPMENT_TEAM = 4Q7HU76P87;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
@@ -413,7 +417,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 36;
+				CURRENT_PROJECT_VERSION = 37;
 				DEVELOPMENT_TEAM = 4Q7HU76P87;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;

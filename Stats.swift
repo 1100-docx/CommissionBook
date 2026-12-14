@@ -12,6 +12,7 @@ import UniformTypeIdentifiers
 // MARK: - 统计页（只算进行中的）
 
 struct StatsView: View {
+    @Environment(\.cbAccent) private var cbAccent
     let items: [Commission]
     /// 当前模式 —— 进度的显示名、标题里的用词都看它（数据本身由 RootTabView 按模式筛过）
     let mode: AppMode
@@ -215,7 +216,7 @@ struct StatsView: View {
                                 //    不是一个真人 —— 照旧用小人图标，别把「（」画上去。
                                 if row.name.hasPrefix("（") {
                                     ZStack {
-                                        Circle().fill(Color.accentColor.gradient)
+                                        Circle().fill(cbAccent.gradient)
                                         Image(systemName: "person.fill")
                                             .font(.system(size: 12))
                                             .foregroundStyle(.white)

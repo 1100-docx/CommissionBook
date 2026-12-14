@@ -128,10 +128,8 @@ struct YearReportCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             LinearGradient(
-                colors: [
-                    Color(red: 0.60, green: 0.82, blue: 0.97),
-                    Color(red: 0.06, green: 0.20, blue: 0.52),
-                ],
+                // 同 ShareImage：单独丢给 ImageRenderer 画的，读不到环境，直接读存值
+                colors: ThemeChoice.current.reportGradient,
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -172,6 +170,7 @@ struct YearReportCard: View {
 // MARK: - 这一页
 
 struct YearReportView: View {
+    @Environment(\.cbAccent) private var cbAccent
     let items: [Commission]
     let mode: AppMode
 
@@ -236,7 +235,7 @@ struct YearReportView: View {
                         }
                         .disabled(year >= yearRange.upperBound)
                     }
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(cbAccent)
                     .padding(.horizontal, 4)
                     .padding(.bottom, 2)
 
@@ -254,7 +253,7 @@ struct YearReportView: View {
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
-                        .background(Color.accentColor, in: Capsule())
+                        .background(cbAccent, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .disabled(saving)
@@ -267,7 +266,7 @@ struct YearReportView: View {
                                 .font(.system(size: 17, weight: .semibold))
                             Text(String(localized: "分享这张报告")).font(.headline)
                         }
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(cbAccent)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
                         .background(Color(.secondarySystemBackground), in: Capsule())

@@ -13,6 +13,7 @@ import UniformTypeIdentifiers
 // 传了 editing = 改一条；不传 = 加一条
 
 struct CommissionFormView: View {
+    @Environment(\.cbAccent) private var cbAccent
     @Binding var items: [Commission]
     var editing: Commission? = nil
     /// 当前模式 —— 表单上的「画师 / 已付」跟着它换成「客户 / 已收定金」
@@ -494,7 +495,7 @@ struct CommissionFormView: View {
                                                 .background(
                                                     Capsule().fill(
                                                         Int(wmAngle) == Int(a)
-                                                            ? Color.accentColor.opacity(0.22)
+                                                            ? cbAccent.opacity(0.22)
                                                             : Color.secondary.opacity(0.14)
                                                     )
                                                 )

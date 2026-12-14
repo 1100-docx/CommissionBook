@@ -75,7 +75,11 @@ enum SortOrder: String, CaseIterable, Identifiable {
 struct NoteToast: Equatable {
     var text: String
     var icon: String
-    var tint: Color
+    /// ⚠️ 2026-12-14：改成可选 —— 不传就是「当前主题主色」。
+    ///    原来这里写死 `Color.accentColor`（跟着主题变不了），可它是**默认参数**，
+    ///    默认值在函数签名那儿求值，那里读不到 Environment（读出来的是一条警告 + 冰蓝）。
+    ///    所以改成「传 null，到 View 里再解析」（见 ActionPopup）。
+    var tint: Color? = nil
 }
 
 /// 动作完了的**居中弹窗**（2026-10-02 加）
@@ -84,6 +88,7 @@ struct NoteToast: Equatable {
 /// 但不撒碎光、图标也小一号 —— 归档 / 删除是天天要做的日常动作，闹太大反而吵。
 private struct ActionPopup: View {
     let note: NoteToast
+    @Environment(\.cbAccent) private var cbAccent
 
     var body: some View {
         ZStack {
@@ -94,7 +99,7 @@ private struct ActionPopup: View {
             VStack(spacing: 12) {
                 Image(systemName: note.icon)
                     .font(.system(size: 42))
-                    .foregroundStyle(note.tint)
+                    .foregroundStyle(note.tint ?? cbAccent)
                 Text(note.text)
                     .font(.system(size: 16, weight: .semibold))
             }
@@ -109,6 +114,7 @@ private struct ActionPopup: View {
 }
 
 struct CommissionListView: View {
+    @Environment(\.cbAccent) private var cbAccent
     // 数据不再自己拿着，从「爸爸」RootTabView 传进来（@Binding）
     // 这样两个标签页看到的是同一份数据
     @Binding var items: [Commission]
@@ -300,7 +306,7 @@ struct CommissionListView: View {
                                     let d = c.daysLeft()
                                     Text(queueText(d))
                                         .font(.caption.bold())
-                                        .foregroundStyle((d ?? 0) < 0 ? Color.red : Color.accentColor)
+                                        .foregroundStyle((d ?? 0) < 0 ? Color.red : cbAccent)
                                 }
                             }
 
@@ -524,7 +530,7 @@ struct CommissionListView: View {
         return HStack(spacing: 12) {
             Image(systemName: on ? "checkmark.circle.fill" : "circle")
                 .font(.title3)
-                .foregroundStyle(on ? Color.accentColor : Color.secondary)
+                .foregroundStyle(on ? cbAccent : Color.secondary)
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.artist.isEmpty ? mode.otherBlank : item.artist)
                     .font(.headline)
@@ -559,7 +565,7 @@ struct CommissionListView: View {
         HStack(spacing: 12) {
             circleAction(filter == .archived ? String(localized: "放回去") : String(localized: "归档"),
                          icon: filter == .archived ? "arrow.uturn.backward" : "archivebox",
-                         tint: .accentColor) { batchArchive() }
+                         tint: cbAccent) { batchArchive() }
 
             Spacer(minLength: 8)
 
@@ -612,7 +618,7 @@ struct CommissionListView: View {
     /// 弹一条小提示（2026-10-02 加）。自动消失，但**不是**在这里等 ——
     /// 清的理由只有一条：`.task(id: toast)` 那 1.4 秒到了。
     private func showToast(_ text: String, icon: String = "checkmark.circle.fill",
-                           tint: Color = .accentColor) {
+                           tint: Color? = nil) {
         toast = NoteToast(text: text, icon: icon, tint: tint)
     }
 

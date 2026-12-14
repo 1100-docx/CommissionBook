@@ -186,6 +186,38 @@ NEW = {
         "en-US": "Last updated: December 4, 2026 (v9 — the language list now names all five languages that actually ship)",
         "en-GB": "Last updated: 4 December 2026 (v9 — the language list now names all five languages that actually ship)",
     },
+
+    # ---- 2026-12-14：主题颜色（4 套固定色 + 跟随图标）----
+    # ⚠️ 「冰蓝 / 薄荷 / 樱粉」3 条**已经在包里**（换图标那四套用的就是这三个 key），
+    #    这里只补没出现过的三条新词 + 「紫罗」。
+    "紫罗": {
+        "zh-Hans": "紫罗",
+        "zh-TW": "紫羅",
+        "zh-HK": "紫羅",
+        "en-US": "Violet",
+        "en-GB": "Violet",
+    },
+    "主题颜色": {
+        "zh-Hans": "主题颜色",
+        "zh-TW": "主題顏色",
+        "zh-HK": "主題顏色",
+        "en-US": "Theme colour",
+        "en-GB": "Theme colour",
+    },
+    "跟随图标": {
+        "zh-Hans": "跟随图标",
+        "zh-TW": "跟隨圖示",
+        "zh-HK": "跟隨圖示",
+        "en-US": "Match app icon",
+        "en-GB": "Match app icon",
+    },
+    "四套配色，挑一套整个界面的主色跟着换 —— 按钮、胶囊、开关、分享卡和年度报告卡都算在内。打开「跟随图标」就自动跟桌面上的图标同一套色。": {
+        "zh-Hans": "四套配色，挑一套整个界面的主色跟着换 —— 按钮、胶囊、开关、分享卡和年度报告卡都算在内。打开「跟随图标」就自动跟桌面上的图标同一套色。",
+        "zh-TW": "四套配色，挑一套整個介面的主色跟著換 —— 按鈕、膠囊、開關、分享卡和年度報告卡都算在內。打開「跟隨圖示」就自動跟桌面上的圖示同一套色。",
+        "zh-HK": "四套配色，挑一套整個介面的主色跟著換 —— 按鈕、膠囊、開關、分享卡和年度報告卡都算在內。打開「跟隨圖示」就自動跟桌面上的圖示同一套色。",
+        "en-US": "Four palettes — pick one and the whole interface recolours: buttons, pills, switches, the share card and the year report card alike. Turn on Match app icon and it follows whatever icon is on your home screen.",
+        "en-GB": "Four palettes — pick one and the whole interface recolours: buttons, pills, switches, the share card and the year report card alike. Turn on Match app icon and it follows whatever icon is on your home screen.",
+    },
 }
 
 LINE = re.compile(r'^\s*"((?:[^"\\]|\\.)*)"\s*=\s*"')

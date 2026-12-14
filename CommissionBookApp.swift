@@ -12,6 +12,12 @@ struct CommissionBookApp: App {
     ///    可 App.swift 里**根本没有那句话**。选了没反应，就是这个。
     @AppStorage(AppAppearance.key) private var appearanceRaw = AppAppearance.system.rawValue
 
+    /// 主题颜色（2026-12-14 加，见 Theme.swift）。跟「外观」一样是 @AppStorage ——
+    /// 设置页一拨，这里跟着重算，整个 App 当场换色，不用重启。
+    @AppStorage(ThemeChoice.key) private var themeRaw = ThemeChoice.ice.rawValue
+
+    private var themeColor: ThemeChoice { ThemeChoice(rawValue: themeRaw) ?? .ice }
+
     init() {
         Haptics.migrateLegacySwitchIfNeeded()
         // 每周自动备份：注册 handler 并续排（开关开着才排）
@@ -37,6 +43,13 @@ struct CommissionBookApp: App {
                 // 外观：一句话把整个 App 的深浅色定下来。
                 // 「跟随系统」交出去的 nil 是**有意义的** —— 不是「没设」，是「听系统的」。
                 .preferredColorScheme((AppAppearance(rawValue: appearanceRaw) ?? .system).colorScheme)
+                // 主题颜色：一句 `.tint` 管住**系统控件**（开关 / 分段 / 导航返回箭头 /
+                // 选择器 / 弹窗按钮），一句 `.environment(\.cbAccent, …)` 管住**我们自己写的**
+                // 那些 `Color.accentColor`（已全换成 `cbAccent`）。
+                // ⚠️ 两句都要。少了 `.tint`，系统控件还是蓝的；少了 environment，
+                //    自绘的那些还是蓝的 —— 只换一半，看着像 bug。
+                .tint(themeColor.accent)
+                .environment(\.cbAccent, themeColor.accent)
         }
     }
 }

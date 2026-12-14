@@ -1573,6 +1573,7 @@ struct QrPasswordPrompt: View {
 // MARK: - 新机：扫码（全屏黑底相机，见 Settings.swift 的 .qrScan）
 
 struct QrScanView: View {
+    @Environment(\.cbAccent) private var cbAccent
     let onScanned: (Int) -> Void
     let onClose: () -> Void
 
@@ -1666,7 +1667,7 @@ struct QrScanView: View {
                                     .foregroundStyle(.white)
                                     .padding(.horizontal, 26)
                                     .padding(.vertical, 11)
-                                    .background(Color.accentColor, in: Capsule())
+                                    .background(cbAccent, in: Capsule())
                             }
                             if !client.scanning, client.received == nil, !importing, !client.failed {
                                 Button {
@@ -1677,7 +1678,7 @@ struct QrScanView: View {
                                         .foregroundStyle(.white)
                                         .padding(.horizontal, 26)
                                         .padding(.vertical, 11)
-                                        .background(Color.accentColor, in: Capsule())
+                                        .background(cbAccent, in: Capsule())
                                 }
                             }
                         }

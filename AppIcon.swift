@@ -131,6 +131,8 @@ struct AppIconPicker: View {
                     current = .current        // 以系统的实际状态为准，别把界面骗了
                 } else {
                     current = choice
+                    // 开着「跟随图标」的话，主色跟着换（2026-12-14）
+                    ThemeChoice.syncWithIcon(choice)
                 }
             }
         }

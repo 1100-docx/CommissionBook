@@ -97,6 +97,7 @@ struct PhotoStripView: View {
 //      原图（沙盒里的 jpg）一个字节都不动 —— 这是水印功能一开始就定下的规矩。
 
 struct PhotoViewerView: View {
+    @Environment(\.cbAccent) private var cbAccent
     @Binding var photos: [PhotoItem]
     let startIndex: Int
     let watermark: WatermarkStyle?
@@ -190,7 +191,7 @@ struct PhotoViewerView: View {
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(.white)
                             .frame(width: 28, height: 28)
-                            .background(Color.accentColor, in: Circle())
+                            .background(cbAccent, in: Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(String(localized: "完成"))

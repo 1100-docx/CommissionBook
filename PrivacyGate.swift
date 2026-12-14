@@ -58,6 +58,7 @@ private struct ScrollBottomKey: PreferenceKey {
 // MARK: - 隐私门
 
 struct PrivacyGateView: View {
+    @Environment(\.cbAccent) private var cbAccent
     /// 读完并点了 ✓
     let onAgree: () -> Void
 
@@ -114,7 +115,7 @@ struct PrivacyGateView: View {
                             .font(.body.weight(.semibold))
                     }
                     .disabled(!reachedBottom)
-                    .foregroundStyle(reachedBottom ? Color.accentColor : Color.secondary.opacity(0.45))
+                    .foregroundStyle(reachedBottom ? cbAccent : Color.secondary.opacity(0.45))
                     .accessibilityLabel(String(localized: "我读完了，同意并进入"))
                 }
             }

@@ -167,6 +167,7 @@ struct SettingsView: View {
         //    「为什么做这个」本来就是一段死文字，包一层能看全。
         case categories // 画师 / 客户分类
         case appIcon    // 换个图标
+        case theme      // 主题颜色（2026-12-14 加）
         case purpose    // 为什么做这个
         // ⚠️ 帮助页原来也在这儿有个 case，2026-10-01 挪出去了：
         //    底栏角标和首启引导都要「跳设置页 + 掀开帮助」，只好把它的状态提到 RootTabView。
@@ -471,6 +472,17 @@ struct SettingsView: View {
                 } footer: {
                     if !hideDescriptions {
                         Text("四套配色随便挑，点一下桌面上的图标就跟着换。换完系统会自己弹一句「你已更改图标」—— 那是 iOS 的提示，点掉就行。")
+                    }
+                }
+
+                // MARK: 主题颜色（2026-12-14 加）
+                Section {
+                    ThemeColorPicker()
+                } header: {
+                    Text(String(localized: "主题颜色"))
+                } footer: {
+                    if !hideDescriptions {
+                        Text(String(localized: "四套配色，挑一套整个界面的主色跟着换 —— 按钮、胶囊、开关、分享卡和年度报告卡都算在内。打开「跟随图标」就自动跟桌面上的图标同一套色。"))
                     }
                 }
 
@@ -835,6 +847,21 @@ struct SettingsView: View {
                             }
                         }
                     }
+                case .theme:
+                    NavigationStack {
+                        ScrollView {
+                            ThemeColorPicker()
+                                .padding(.horizontal, 16)
+                                .padding(.top, 8)
+                        }
+                        .navigationTitle(String(localized: "主题颜色"))
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("完成") { sheet = nil }
+                            }
+                        }
+                    }
                 case .purpose:
                     NavigationStack {
                         ScrollView {
@@ -1062,6 +1089,12 @@ struct SettingsView: View {
                   section: String(localized: "换个图标"),
                   keywords: "图标 桌面 配色 换图标 icon logo 封面",
                   kind: .open { sheet = .appIcon }),
+
+            .init(id: "themeColor",
+                  title: String(localized: "主题颜色"),
+                  section: String(localized: "主题颜色"),
+                  keywords: "主题 颜色 配色 主色 换色 蓝 绿 粉 紫 冰蓝 薄荷 樱粉 紫罗 theme color accent",
+                  kind: .open { sheet = .theme }),
 
             .init(id: "haptics",
                   title: String(localized: "震动强度"),

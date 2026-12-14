@@ -140,10 +140,10 @@ struct ShareCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             LinearGradient(
-                colors: [
-                    Color(red: 0.56, green: 0.79, blue: 0.97),
-                    Color(red: 0.16, green: 0.45, blue: 0.87),
-                ],
+                // 跟着主题色走（2026-12-14）。这里**不读 Environment** —— 这张卡是
+                // 丢给 ImageRenderer 单独画成图片的，新开的渲染器接不到外面的环境值，
+                // 读到的会是默认色。直接读存下来的那一档才是对的。
+                colors: ThemeChoice.current.gradient,
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )

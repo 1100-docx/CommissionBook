@@ -1028,3 +1028,9 @@
 "快捷" = "Quick";
 "水印内容最多20字" = "Watermark text is limited to 20 characters";
 "字号按图片短边的比例算，所以预览和导出的图长得一样；角度 45° 是常见的斜排。" = "Font size is measured against the image's short side, so the preview matches the exported image. 45° is the usual diagonal.";
+
+/* 2026-12-04 加：备份加密（分享备份要设密码）＋ 隐私政策第八版 */
+"紫罗" = "Violet";
+"主题颜色" = "Theme colour";
+"跟随图标" = "Match app icon";
+"四套配色，挑一套整个界面的主色跟着换 —— 按钮、胶囊、开关、分享卡和年度报告卡都算在内。打开「跟随图标」就自动跟桌面上的图标同一套色。" = "Four palettes — pick one and the whole interface recolours: buttons, pills, switches, the share card and the year report card alike. Turn on Match app icon and it follows whatever icon is on your home screen.";

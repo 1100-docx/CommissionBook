@@ -217,6 +217,7 @@ enum HelpBook {
 // MARK: - 帮助页
 
 struct HelpView: View {
+    @Environment(\.cbAccent) private var cbAccent
     let mode: AppMode
 
     var body: some View {
@@ -265,7 +266,7 @@ struct HelpView: View {
                     .font(.system(size: 13, weight: .medium))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(Color.accentColor)
+            .foregroundStyle(cbAccent)
             .padding(.top, 1)
         }
         .padding(.vertical, 3)
