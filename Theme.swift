@@ -28,6 +28,7 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
     case mint       // 薄荷
     case sakura     // 樱粉
     case violet     // 紫罗
+    case night      // 暗夜 —— 跟「暗夜」那张图标同一个深灰（2026-12-15 加）
     case custom     // 自定义（2026-12-14 第二轮加）
 
     var id: String { rawValue }
@@ -38,6 +39,7 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
         case .mint:   return String(localized: "薄荷")
         case .sakura: return String(localized: "樱粉")
         case .violet: return String(localized: "紫罗")
+        case .night:  return String(localized: "暗夜")
         case .custom: return String(localized: "自定义")
         }
     }
@@ -53,7 +55,21 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
         case .mint:   return Color(red: 0.10, green: 0.60, blue: 0.49)    // 偏深的薄荷，白底上扛得住
         case .sakura: return Color(red: 0.82, green: 0.32, blue: 0.54)    // 樱粉（比图标那版深一点，浅了看不清）
         case .violet: return Color(red: 0.42, green: 0.31, blue: 0.85)
+        // 暗夜：**直接取那张图标自己的颜色**（AppIconChoice.dark.accent）——
+        // 「跟随图标」时跟图标一个色，不是我们另外挑的灰。改图标配色这里自动跟着变。
+        case .night:  return AppIconChoice.dark.accent
         case .custom: return ThemeMath.rawColor(ThemeChoice.customArgb)   // 原色直出（2026-12-15 逸风：选什么就用什么）
+        }
+    }
+
+    /// 深色模式下那一档主色。
+    ///
+    /// ⚠️ 只有「暗夜」需要分开：它的深灰（#3D4554）压在深色底上对比度只有 1.8:1，等于看不见。
+    ///    深色模式下提亮一档（同一个蓝灰），其余几套浅深都扛得住，原样用。
+    var accentInDark: Color {
+        switch self {
+        case .night:  return Color(red: 0.56, green: 0.61, blue: 0.70)   // #8F9CB3，深底对比度 6.1:1
+        default:      return accent
         }
     }
 
@@ -79,6 +95,8 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
                     Color(red: 0.35, green: 0.24, blue: 0.78)]
         case .custom:
             return ThemeMath.cardGradient(ThemeChoice.customArgb, deep: false)
+        case .night:
+            return ThemeMath.cardGradient(0xFF3D4554, deep: false)
         }
     }
 
@@ -99,6 +117,8 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
                     Color(red: 0.22, green: 0.14, blue: 0.55)]
         case .custom:
             return ThemeMath.cardGradient(ThemeChoice.customArgb, deep: true)
+        case .night:
+            return ThemeMath.cardGradient(0xFF3D4554, deep: true)
         }
     }
 
@@ -123,13 +143,15 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
 
     /// 「跟随图标」时，图标那四套对应到哪套主色
     ///
-    /// ⚠️ 图标的「暗夜」是黑灰，当主色等于没颜色 → 给它落回冰蓝。
+    /// ⚠️ 2026-12-15 改：「暗夜」以前落回冰蓝（注释写的是「黑灰当主色等于没颜色」）——
+    ///    逸风报的：换到暗夜图标、开着「跟随图标」，主色没跟着变。
+    ///    现在它对应 `.night`（就是那张图标自己的深灰）。深色模式下会提亮一档，见 `accentInDark`。
     static func forIcon(_ icon: AppIconChoice) -> ThemeChoice {
         switch icon {
         case .ice:    return .ice
         case .mint:   return .mint
         case .sakura: return .sakura
-        case .dark:   return .ice
+        case .dark:   return .night
         }
     }
 
@@ -321,6 +343,10 @@ final class ThemeStore: ObservableObject {
     /// 主色。`choice` / `customArgb` 哪个变了，根视图都会重算，这里就跟着给出新颜色。
     var accent: Color { choice.accent }
 
+    /// 按当前是浅色还是深色，给出该用的那一档主色。
+    /// ⚠️ 只有「暗夜」浅深不一样（深灰压在深底上等于看不见，见 `accentInDark`）。
+    func accent(dark: Bool) -> Color { dark ? choice.accentInDark : choice.accent }
+
     /// 设置页点了某套色：**先把 `@Published` 改掉**（根视图当场重算），再落盘。
     /// 不等 UserDefaults 那条通知 —— 通知是异步的，能不等就不等。
     func applyChoice(_ c: ThemeChoice) {
@@ -366,6 +392,8 @@ struct ThemeColorPicker: View {
     @AppStorage(ThemeChoice.key) private var themeRaw = ThemeChoice.ice.rawValue
     @AppStorage(ThemeChoice.followIconKey) private var followIcon = false
     @AppStorage(ThemeChoice.customKey) private var customHex = "#2E74CA"
+    /// 色卡上的圆点和选中那行字，深色模式下要用提亮过的那一档（只有「暗夜」浅深不同）
+    @Environment(\.colorScheme) private var scheme
 
     private var picked: ThemeChoice { ThemeChoice(rawValue: themeRaw) ?? .ice }
 
@@ -389,7 +417,8 @@ struct ThemeColorPicker: View {
     }
 
     private func labelColor(_ c: ThemeChoice, on: Bool) -> Color {
-        on ? c.accent : Color.secondary
+        // 深色模式下用 `accentInDark`（只有「暗夜」跟浅色不同，其余一样）
+        on ? (scheme == .dark ? c.accentInDark : c.accent) : Color.secondary
     }
 
     @ViewBuilder
@@ -415,7 +444,8 @@ struct ThemeColorPicker: View {
     /// 「自定义」那张**画用户挑的原色**（不然看不出自己挑的是啥），
     /// 其余四张就是各自的主色。
     private func swatchColor(_ c: ThemeChoice) -> Color {
-        c == .custom ? ThemeMath.rawColor(ThemeChoice.customArgb) : c.accent
+        if c == .custom { return ThemeMath.rawColor(ThemeChoice.customArgb) }
+        return scheme == .dark ? c.accentInDark : c.accent
     }
 
     var body: some View {
