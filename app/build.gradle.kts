@@ -256,8 +256,8 @@ android {
         //        实色像素，把外面那圈透明都填成同一个颜色（渐变相邻像素几乎同色，看不出接缝）。
         //        iOS 端同一个毛病更严重：ImageRenderer 开了 isOpaque，透明被填成**纯黑**，
         //        那边改成导出时 corner = 0（渐变卡满版，圆角在图片里本来也看不出来）。
-        versionCode = 154
-        versionName = "3.9.66"
+        versionCode = 155
+        versionName = "3.9.67"
         // ⚠️ 2026-10-03 多语言：这行原来是 `listOf("zh")` ——
         //    意思是「只打包中文资源，其它语言全砍掉」。
         //    留着它的话，values-en / values-zh-rTW 会被 aapt 直接剔出包，

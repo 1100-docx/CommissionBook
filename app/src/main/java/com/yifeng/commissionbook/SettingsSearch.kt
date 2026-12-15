@@ -25,7 +25,7 @@ enum class SettingSec {
         // 主题颜色（2026-12-14 加）—— 别名往全了写，「换色」「配色」也得能搜到
         ThemeColor -> listOf(
             "主题颜色", "主题", "颜色", "配色", "主色", "换色", "色板",
-            "冰蓝", "薄荷", "樱粉", "紫罗", "theme", "color", "colour", "palette", "accent",
+            "冰蓝", "薄荷", "樱粉", "紫罗", "自定义", "取色", "theme", "color", "colour", "palette", "accent", "custom",
         )
         Haptic -> listOf("触感", "震动", "振动", "震", "反馈", "haptic", "vibration")
         // 已交付自动归档（2026-12-08 加）—— 别名往全了写，「归档」两个字最容易搜

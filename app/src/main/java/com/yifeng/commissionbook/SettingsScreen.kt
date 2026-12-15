@@ -31,6 +31,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -465,6 +466,29 @@ fun SettingsScreen(
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                            }
+
+                            // 2026-12-15 逸风：「用户选什么颜色就显示什么颜色就好」→「加个提示就行了」。
+                            // ⚠️ 颜色**照原样用**，一点都不改；只有挑到在浅底/深底上看不清的
+                            //    颜色时才提这一句。跟 iOS 同一个阈值（对比度 3:1）。
+                            if (state.themePalette == ThemePalette.CUSTOM &&
+                                needsReadabilityHint(parseHex(state.themeCustomHex) ?: 0xFF2E74CA.toInt())
+                            ) {
+                                Spacer(Modifier.height(8.dp))
+                                Row(verticalAlignment = Alignment.Top) {
+                                    Icon(
+                                        Icons.Outlined.Warning,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        AppCtx.s(R.string.settings_theme_low_contrast),
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                     }

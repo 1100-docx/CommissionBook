@@ -120,33 +120,33 @@ enum class ThemePalette(val key: String, val labelRes: Int) {
     }
 }
 
-// MARK: - 自定义色 + 解析好的颜色（2026-12-14 第二轮加）
+// MARK: - 自定义色 + 解析好的颜色（2026-12-14 第二轮加，2026-12-15 改成「原色直出 + 提一句」）
 //
 // ⚠️⚠️ **iOS 那边 `Theme.swift` 的 `ThemeMath` 是同一套常数，改一边必须改另一边** ——
 //        不然同一个自定义色，两端导出的分享卡颜色不一样。
 //
-// 用户自己挑的颜色**不能直接用**：主色还染着白底上的字（胶囊字 / 链接 / 统计页数字），
-// 挑个浅黄 → 白底上的浅黄字看不见；挑个纯黑 → 深色模式下糊成一团。
-// 所以色相、饱和度听用户的，**亮度由我们定**（夹进一个能看清的区间）。
-
-// ── 目标感知亮度（两端共用）──
+// ⚠️ 2026-12-15 逸风：「我还是觉得用户选什么颜色就显示什么颜色就好」→「加个提示就行了」。
+//    ⇒ 那套「把亮度夹进能看清的区间」的护栏（`shadeTo` 夹主色）**已经拆了**：
+//      主色 / 深色主色 / 卡片渐变的中段，直接就是用户挑的那个颜色，一个像素都不改。
+//      只在挑到「在浅底或深底上看不清」的颜色时，设置页提一句（`needsReadabilityHint`）。
+//    ⇒ 留着的教训：算「看起来有多亮」要用 **WCAG 相对亮度**（红 0.2126 / 绿 0.7152 /
+//      蓝 0.0722，且要先 sRGB 线性化），不是 HSL 的 L —— 纯黄 #FFFF00 的 HSL 亮度只有
+//      0.50，可它在白底上对比度只有 1.07:1。
 //
-// ⚠️⚠️ **2026-12-14 第一版护栏是错的**：第一版夹的是「HSL 亮度 L」，
-//      可纯黄 #FFFF00 的 HSL 亮度只有 0.50（HSL 的 L 对任何饱和色都在 0.5 上下）
-//      → 没被夹住 → 白底上对比度只有 1.07:1，等于看不见。
-//      HSL 的 L 不是「看起来有多亮」。真正该夹的是**感知亮度**
-//      （WCAG 相对亮度：红 0.2126 / 绿 0.7152 / 蓝 0.0722，且要先线性化）。
-//      ⇒ 现在是：**二分求解 HSL 的 L，让感知亮度落到目标值**。
-//
-// 下面这些数值是照现有的四套固定色**量出来**的（不是拍的）：
-//   安卓冰蓝 #2E74CA → 0.17 · iOS #007AFF → 0.21
-//   分享卡渐变 #8AB6F0→0.45 · #2E74CA→0.17 · #14406F→0.05
-//   英雄卡 #2968BB→0.14 · #4E93DE→0.28 · #6FB4F2→0.42
-//   英雄卡（深色）#1E3C61→0.044 · #14243B→0.017
+//    ⚠️ `shadeTo` 还留着 —— 但只用在**容器色**（胶囊底/容器里的字）上。那不是「主色」，
+//      是主色的浅色底，得保证上面那行字看得见。
 
-/** 主色的感知亮度区间 —— 白底上看得清（对比度 3.6–4.7:1），深底上也不糊 */
-private const val ACCENT_Y_MIN = 0.13
-private const val ACCENT_Y_MAX = 0.22
+// ── 卡片渐变：跟白 / 跟黑线性混（两端共用同一组比例）──
+//
+// 分享卡：浅端 = 跟白混 55%，深端 = 跟黑混 30%
+// 年度报告卡：更深一档（跟 iOS 同一组数）
+private const val SHARE_WHITE = 0.55f
+private const val SHARE_BLACK = 0.30f
+private const val REPORT_WHITE = 0.62f
+private const val REPORT_BLACK = 0.45f
+
+/** 深色底（#0B0F15）的相对亮度 —— 算「深底上看得清吗」用，是量出来的不是拍的 */
+private const val DARK_BG_Y = 0.0047
 
 /** 解析好的一套颜色：4 套固定色和「自定义」最后都变成这个 */
 data class ThemeColors(
@@ -176,27 +176,70 @@ fun themeColorsOf(p: ThemePalette, customHex: String): ThemeColors =
         heroGradientDark = p.heroGradientDark,
         )
 
-/** 自定义色 → 整套颜色（色相 / 饱和度用用户的，亮度按护栏算） */
+/** 自定义色 → 整套颜色。
+ *
+ *  ⚠️ 2026-12-15 改：**主色就是用户挑的那个颜色**（`accent` / `accentDark`），不再夹亮度。
+ *     渐变的中段也是原色，两头只是分别跟白 / 跟黑混 —— 浅端深端都还是「他的颜色」。
+ *     容器色（胶囊底 / 容器里的字）仍旧用 `shadeTo` 按感知亮度算：那是主色的浅色底，
+ *     上面压着字，得保证看得见；那不是「用户挑的颜色」本身。
+ */
 fun customColors(hex: String): ThemeColors {
     val argb = parseHex(hex) ?: 0xFF2E74CA.toInt()
     val hsl = toHsl(argb)
     val h = hsl[0]
     val s = hsl[1]
-    // 主色：把感知亮度夹进「白底 / 深底都能看」的区间
-    val y0 = relLuminance(h, s, hsl[2])
-    val accentY = y0.coerceIn(ACCENT_Y_MIN, ACCENT_Y_MAX)
+    val raw = Color(argb)
     return ThemeColors(
-        accent = shadeTo(h, s, accentY),
-        accentDark = shadeTo(h, s, 0.42),
+        accent = raw,
+        accentDark = raw,
         containerLight = shadeTo(h, s, 0.81),
         onContainerLight = shadeTo(h, s, 0.030),
         containerDark = shadeTo(h, s, 0.041),
         onContainerDark = shadeTo(h, s, 0.746),
-        cardGradient = listOf(shadeTo(h, s, 0.45), shadeTo(h, s, 0.17), shadeTo(h, s, 0.05)),
-        heroGradient = listOf(shadeTo(h, s, 0.14), shadeTo(h, s, 0.28), shadeTo(h, s, 0.42)),
-        heroGradientDark = listOf(shadeTo(h, s, 0.044), shadeTo(h, s, 0.017)),
+        cardGradient = listOf(
+            mixColor(argb, toWhite = SHARE_WHITE),
+            raw,
+            mixColor(argb, toBlack = SHARE_BLACK),
+        ),
+        heroGradient = listOf(
+            mixColor(argb, toBlack = SHARE_BLACK),
+            raw,
+            mixColor(argb, toWhite = 0.25f),
+        ),
+        heroGradientDark = listOf(
+            mixColor(argb, toBlack = 0.55f),
+            mixColor(argb, toBlack = 0.72f),
+        ),
     )
 }
+
+/** 跟白 / 跟黑线性混一把（sRGB 直接插值）。⚠️ 跟 iOS `ThemeMath.mix` 同一套算法 */
+fun mixColor(argb: Int, toWhite: Float = 0f, toBlack: Float = 0f): Color {
+    val r = ((argb shr 16) and 0xFF) / 255f
+    val g = ((argb shr 8) and 0xFF) / 255f
+    val b = (argb and 0xFF) / 255f
+    fun f(v: Float): Float = (v * (1f - toWhite) + toWhite) * (1f - toBlack)
+    return Color(f(r), f(g), f(b))
+}
+
+/** 白底上的对比度（WCAG）。1 = 完全看不见，21 = 纯黑压纯白。⚠️ 跟 iOS 同一个公式 */
+fun contrastOnWhite(argb: Int): Double {
+    val hsl = toHsl(argb)
+    val y = relLuminance(hsl[0], hsl[1], hsl[2])
+    return (1.0 + 0.05) / (y + 0.05)
+}
+
+/** 深色底（#0B0F15）上的对比度 */
+fun contrastOnDark(argb: Int): Double {
+    val hsl = toHsl(argb)
+    val y = relLuminance(hsl[0], hsl[1], hsl[2])
+    return (y + 0.05) / (DARK_BG_Y + 0.05)
+}
+
+/** 这个颜色是不是「在界面上可能看不太清」—— 浅底或深底有一头低于 3:1 就算。
+ *  不拦颜色，只用来决定设置页要不要提那一句。⚠️ 阈值跟 iOS 一样是 3.0 */
+fun needsReadabilityHint(argb: Int): Boolean =
+    contrastOnWhite(argb) < 3.0 || contrastOnDark(argb) < 3.0
 
 /**
  * 二分 HSL 的 L，让这个颜色的感知亮度等于 targetY。
