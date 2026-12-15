@@ -338,6 +338,16 @@ final class ThemeStore: ObservableObject {
         ) { [weak self] _ in
             self?.refresh()
         }
+        // 回到前台时再对一次「跟随图标」—— 有的状态只有那时候才看得准
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.reconcileWithIcon()
+        }
+        // 启动时先对一次（`UIApplication.shared` 这时已经能读了，但保险起见放到下一拍）
+        DispatchQueue.main.async { [weak self] in self?.reconcileWithIcon() }
     }
 
     /// 主色。`choice` / `customArgb` 哪个变了，根视图都会重算，这里就跟着给出新颜色。
@@ -352,6 +362,22 @@ final class ThemeStore: ObservableObject {
     func applyChoice(_ c: ThemeChoice) {
         if choice != c { choice = c }
         UserDefaults.standard.set(c.rawValue, forKey: ThemeChoice.key)
+    }
+
+    /// 开着「跟随图标」就把它对齐一次。
+    ///
+    /// ⚠️⚠️ 2026-12-15 加（逸风第二次报：「切换到暗夜图标还是没有跟着变」）：
+    ///     `syncWithIcon` **只在「换图标」那一下**被调用（AppIcon.swift 的 pick）。
+    ///     可「跟随图标开着 + 桌面图标是暗夜 + 存下来的主色还是老的那套」这种不一致状态是能出现的：
+    ///       · 先换了暗夜图标，之后才打开「跟随图标」（那条路是 `onChange` 里对，但当时图标已是暗夜）；
+    ///       · 装了新版本，而图标早就换过 —— 新版本里没有任何东西去对新一次；
+    ///       · 在桌面/设置里被系统改了图标。
+    ///     那时没有任何东西把它对齐一次 → 看着就是「跟随图标开着，颜色没跟」。
+    ///     ⇒ 现在启动时、回到前台时都过一遍这个函数。**只在「跟随图标」开着时才动**，
+    ///       关着的时候用户手选的颜色一点都不会被改。
+    func reconcileWithIcon() {
+        guard UserDefaults.standard.bool(forKey: ThemeChoice.followIconKey) else { return }
+        applyChoice(ThemeChoice.forIcon(AppIconChoice.current))
     }
 
     /// 设置页拖了色盘：同理，先改 `@Published` 再落盘；顺手把当前这套切到 `.custom`
@@ -508,8 +534,21 @@ struct ThemeColorPicker: View {
                         ThemeStore.shared.applyChoice(t)   // 根视图当场换色（见 ThemeStore）
                     }
                 }
+
+            // 2026-12-15 加：开着「跟随图标」时，把「现在跟的是哪个图标」写出来。
+            // ⚠️ 不为好看 —— 这个开关的状态和主色对不上时（「开着跟随图标却没跟着换」），
+            //    光看色卡是看不出来的，写出来才知道到底是开关没开还是没跟过来。
+            if followIcon {
+                Text(String(format: String(localized: "正在跟图标同一套色（现在是「%@」）"),
+                            AppIconChoice.current.label))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
         .padding(.vertical, 2)
+        // 2026-12-15 加：一进这块就把「跟随图标」对一次。
+        // 万一图标是在别处换的（或者换图标那次回调没来得及对），进设置页也能自己修好。
+        .onAppear { ThemeStore.shared.reconcileWithIcon() }
     }
 
     /// 系统取色器 ↔ 存下来的十六进制
