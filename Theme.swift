@@ -382,7 +382,15 @@ final class ThemeStore: ObservableObject {
     ///       关着的时候用户手选的颜色一点都不会被改。
     func reconcileWithIcon() {
         guard UserDefaults.standard.bool(forKey: ThemeChoice.followIconKey) else { return }
-        applyChoice(ThemeChoice.forIcon(AppIconChoice.current))
+        // ⚠️⚠️ 2026-12-15 第五轮：`AppIconChoice.current` 现在**先看我们自己记的**
+        //    （`AppIconChoice.stored`），系统那个 `alternateIconName` 只当参考 ——
+        //    因为它在刚启动那一刻可能读到 nil（= 冰蓝），照着「对齐」就
+        //    把好好存着的主色改回冰蓝（逸风：「退出重进又会回到冰蓝那一套」）。
+        //    另外「读到冰蓝一律不动」这个闸也留着：真回到冰蓝那条路走 AppIconPicker.pick，
+        //    那里当场就 `syncWithIcon`，不用这里猜。
+        let icon = AppIconChoice.current
+        guard icon != .ice else { return }
+        applyChoice(ThemeChoice.forIcon(icon))
     }
 
     /// 用户**自己点了某个图标** → 主色直接跟过去，并把「跟随图标」打开。

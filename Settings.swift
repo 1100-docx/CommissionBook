@@ -213,9 +213,18 @@ struct SettingsView: View {
         return f.string(from: when)
     }
 
+    /// 版本那一行：`4.0.0 (46) · 2026-12-15 10:03`
+    ///
+    /// ⚠️⚠️ 2026-12-15 改：**必须带上 build 号**（`CFBundleVersion`）。
+    ///      原来只有「短版本号 + `buildStamp`」，而 `buildStamp` 读的是**可执行文件的修改时间** ——
+    ///      那个时间在装进手机时会被 iOS 改成「安装时间」，**不是打包时间**。
+    ///      结果就是：逸风手机上装的是 build42 的老包，那一行却显示着刚刚的 10:03，
+    ///      我照着这个时间判断「新包已经装上了」，连着改了三版都没对症。
+    ///      build 号是写死在包里的，骗不了人 —— 以后先看括号里那个数。
     private var version: String {
         let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-        return "\(short) · \(buildStamp)"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        return "\(short) (\(build)) · \(buildStamp)"
     }
 
     /// 「单 sheet 模式」的两个派生绑定（2026-10-08 加，见 `SettingsSheet.isFullScreen`）。
