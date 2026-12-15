@@ -65,13 +65,16 @@ import androidx.compose.ui.unit.sp
 //    10-08 逸风拍板「现在就加吧」，所以这一版再升一次。
 //    老用户下次启动会重读一遍 —— 这正是版本号存在的意义，别偷懒不升。
 
+// ⚠️ 2026-12-15 第七版：**去掉第七条「自愿支持」**（赞助功能整块删了，App 里再没有收款码）。
+//    删了一条 → 后面三条的编号在词条里顺延（八→七 九→八 十→九）。
+
 /**
  * 这一版政策的版本号。
  *
  * 存进 [Prefs.privacyAgreedVersion]：**以后政策改了就改这个字符串**，
  * App 下次启动会自动再弹一次同意页（改了什么也没瞒着人）。
  */
-const val POLICY_VERSION = "2026-10-08.6"
+const val POLICY_VERSION = "2026-12-15.7"
 
 /** 政策正文：一段标题 + 若干段正文 */
 private data class PolicySection(val heading: String, val body: List<String>)
@@ -190,10 +193,9 @@ private val policySections: List<PolicySection> get() = listOf(
     ),
     // 2026-10-05 第四版：支持作者。三件事摊开写 ——
     //   ① 那只是个静态图片；② App 没有任何内购/付费功能；③ 支不支持不影响功能。
-    PolicySection(
-        AppCtx.s(R.string.privacy_support_title),
-        listOf(AppCtx.s(R.string.privacy_support_body)),
-    ),
+    // ⚠️ 2026-12-15 第七版：**这一条整条撤掉**（功能本身也删了）——
+    //    原来在它后面的「未成年人 / 政策变更 / 联系方式」编号全部顺延一位（词条里改的）。
+    //    AGENTS.md 那条规矩就在这儿：条款序号写死在标题里，删一条后面的必须全动。
     PolicySection(
         AppCtx.s(R.string.privacy_minors_title),
         listOf(AppCtx.s(R.string.privacy_minors_body)),

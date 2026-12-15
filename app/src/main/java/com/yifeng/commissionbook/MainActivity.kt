@@ -908,7 +908,8 @@ private fun RootScreen(
     var showReport by remember { mutableStateOf(false) }
     var showCalculator by remember { mutableStateOf(false) }
     // 2026-10-06（只有安卓有）：支持作者页，同样盖一层
-    var showSponsor by remember { mutableStateOf(false) }
+    // ⚠️ 2026-12-15 逸风：「把 Android 版本里面的赞助功能及其相关代码删掉」—— 整块撤了。
+    //    SponsorScreen.kt / sponsor_qr.png / sponsor_* 词条 / 隐私政策第七条 一起删。
     // 2026-10-07：崩溃记录页（同样盖一层，跟隐私政策 / 反馈页一套出场方式）
     var showCrashLog by remember { mutableStateOf(false) }
     // 2026-10-09：#1 未结清单（从统计页那张卡进）、#7 常用语管理（从设置页那行进）
@@ -929,7 +930,6 @@ private fun RootScreen(
         showPhrases -> "常用语"
         showFeedback -> "反馈"
         showHelp -> "帮助"
-        showSponsor -> "支持作者"
         showCrashLog -> "崩溃记录"
         showPrivacy -> "隐私政策"
         else -> "主界面 · ${tabs[pager.currentPage].name}"
@@ -1027,7 +1027,6 @@ private fun RootScreen(
                             state.markHelpSeen()
                             onShowHelp(true)
                         },
-                        onOpenSponsor = { showSponsor = true },
                         crashCount = crashCount,
                         onOpenCrashLog = { showCrashLog = true },
                         onOpenPhrases = { showPhrases = true },
@@ -1122,13 +1121,7 @@ private fun RootScreen(
         }
 
         // 支持作者页（2026-10-06 加）：同一套出场方式，别两个页面两种动静
-        AnimatedVisibility(
-            visible = showSponsor,
-            enter = fadeIn(tween(200)) + slideInVertically(tween(260)) { it / 14 },
-            exit = fadeOut(tween(150)),
-        ) {
-            SponsorScreen(onBack = { showSponsor = false })
-        }
+        // ⚠️ 2026-12-15 撤（逸风：「把 Android 版本里面的赞助功能及其相关代码删掉」）
     }
 }
 

@@ -116,7 +116,7 @@ fun SettingsScreen(
     onOpenFeedback: () -> Unit,
     onOpenCalculator: () -> Unit,
     onOpenHelp: () -> Unit,
-    onOpenSponsor: () -> Unit,
+    // ⚠️ 2026-12-15：赞助（支持作者）整块撤掉 —— 这里的 onOpenSponsor 一起删了。
     // 崩溃记录（2026-10-07 加）：崩过之后自己弹的那张单子还在，但**设置里也得有个入口** ——
     // 逸风报「iOS 版设置里没有发送崩溃日志功能」，安卓这边一起补。
     // 为什么必须在设置里能翻到：陌生用户崩了没法重装、也没法等下一次闪退，
@@ -1065,26 +1065,11 @@ fun SettingsScreen(
 
                 // ⑤ 支持作者（2026-10-06 加，**只有安卓版有**）
                 //
-                // 逸风要的「加赞助功能」就落成这一行 —— 刻意做成**安静的入口**：
-                // 放在设置页最底下、只有一枚小爱心、不做计数、主界面一个字都不出现。
-                // 理由：他现在缺的不是钱，是「有人在用」的确认；而收不到的时候，
-                // 任何计数都只是在提醒他「没人给」。
-                //
-                // ⚠️ iOS 版没有这一块（那边必须走 App Store 内购），别以为是漏做了。
-                if (hit(SettingSec.Support)) {
-                Column {
-                    SectionLabel(AppCtx.s(R.string.settings_support_section))
-                    InsetGroup {
-                        GroupRow(
-                            title = AppCtx.s(R.string.settings_support_title),
-                            subtitle = if (hideDesc) null else AppCtx.s(R.string.settings_support_desc),
-                            icon = Icons.Outlined.FavoriteBorder,
-                            divider = false,
-                            onClick = onOpenSponsor,
-                        )
-                    }
-                }
-                }
+                // ⚠️ 2026-12-15 整块撤掉（逸风：「把 Android 版本里面的赞助功能及其相关代码删掉」）。
+                //    设置页这一行 / SponsorScreen.kt / res/drawable/sponsor_qr.png /
+                //    sponsor_* 与 settings_support_* 词条（4 套语言）/
+                //    隐私政策第七条「自愿支持」（后面的编号已顺延，POLICY_VERSION 升到第七版）
+                //    —— 全删了，别再从备份里捡回来。
 
                 // 检查更新那个框（2026-10-03 加）——
                 // 「分享备份」的隐私提醒（2026-10-05 加）

@@ -25,7 +25,10 @@ version_code = int(sys.argv[2]) if len(sys.argv) > 2 else 31
 #    优先级：命令行第 3 个参数 > tools/更新说明.txt > 留空。
 #    留空的话 App 那边会显示「（这一版没写更新说明）」。
 notes_file = repo / "tools/更新说明.txt"
-if len(sys.argv) > 3:
+# ⚠️ 2026-12-15 修：以前只判 `len(sys.argv) > 3` —— 传一个**空字符串**当第 3 个参数
+#    （想用第 4 个参数设 mandatory 时很自然会这么写：`... 3.9.68 156 "" true`）
+#    会把文件里写好的说明覆盖成空，App 里就显示「（这一版没写更新说明）」。现在空串也落回文件。
+if len(sys.argv) > 3 and sys.argv[3].strip():
     notes = sys.argv[3]
 elif notes_file.is_file():
     notes = notes_file.read_text(encoding="utf-8").strip()

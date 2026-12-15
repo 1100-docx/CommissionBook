@@ -390,11 +390,11 @@
     <string name="privacy_export_title">六、導出 / 分享備份的時候</string>
     <string name="privacy_export_file">· 備份是一個 JSON 文件，由你主動導出，存到哪、發給誰，完全由你決定</string>
     <string name="privacy_export_share_warning">· 一旦你把它發給別人（微信、QQ、網盤等），那份文件就不再受本 App 保護了 —— 裏面含畫師聯繫方式，請自己收好</string>
-    <string name="privacy_minors_title">八、未成年人</string>
+    <string name="privacy_minors_title">七、未成年人</string>
     <string name="privacy_minors_body">本 App 不收集任何個人信息，因此也不存在「收集未成年人信息」的問題。未成年人使用建議在監護人知情的情況下進行。</string>
-    <string name="privacy_changes_title">九、政策變更</string>
-    <string name="privacy_changes_body">政策有變動時會跟着一起更新，並在這裏標註更新時間。最近一次更新係 2026 年 10 月 5 日 —— 加咗第七條「自願支持」，將一件容易令人誤會嘅事講清楚：嗰個收款碼淨係一張靜態圖片。</string>
-    <string name="privacy_contact_title">十、聯繫方式</string>
+    <string name="privacy_changes_title">八、政策變更</string>
+    <string name="privacy_changes_body">政策有變動時會跟着一起更新，並在這裏標註更新時間。最近一次更新係 2026 年 12 月 15 日 —— 將原先第七條「自願支持」整條拎走咗：App 入面嗰頁已經取消，而家成個 App 都冇任何收款碼，亦都冇任何付費相關嘅嘢。</string>
+    <string name="privacy_contact_title">九、聯繫方式</string>
     <string name="privacy_contact_body">有問題、有建議，或者想讓我刪點什麼（其實刪不了，因為我這兒什麼都沒有）：</string>
     <string name="privacy_contact_email">· 郵箱：error1100@icloud.com —— 在「設置 → 反饋與建議」裏點一下就替你寫好郵件</string>
     <string name="privacy_contact_email_note">（反饋是打開你手機上的郵件 App 發的，不經過本 App。本 App 唯一的聯網動作只有檢查更新。）</string>
@@ -566,7 +566,7 @@
 
     <!-- 2026-10-03 加：这几条原来写死在代码里，没进语言包 ——
          切英文时隐私政策会蹦出两行中文、提醒会蹦出「一单约稿」。 -->
-    <string name="privacy_policy_updated">最後更新：2026 年 10 月 7 日（第五版 —— 加咗「崩潰記錄」：只寫喺本機、唔會自動發，用户自己撳先會發）</string>
+    <string name="privacy_policy_updated">最後更新：2026 年 12 月 15 日（第七版 —— 拎走咗「自願支持」嗰頁，App 入面而家冇任何收款碼）</string>
     <string name="privacy_policy_scope">適用版本：安卓版 %1$s（versionCode %2$d）及以後</string>
     <string name="notify_default_title">一單約稿</string>
 
@@ -586,17 +586,6 @@
 
     <!-- 支持作者（2026-10-05）。**淨係安卓版有**：iOS 嗰邊呢類嘢一定要行 App Store 嘅內購，
          所以 iOS 版一行都冇加。 -->
-    <string name="settings_support_section">支持</string>
-    <string name="settings_support_title">支持作者</string>
-    <string name="settings_support_desc">完全自願，唔畀都完全冇所謂</string>
-    <string name="sponsor_title">支持作者</string>
-    <string name="sponsor_subtitle">你想嘅話先至畀</string>
-    <string name="sponsor_qr_hint">用微信「掃一掃」，或者截圖之後喺相簿揀返呢張圖</string>
-    <string name="sponsor_thanks">呢個小工具係我一個人一點一點整出嚟嘅。你肯用佢，仲肯請我飲支水，我好開心。\n\n唔畀都完全冇所謂 —— 你用緊，就已經係最大嘅支持。</string>
-    <string name="sponsor_no_pay">App 入面冇任何付費功能：功能全部免費開放，唔會因為你支持過就多啲乜，亦都唔會因為冇支持就少啲乜。</string>
-    <string name="sponsor_privacy">呢個碼淨係一張圖。打開呢一頁唔會聯網、唔會上傳任何嘢，App 亦都唔知邊個掃過。</string>
-    <string name="privacy_support_title">七、自願支持</string>
-    <string name="privacy_support_body">App 入面「支持作者」嗰頁顯示嘅收款碼係靜態圖片，淨係用嚟自願支持。本 App 冇任何內購或者付費功能，唔會攞、唔會存、唔會上傳任何付款資料；支唔支持、支持幾多，都唔影響你用得到嘅功能。</string>
 
 
     <string name="haptic_off">關</string>

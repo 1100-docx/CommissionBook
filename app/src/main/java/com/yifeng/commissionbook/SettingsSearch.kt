@@ -15,7 +15,7 @@ package com.yifeng.commissionbook
  */
 enum class SettingSec {
     Display, Mode, Appearance, ThemeColor, Haptic, Ledger, Language, Security,
-    Reminders, Backup, Tools, Phrases, Help, Update, About, Support;
+    Reminders, Backup, Tools, Phrases, Help, Update, About;
 
     /** 这一块能被哪些词搜到：分区标题 + 这块里每一项的名字 + 说明里的关键词 + 别名 */
     fun keywords(): List<String> = when (this) {
@@ -52,7 +52,7 @@ enum class SettingSec {
             "关于", "版本", "作者", "崩溃记录", "反馈", "建议", "许可证",
             "about", "version", "crash", "feedback",
         )
-        Support -> listOf("支持", "赞赏", "自愿支持", "打赏", "support", "tip", "donate")
+        // 2026-12-15：`Support`（支持/赞助）那一块整块撤了，别名也一起删。
     }
 
     /** 这次搜索有没有命中这一块 */
