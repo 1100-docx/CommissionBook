@@ -155,13 +155,18 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
         }
     }
 
-    /// 换了图标之后叫一声：开着「跟随图标」就把主色一起改掉。
-    /// 图标选择器（AppIconPicker）换成功时调它。
+    /// 换了图标之后叫一声。
+    ///
+    /// ⚠️⚠️ 2026-12-15 第三轮改（逸风连着报了几次「切到暗夜图标主题没变」，最后一句是关键：
+    ///      「主题色还是冰蓝那一套」）：
+    ///      根因是 **「跟随图标」那个开关当时是关着的** —— 这里原来是
+    ///        `guard UserDefaults.standard.bool(forKey: followIconKey) else { return }`
+    ///      开关一关，换图标就什么都不做，主色永远停在冰蓝。而逸风的意思很明确：
+    ///      「我换了图标，颜色就该跟着变」。
+    ///      ⇒ 现在**换图标这个动作本身就算是「我要这套色」**：直接把开关打开并把主色应用上。
+    ///      想「图标一套、颜色另选」的人，换完图标再把「跟随图标」关掉就是。
     static func syncWithIcon(_ icon: AppIconChoice) {
-        guard UserDefaults.standard.bool(forKey: followIconKey) else { return }
-        let t = forIcon(icon)
-        UserDefaults.standard.set(t.rawValue, forKey: key)
-        ThemeStore.shared.applyChoice(t)   // 根视图当场换色（见 ThemeStore）
+        ThemeStore.shared.followIconNow(icon)
     }
 }
 
@@ -378,6 +383,14 @@ final class ThemeStore: ObservableObject {
     func reconcileWithIcon() {
         guard UserDefaults.standard.bool(forKey: ThemeChoice.followIconKey) else { return }
         applyChoice(ThemeChoice.forIcon(AppIconChoice.current))
+    }
+
+    /// 用户**自己点了某个图标** → 主色直接跟过去，并把「跟随图标」打开。
+    /// ⚠️ 2026-12-15 第三轮：原来是「开关开着才跟」，可开关是关着的（而且拖过色盘会自动把它关掉），
+    ///    结果就是「切到暗夜图标，主题还是冰蓝」。换图标这个动作本身就是要这套色。
+    func followIconNow(_ icon: AppIconChoice) {
+        UserDefaults.standard.set(true, forKey: ThemeChoice.followIconKey)
+        applyChoice(ThemeChoice.forIcon(icon))
     }
 
     /// 设置页拖了色盘：同理，先改 `@Published` 再落盘；顺手把当前这套切到 `.custom`

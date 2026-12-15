@@ -118,7 +118,13 @@ struct AppIconPicker: View {
     }
 
     private func pick(_ choice: AppIconChoice) {
-        guard choice != current else { return }
+        // ⚠️ 2026-12-15 改：已经就是这个图标时，原来直接 return —— 于是「图标早就是暗夜、
+        //    主色没跟过来」这种状态永远修不好（逸风：「必须先切到别的图标才能切回暗夜」）。
+        //    现在照样对一次「跟随图标」，只是不再麻烦系统。
+        if choice == current {
+            ThemeChoice.syncWithIcon(choice)
+            return
+        }
         guard UIApplication.shared.supportsAlternateIcons else {
             note = String(localized: "这台设备不支持换图标。")
             return
