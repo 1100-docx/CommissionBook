@@ -53,7 +53,7 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
         case .mint:   return Color(red: 0.10, green: 0.60, blue: 0.49)    // 偏深的薄荷，白底上扛得住
         case .sakura: return Color(red: 0.82, green: 0.32, blue: 0.54)    // 樱粉（比图标那版深一点，浅了看不清）
         case .violet: return Color(red: 0.42, green: 0.31, blue: 0.85)
-        case .custom: return ThemeMath.accent(ThemeChoice.customArgb)
+        case .custom: return ThemeMath.rawColor(ThemeChoice.customArgb)   // 原色直出（2026-12-15 逸风：选什么就用什么）
         }
     }
 
@@ -78,7 +78,7 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
             return [Color(red: 0.79, green: 0.74, blue: 1.00),
                     Color(red: 0.35, green: 0.24, blue: 0.78)]
         case .custom:
-            return ThemeMath.gradient(ThemeChoice.customArgb, ThemeMath.shareStops)
+            return ThemeMath.cardGradient(ThemeChoice.customArgb, deep: false)
         }
     }
 
@@ -98,7 +98,7 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
             return [Color(red: 0.84, green: 0.80, blue: 1.00),
                     Color(red: 0.22, green: 0.14, blue: 0.55)]
         case .custom:
-            return ThemeMath.gradient(ThemeChoice.customArgb, ThemeMath.reportStops)
+            return ThemeMath.cardGradient(ThemeChoice.customArgb, deep: true)
         }
     }
 
@@ -143,63 +143,69 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - 自定义色的护栏（2026-12-14 第二轮加）
+// MARK: - 自定义色的算法（2026-12-15 改成「原色直出 + 提一句」）
 
-/// 用户自己挑的颜色**不能直接用** —— 得先过一遍护栏。
+/// 用户挑的颜色**不再改写** —— 选什么就是什么（2026-12-15 逸风：「我还是觉得用户选什么颜色
+/// 就显示什么颜色就好」→「加个提示就行了」）。
 ///
-/// 为什么（上一轮劝过、逸风还是要，那就把坑堵上）：
-///   · 主色不只染按钮，还染**白底上的字**（胶囊字、链接、统计页那几个数字）。
-///     挑个浅黄 → 白底上的浅黄字基本看不见。
-///   · 主色太深也不行 —— 深色模式下压在深底上糊成一团。
+/// 之前那版护栏把亮度夹进一个能看清的区间，结果挑浅黄显示出来是橄榄黄 ——
+/// 「我选的跟显示的不一样」，这比看不清更让人不舒服。**颜色是用户的**，我们只负责
+/// 在他挑到看不清的颜色时**提一句**（`readability` 那组函数）。
 ///
-/// ⚠️⚠️ **2026-12-14 第一版护栏是错的，别照抄那个思路**：
-///      第一版夹的是「HSL 亮度 L」—— 纯黄 #FFFF00 的 HSL 亮度只有 0.50
-///      （HSL 的 L 对任何饱和色都是 0.5 上下），于是它**没被夹住**，
-///      可它在白底上的对比度只有 1.07:1 —— 等于看不见。
-///      HSL 的 L 不是「看起来有多亮」。真正该夹的是**感知亮度**
-///      （WCAG 相对亮度：红 0.2126 / 绿 0.7152 / 蓝 0.0722，且要先线性化）。
-///      ⇒ 所以现在是：**二分求解 HSL 的 L，让感知亮度落到目标值**。
+/// ⚠️ 留着的教训（别再把亮度算错）：算「看起来有多亮」要用 **WCAG 相对亮度**
+///      （红 0.2126 / 绿 0.7152 / 蓝 0.0722，且要先 sRGB 线性化），
+///      不是 HSL 的 L —— 纯黄 #FFFF00 的 HSL 亮度只有 0.50，可它白底对比度只有 1.07:1。
 ///
-/// ⚠️⚠️ **安卓 `Theme.kt` 里 `shadeTo()` 是同一套算法和常数，改一边必须改另一边** ——
-///      不然同一个自定义色，iOS 和安卓导出的分享卡颜色不一样。
+/// ⚠️⚠️ **安卓 `Theme.kt` 里 `cardGradient` / `contrastOnWhite` 是同一套常数和算法，
+///      改一边必须改另一边** —— 不然同一个自定义色，两端导出的分享卡颜色不一样。
 enum ThemeMath {
 
-    // ── 目标感知亮度（两端共用）──
+    // ── 卡片渐变：跟白 / 跟黑线性混（两端共用同一组比例）──
     //
-    // 这些值是照**现有的四套固定色**量出来的（不是拍的）：
-    //   冰蓝 iOS #007AFF → 0.21 · 安卓 #2E74CA → 0.17
-    //   分享卡渐变 #8FC9F7 → 0.55 · 底部 #2973DE → 0.18
-    //   年度报告卡 #99D1F7 → 0.60 · 底部 #0F3385 → 0.04
-    /// 主色的感知亮度区间 —— 白底上看得清（对比度 3.6–4.7:1），深底上也不糊
-    static let accentY: ClosedRange<Double> = 0.13...0.22
-    /// 分享卡渐变两头（浅 → 深）
-    static let shareStops: [Double] = [0.55, 0.18]
-    /// 年度报告卡渐变两头（比分享卡更深一档，原本就这么定的）
-    static let reportStops: [Double] = [0.60, 0.04]
+    // 分享卡：浅端 = 跟白混 55%，深端 = 跟黑混 30%
+    // 年度报告卡：更深一档（原本两张卡就不一样，别合并）
+    static let shareWhite = 0.55
+    static let shareBlack = 0.30
+    static let reportWhite = 0.62
+    static let reportBlack = 0.45
 
-    /// 主色：色相/饱和度听用户的，亮度二分调到「感知亮度落在 accentY 里」
-    static func accent(_ argb: Int) -> Color {
+    /// 自定义色的卡片渐变（浅端 → 深端）。
+    /// `deep = true` 是年度报告卡那一张。
+    static func cardGradient(_ argb: Int, deep: Bool) -> [Color] {
+        [mix(argb, toWhite: deep ? reportWhite : shareWhite),
+         mix(argb, toBlack: deep ? reportBlack : shareBlack)]
+    }
+
+    /// 跟白 / 跟黑线性混一把（sRGB 直接插值，别的地方都算「原色」不参与）。
+    static func mix(_ argb: Int, toWhite w: Double = 0, toBlack b: Double = 0) -> Color {
+        let r = Double((argb >> 16) & 0xFF) / 255
+        let g = Double((argb >> 8) & 0xFF) / 255
+        let bl = Double(argb & 0xFF) / 255
+        func f(_ v: Double) -> Double { (v * (1 - w) + w) * (1 - b) }
+        return Color(red: f(r), green: f(g), blue: f(bl))
+    }
+
+    // ── 提一句（不改颜色）──
+
+    /// 白底上的对比度（WCAG）。1 = 完全看不见，21 = 纯黑压纯白。
+    static func contrastOnWhite(_ argb: Int) -> Double {
         let c = hsl(argb)
         let y = relativeLuminance(h: c.h, s: c.s, l: c.l)
-        let target = clampL(y, accentY)
-        return shade(argb, targetY: target)
+        return (1.0 + 0.05) / (y + 0.05)
     }
 
-    /// 渐变：把同一个色相 / 饱和度按给定的**感知亮度档位**铺开
-    static func gradient(_ argb: Int, _ stops: [Double]) -> [Color] {
-        stops.map { shade(argb, targetY: $0) }
-    }
-
-    /// 二分 HSL 的 L，让这个颜色的感知亮度等于 targetY。
-    /// （固定色相 / 饱和度时，L 越大所有通道都越大 → 感知亮度单调递增，可以二分。）
-    static func shade(_ argb: Int, targetY: Double) -> Color {
+    /// 深色底（#1C1C1E，iOS 深色模式的底色）上的对比度。
+    /// 0.0117 = #1C1C1E 相对亮度（照 0.2126/0.7152/0.0722 算出来的，不是拍的）。
+    static func contrastOnDark(_ argb: Int) -> Double {
         let c = hsl(argb)
-        var lo = 0.0, hi = 1.0
-        for _ in 0..<24 {
-            let mid = (lo + hi) / 2
-            if relativeLuminance(h: c.h, s: c.s, l: mid) < targetY { lo = mid } else { hi = mid }
-        }
-        return color(h: c.h, s: c.s, l: (lo + hi) / 2)
+        let y = relativeLuminance(h: c.h, s: c.s, l: c.l)
+        return (y + 0.05) / (0.0117 + 0.05)
+    }
+
+    /// 这个颜色是不是「在界面上可能看不太清」—— 浅底或深底有一头低于 3:1 就算。
+    /// 3:1 是 WCAG 对大号字/图形的下限；这里不拦，只用来决定要不要提那一句。
+    static func needsReadabilityHint(_ argb: Int) -> Bool {
+        contrastOnWhite(argb) < 3.0 || contrastOnDark(argb) < 3.0
     }
 
     /// WCAG 相对亮度（0 = 黑，1 = 白）。先做 sRGB 线性化再按 0.2126/0.7152/0.0722 加权。
@@ -211,12 +217,8 @@ enum ThemeMath {
         return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
     }
 
-    static func clampL(_ l: Double, _ r: ClosedRange<Double>) -> Double {
-        min(max(l, r.lowerBound), r.upperBound)
-    }
-
-    /// 原样的颜色（不过护栏）—— 只用来画取色器上那颗色卡和色盘回填。
-    /// ⚠️ 界面主色**不许**用它，用 `accent(_:)`。
+    /// 原样的颜色。**界面主色现在就用它**（2026-12-15 起不再改写用户挑的颜色），
+    /// 也用来画取色器上那颗色卡和色盘回填。
     static func rawColor(_ argb: Int) -> Color {
         Color(red: Double((argb >> 16) & 0xFF) / 255,
               green: Double((argb >> 8) & 0xFF) / 255,
@@ -274,11 +276,6 @@ enum ThemeMath {
         }
         let m = l - c / 2
         return (r + m, g + m, b + m)
-    }
-
-    static func color(h: Double, s: Double, l: Double) -> Color {
-        let c = rgb(h: h, s: s, l: l)
-        return Color(red: c.r, green: c.g, blue: c.b)
     }
 }
 
@@ -456,6 +453,19 @@ struct ThemeColorPicker: View {
                         supportsOpacity: false)
                 .disabled(followIcon)
                 .opacity(followIcon ? 0.35 : 1)
+
+            // 2026-12-15 逸风：「用户选什么颜色就显示什么颜色就好」→「加个提示就行了」。
+            // ⚠️ 颜色**照原样用**，一点都不改；只有挑到在浅底/深底上看不清的颜色时提一句。
+            if picked == .custom, ThemeMath.needsReadabilityHint(ThemeChoice.customArgb) {
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                    Text(String(localized: "这个颜色在界面上可能会看不太清 —— 颜色照你选的来，这里只提一句。"))
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundStyle(.secondary)
+            }
 
             Divider()
 

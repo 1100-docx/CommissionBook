@@ -240,6 +240,23 @@ NEW = {
         "en-US": "Four palettes — pick one and the whole interface recolours: buttons, pills, switches, the share card and the year report card alike. Turn on Match app icon and it follows whatever icon is on your home screen.",
         "en-GB": "Four palettes — pick one and the whole interface recolours: buttons, pills, switches, the share card and the year report card alike. Turn on Match app icon and it follows whatever icon is on your home screen.",
     },
+    # ---- 2026-12-15：自定义色改成「原色直出 + 提一句」----
+    # ⚠️ 这段说明原来最后一句是「挑的颜色太浅或太深会被自动压到能看清的深浅」——
+    #    护栏已经拆了（逸风：选什么颜色就显示什么颜色就好），所以换了一条新文案。
+    "四套配色加一个自定义，挑一套整个界面的主色跟着换 —— 按钮、胶囊、开关、分享卡和年度报告卡都算在内。打开「跟随图标」就自动跟桌面上的图标同一套色。自定义的颜色选什么就用什么，不会被偷偷改深改浅。": {
+        "zh-Hans": "四套配色加一个自定义，挑一套整个界面的主色跟着换 —— 按钮、胶囊、开关、分享卡和年度报告卡都算在内。打开「跟随图标」就自动跟桌面上的图标同一套色。自定义的颜色选什么就用什么，不会被偷偷改深改浅。",
+        "zh-TW": "四套配色加一個自訂，挑一套整個介面的主色跟著換 —— 按鈕、膠囊、開關、分享卡和年度報告卡都算在內。打開「跟隨圖示」就自動跟桌面上的圖示同一套色。自訂的顏色揀什麼就用什麼，不會被偷偷改深改淺。",
+        "zh-HK": "四套配色加一個自訂，挑一套成個介面嘅主色跟住換 —— 按鈕、膠囊、開關、分享卡同年度報告卡都計在內。打開「跟隨圖示」就自動跟桌面上嘅圖示同一套色。自訂嘅顏色揀咩就用咩，唔會偷偷改深改淺。",
+        "en-US": "Four palettes plus a custom one — pick any and the whole interface recolours: buttons, pills, switches, the share card and the year report card alike. Turn on Match app icon and it follows whatever icon is on your home screen. Whatever colour you pick is used exactly as picked — it is never quietly darkened or lightened.",
+        "en-GB": "Four palettes plus a custom one — pick any and the whole interface recolours: buttons, pills, switches, the share card and the year report card alike. Turn on Match app icon and it follows whatever icon is on your home screen. Whatever colour you pick is used exactly as picked — it is never quietly darkened or lightened.",
+    },
+    "这个颜色在界面上可能会看不太清 —— 颜色照你选的来，这里只提一句。": {
+        "zh-Hans": "这个颜色在界面上可能会看不太清 —— 颜色照你选的来，这里只提一句。",
+        "zh-TW": "這個顏色在介面上可能會不太看得清 —— 顏色照你揀的來，這裡只提一句。",
+        "zh-HK": "呢個顏色喺介面上可能會唔係幾睇得清 —— 顏色照你揀嘅嚟，呢度只提一句。",
+        "en-US": "This colour may be hard to read — it is used exactly as you picked it; this is just a heads-up.",
+        "en-GB": "This colour may be hard to read — it is used exactly as you picked it; this is just a heads-up.",
+    },
 }
 
 LINE = re.compile(r'^\s*"((?:[^"\\]|\\.)*)"\s*=\s*"')
