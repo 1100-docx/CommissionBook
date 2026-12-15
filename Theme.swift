@@ -137,7 +137,9 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
     /// 图标选择器（AppIconPicker）换成功时调它。
     static func syncWithIcon(_ icon: AppIconChoice) {
         guard UserDefaults.standard.bool(forKey: followIconKey) else { return }
-        UserDefaults.standard.set(forIcon(icon).rawValue, forKey: key)
+        let t = forIcon(icon)
+        UserDefaults.standard.set(t.rawValue, forKey: key)
+        ThemeStore.shared.applyChoice(t)   // 根视图当场换色（见 ThemeStore）
     }
 }
 
@@ -280,6 +282,72 @@ enum ThemeMath {
     }
 }
 
+// MARK: - 根视图盯着主题色（2026-12-15 修「自定义色改了界面不动」）
+
+/// 根视图（`CommissionBookApp`）挂这个 —— 主题色一改，整个 App 当场重画。
+///
+/// ⚠️⚠️ **为什么不能靠 `@AppStorage` 挂在 App 上**（2026-12-15 逸风报的 bug 就出在这）：
+///     build37/39 时 `CommissionBookApp` 里写了
+///       `@AppStorage(ThemeChoice.customKey) private var themeCustomHex`
+///     还配了注释说「挂上就跟着重画」—— **可那个值从头到尾没在 body 里被读过**。
+///     `@AppStorage` 只把「这次 body 求值里读过的值」算作依赖，没读到就等于没挂。
+///     ⇒ 症状正是逸风说的：切到自定义之后再拖色盘，界面纹丝不动；先切到别的色
+///       再切回来（那时 `themeRaw` 变了）才一下全变。
+///     ⇒ 现在直接听 `UserDefaults.didChangeNotification`，用 `@Published` 往外推 ——
+///       不再赌「有没有被读到」这种暗规则。
+///     安卓那边（`AppState.themeCustomHex`）本来就是 Compose 的 `mutableStateOf`，
+///     一脚踩不着这个坑 —— 所以只有 iOS 版有这个毛病。
+final class ThemeStore: ObservableObject {
+    static let shared = ThemeStore()
+
+    /// 现在用的是哪一套
+    @Published private(set) var choice: ThemeChoice
+    /// 用户挑的自定义色（ARGB）。
+    /// ⚠️ 必须单独发一次：一直停在 `.custom` 时再拖色盘，`choice` 一个字节都不变，
+    ///    只有这个值在动 —— 靠它把根视图推着重算。
+    @Published private(set) var customArgb: Int
+
+    private var observer: NSObjectProtocol?
+
+    private init() {
+        choice = ThemeChoice.current
+        customArgb = ThemeChoice.customArgb
+        observer = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.refresh()
+        }
+    }
+
+    /// 主色。`choice` / `customArgb` 哪个变了，根视图都会重算，这里就跟着给出新颜色。
+    var accent: Color { choice.accent }
+
+    /// 设置页点了某套色：**先把 `@Published` 改掉**（根视图当场重算），再落盘。
+    /// 不等 UserDefaults 那条通知 —— 通知是异步的，能不等就不等。
+    func applyChoice(_ c: ThemeChoice) {
+        if choice != c { choice = c }
+        UserDefaults.standard.set(c.rawValue, forKey: ThemeChoice.key)
+    }
+
+    /// 设置页拖了色盘：同理，先改 `@Published` 再落盘；顺手把当前这套切到 `.custom`
+    /// （不然停在别的色上，拖完色盘界面不动 —— 那就是 bug 的另一半）。
+    func applyCustom(hex: String) {
+        if let argb = ThemeMath.argb(fromHex: hex), argb != customArgb { customArgb = argb }
+        if choice != .custom { choice = .custom }
+        UserDefaults.standard.set(hex, forKey: ThemeChoice.customKey)
+        UserDefaults.standard.set(ThemeChoice.custom.rawValue, forKey: ThemeChoice.key)
+    }
+
+    private func refresh() {
+        let c = ThemeChoice.current
+        let a = ThemeChoice.customArgb
+        if c != choice { choice = c }
+        if a != customArgb { customArgb = a }
+    }
+}
+
 // MARK: - 主色往下传
 
 private struct CbAccentKey: EnvironmentKey {
@@ -360,6 +428,8 @@ struct ThemeColorPicker: View {
                     Button {
                         guard !followIcon else { return }
                         themeRaw = c.rawValue
+                        // ⚠️ 2026-12-15：这句是「根视图当场换色」的正主（见 ThemeStore）
+                        ThemeStore.shared.applyChoice(c)
                         Haptics.fire()
                     } label: {
                         chip(c)
@@ -393,7 +463,9 @@ struct ThemeColorPicker: View {
                 .onChange(of: followIcon) { _, on in
                     // 刚打开 → 立刻跟到当前图标那一套
                     if on {
-                        themeRaw = ThemeChoice.forIcon(AppIconChoice.current).rawValue
+                        let t = ThemeChoice.forIcon(AppIconChoice.current)
+                        themeRaw = t.rawValue
+                        ThemeStore.shared.applyChoice(t)   // 根视图当场换色（见 ThemeStore）
                     }
                 }
         }
@@ -405,7 +477,12 @@ struct ThemeColorPicker: View {
         Binding(
             get: { ThemeMath.rawColor(ThemeChoice.customArgb) },
             set: { c in
-                customHex = ThemeMath.hex(fromArgb: Watermark.argb(from: c))
+                let hex = ThemeMath.hex(fromArgb: Watermark.argb(from: c))
+                customHex = hex
+                // ⚠️⚠️ 2026-12-15 修（逸风报的 bug）：以前这里只写 `customHex` 和 `themeRaw`。
+                //    已经停在「自定义」上时，`themeRaw` 没变 → 根视图不重算 → 界面不动，
+                //    得先切到别的色再切回来。现在走 ThemeStore，`@Published` 一变必重画。
+                ThemeStore.shared.applyCustom(hex: hex)
                 // 拖了颜色 = 我要用自定义。跟随图标跟自定义互斥，直接关掉那个开关，
                 // 不然会出现「开着跟随图标但显示的是我自己挑的色」这种看不懂的状态。
                 if followIcon { followIcon = false }

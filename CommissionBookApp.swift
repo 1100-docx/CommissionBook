@@ -12,15 +12,18 @@ struct CommissionBookApp: App {
     ///    可 App.swift 里**根本没有那句话**。选了没反应，就是这个。
     @AppStorage(AppAppearance.key) private var appearanceRaw = AppAppearance.system.rawValue
 
-    /// 主题颜色（2026-12-14 加，见 Theme.swift）。跟「外观」一样是 @AppStorage ——
-    /// 设置页一拨，这里跟着重算，整个 App 当场换色，不用重启。
-    @AppStorage(ThemeChoice.key) private var themeRaw = ThemeChoice.ice.rawValue
-    /// ⚠️ 自定义色也得在这里盯着 —— `ThemeChoice.accent` 是直接读 UserDefaults 的，
-    ///    不挂这一行的话，拖色盘时 themeRaw 没变（一直是 "custom"）→ 这里不重算 →
-    ///    整个 App 不会当场换色。挂上就跟着重画。
-    @AppStorage(ThemeChoice.customKey) private var themeCustomHex = "#2E74CA"
+    /// 主题颜色（2026-12-14 加，见 Theme.swift）。
+    ///
+    /// ⚠️ 2026-12-15 修：这里原来挂的是两句 `@AppStorage` —— `themeColor` 和
+    ///    `themeCustomColor`。挂后者本意是「拖色盘时也重算」，可它**从没在 body 里被读过**：
+    ///    `@AppStorage` 只把「这次 body 求值里读过的值」算作依赖，没读过等于没挂。
+    ///    症状（逸风报的）：切到自定义之后再拖色盘，界面一动不动；先切到别的色再切回来
+    ///    （那时 `themeRaw` 变了）才一下全变。
+    ///    ⇒ 换成 `ThemeStore`：直接听 UserDefaults 变更 + `@Published` 往外推。
+    @StateObject private var themeStore = ThemeStore.shared
 
-    private var themeColor: ThemeChoice { ThemeChoice(rawValue: themeRaw) ?? .ice }
+    /// 当前主色。**必须真的读 `themeStore`**（走它才带依赖）。
+    private var themeAccent: Color { themeStore.accent }
 
     init() {
         Haptics.migrateLegacySwitchIfNeeded()
@@ -52,8 +55,8 @@ struct CommissionBookApp: App {
                 // 那些 `Color.accentColor`（已全换成 `cbAccent`）。
                 // ⚠️ 两句都要。少了 `.tint`，系统控件还是蓝的；少了 environment，
                 //    自绘的那些还是蓝的 —— 只换一半，看着像 bug。
-                .tint(themeColor.accent)
-                .environment(\.cbAccent, themeColor.accent)
+                .tint(themeAccent)
+                .environment(\.cbAccent, themeAccent)
         }
     }
 }
