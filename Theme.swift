@@ -157,14 +157,14 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
 
     /// 换了图标之后叫一声。
     ///
-    /// ⚠️⚠️ 2026-12-15 第三轮改（逸风连着报了几次「切到暗夜图标主题没变」，最后一句是关键：
-    ///      「主题色还是冰蓝那一套」）：
-    ///      根因是 **「跟随图标」那个开关当时是关着的** —— 这里原来是
-    ///        `guard UserDefaults.standard.bool(forKey: followIconKey) else { return }`
-    ///      开关一关，换图标就什么都不做，主色永远停在冰蓝。而逸风的意思很明确：
-    ///      「我换了图标，颜色就该跟着变」。
-    ///      ⇒ 现在**换图标这个动作本身就算是「我要这套色」**：直接把开关打开并把主色应用上。
-    ///      想「图标一套、颜色另选」的人，换完图标再把「跟随图标」关掉就是。
+    /// ⚠️★ 2026-12-19 第六轮（逸风：「iOS 版软件有一个 bug，就是切换图标之后会强制打开
+    ///      跟随图标颜色的模式」）—— 把 12-15 那一轮的「换图标顺手把开关打开」撤掉。
+    ///      当时是我为了让他「不用再点第二下」加的，结果成了替他做决定：
+    ///      「跟随图标」这个开关是**他自己的选择**，App 不该替他按。
+    ///      ⇒ 现在的规矩：
+    ///        · 开关开着 → 换图标，主色跟着换（他要的「跟」就是这个意思）；
+    ///        · 开关关着 → 换图标只换图标，主色一动不动，开关也不会被打开。
+    ///      想换颜色，点一下那个开关，或者直接点色卡。
     static func syncWithIcon(_ icon: AppIconChoice) {
         ThemeStore.shared.followIconNow(icon)
     }
@@ -393,11 +393,13 @@ final class ThemeStore: ObservableObject {
         applyChoice(ThemeChoice.forIcon(icon))
     }
 
-    /// 用户**自己点了某个图标** → 主色直接跟过去，并把「跟随图标」打开。
-    /// ⚠️ 2026-12-15 第三轮：原来是「开关开着才跟」，可开关是关着的（而且拖过色盘会自动把它关掉），
-    ///    结果就是「切到暗夜图标，主题还是冰蓝」。换图标这个动作本身就是要这套色。
+    /// 用户**自己点了某个图标** → **只在「跟随图标」开着时**把主色跟过去。
+    ///
+    /// ⚠️★ 2026-12-19 第六轮：这里原来会 `set(true, forKey: followIconKey)` ——
+    ///    换一次图标就把开关替他打开了（逸风报的 bug）。开关不是我们的，是他的。
+    ///    现在只是「读」这个开关，绝不写它。
     func followIconNow(_ icon: AppIconChoice) {
-        UserDefaults.standard.set(true, forKey: ThemeChoice.followIconKey)
+        guard UserDefaults.standard.bool(forKey: ThemeChoice.followIconKey) else { return }
         applyChoice(ThemeChoice.forIcon(icon))
     }
 
