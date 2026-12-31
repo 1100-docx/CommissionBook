@@ -31,7 +31,6 @@ struct CommissionFormView: View {
     @State private var showNameList = false      // 点了箭头展开候选
     @State private var contactOpen = false       // 「补充联系方式」展开着没
     @State private var contactText = ""
-    @State private var contactsMap: [String: String] = [:]   // 名字 → 联系方式（进表单时读一次）
     @State private var title = ""
     @State private var totalText = ""
     @State private var depositText = ""
@@ -151,21 +150,52 @@ struct CommissionFormView: View {
     }
 
     private var hasContact: Bool {
-        !(contactsMap[typedName] ?? "").isEmpty
+        Storage.contact(for: typedName) != nil
     }
 
     /// 把联系方式写回去（按**人**记，不是按单记）。
     /// 保存时会写一次，表单关掉时（哪怕点了取消）再兜一次 ——
     /// 联系方式是这人的资料，不该因为「这单没建成」就丢。
+    ///
+    /// ⚠️⚠️ 2026-12-31 修（逸风：「存了联系方式过一段时间会自动消失」）：
+    ///    以前这里拿的是**进表单那一刻读的 `contactsMap` 快照**，改一个键再整份写回去 ——
+    ///    快照一旧，就是拿旧的全表覆盖新的，之后存进来的联系人全没了。
+    ///    现在只走 `Storage.setContact`（从盘上读最新的、只改这一个人），
+    ///    写完再把缓存刷一下，界面上的 ✓ 和候选列表跟着对。
     private func commitContact() {
         let name = typedName
         guard !name.isEmpty else { return }
-        let v = contactText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard v != (contactsMap[name] ?? "") else { return }
-        var m = contactsMap
-        if v.isEmpty { m.removeValue(forKey: name) } else { m[name] = v }
-        contactsMap = m
-        Storage.saveContacts(m)
+        Storage.setContact(contactText, for: name)
+    }
+
+    /// 名字换了人（2026-12-31 改）。
+    ///
+    /// 原来的写法是 `contactText = contactsMap[newName] ?? ""` —— **一刀切清空**。
+    /// 于是「先填了联系方式、之后又动了一下名字框」（补个空格、删一个字再打回去、
+    /// 点了候选里同名那一项）就会把刚填的那串当场清掉；保存时
+    /// `v == contactsMap[name]` 两边都是空，`commitContact` 直接 return ——
+    /// **联系方式压根没存进去**，下次打开看就是「不见了」。
+    ///
+    /// 现在的规矩：
+    ///   · 先把手上的写回**上一个人**（但只在 oldName 是个「认得的人」时才写，
+    ///     不然打字打一半的「阿」「阿蓝」会被当成一个人存进去）；
+    ///   · 新名字**有**记录 → 换成他那份；
+    ///   · 新名字没记录、而刚才显示的是别人的 → 清掉（那是别人的，不能留在新名字上）；
+    ///   · 新名字没记录、刚才本来也没记录（= 用户正在给新名字填）→ **保留他刚打的字**。
+    private func nameChanged(from oldName: String, to newName: String) {
+        if isKnownPerson(oldName) { Storage.setContact(contactText, for: oldName) }
+        if let c = Storage.contact(for: newName) {
+            contactText = c
+        } else if isKnownPerson(oldName), Storage.contact(for: oldName) != nil {
+            contactText = ""
+        }
+    }
+
+    /// 这个名字是不是「已经认识的人」：现有单子里出现过，或者联系方式里已经有他
+    private func isKnownPerson(_ name: String) -> Bool {
+        guard !name.isEmpty else { return false }
+        return knownNames.contains { $0.caseInsensitiveCompare(name) == .orderedSame }
+            || Storage.contact(for: name) != nil
     }
 
     var body: some View {
@@ -203,7 +233,7 @@ struct CommissionFormView: View {
                         ForEach(menuNames, id: \.self) { n in
                             Button {
                                 artist = n
-                                contactText = contactsMap[n] ?? ""
+                                contactText = Storage.contact(for: n) ?? ""
                                 withAnimation(.snappy(duration: 0.16)) {
                                     showNameList = false
                                     contactOpen = true
@@ -214,7 +244,7 @@ struct CommissionFormView: View {
                                         .foregroundStyle(.secondary)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(n).foregroundStyle(.primary)
-                                        let c = contactsMap[n] ?? ""
+                                        let c = Storage.contact(for: n) ?? ""
                                         if !c.isEmpty {
                                             Text(c)
                                                 .font(.caption2)
@@ -541,8 +571,9 @@ struct CommissionFormView: View {
             }
             // 是编辑的话，把原来的内容填进输入框
             .onAppear {
-                // 联系方式（2026-12-08 加）：进表单读一次就够（这一屏开着时不会有人去别处改）
-                contactsMap = Storage.loadContacts()
+                // ⚠️ 2026-12-31：原来这里读一份 contactsMap 当快照、写的时候整份写回去 ——
+                //    快照一旧就把别人新存的抹了（逸风报的「联系方式会消失」）。
+                //    现在读写都走 Storage.contact / Storage.setContact，不留快照。
                 // 新单子：水印起手值取「最近填过水印的那一条」（见 watermarkSeed 的注释）——
                 // 水印虽然每条一套，但不必每建一单都重填一遍。
                 if editing == nil, let s = watermarkSeed {
@@ -561,7 +592,7 @@ struct CommissionFormView: View {
                 }
                 guard let e = editing else { return }
                 artist = e.artist
-                contactText = contactsMap[e.artist] ?? ""
+                contactText = Storage.contact(for: e.artist) ?? ""
                 title = e.title
                 // ⚠️ 原来是 "%.0f" —— 编辑一条 ¥8.75 的单子会回填成「9」，
                 //    一按保存就把小数额**静默改坏**。改用统一口径（整数不带小数点）。
@@ -585,8 +616,8 @@ struct CommissionFormView: View {
                 wmAngle = e.wmAngle
             }
             // 名字一变，联系方式跟着换成那个人的（没留过 = 空）
-            .onChange(of: typedName) { _, newName in
-                contactText = contactsMap[newName] ?? ""
+            .onChange(of: typedName) { oldName, newName in
+                nameChanged(from: oldName, to: newName)
             }
             // 表单关掉时兜一次（点了取消也写）—— 联系方式是这人的资料，
             // 不该因为「这单没建成」就丢

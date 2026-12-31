@@ -98,6 +98,43 @@ enum Storage {
         try? data.write(to: contactsURL, options: .atomic)
     }
 
+    /// 按名字查联系方式（2026-12-31 加）。
+    ///
+    /// ⚠️ 为什么要它：以前各处都是 `loadContacts()[name]`，**只认一模一样的写法**。
+    ///    名字里多一个空格、大小写不同（"Sora" / "sora"）就查不到 —— 看着就是
+    ///    「联系方式不见了」。查的时候统一走这里，宽松一点。
+    ///    没有这条（或存的是空串）→ nil。
+    static func contact(for name: String) -> String? {
+        let key = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { return nil }
+        let m = loadContacts()
+        if let v = m[key], !v.isEmpty { return v }
+        for (k, v) in m where k.caseInsensitiveCompare(key) == .orderedSame && !v.isEmpty { return v }
+        return nil
+    }
+
+    /// **只改一个人**的联系方式 —— 从盘上读最新的、改一个键、写回去。
+    ///
+    /// ⚠️⚠️ 2026-12-31 修（逸风报的：「存了联系方式过一段时间会自动消失」）：
+    ///    以前是 `commitContact()` 拿**进表单那一刻读的 `contactsMap` 快照**，
+    ///    `var m = contactsMap; m[name] = v; saveContacts(m)` —— 整份写回去。
+    ///    只要这个快照是旧的（表单开着的时候别处写过、或者上一次写了以后缓存没跟上），
+    ///    这一下就把**之后新存进来的联系人全抹了**。
+    ///    ⇒ 现在一律「读-改-写」，绝不整份覆盖别人。
+    ///    `value` 空串 = 删掉这个人的联系方式。
+    static func setContact(_ value: String, for name: String) {
+        let key = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { return }
+        let val = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        var m = loadContacts()
+        // 已经有一个只差大小写/空格的写法 → 改那一条，别再新建一份（免得同一个人两条记录）
+        let realKey = m.keys.first { $0.caseInsensitiveCompare(key) == .orderedSame } ?? key
+        let old = m[realKey] ?? ""
+        guard val != old else { return }
+        if val.isEmpty { m.removeValue(forKey: realKey) } else { m[realKey] = val }
+        saveContacts(m)
+    }
+
     static func sampleCommissions() -> [Commission] {
         var a = Commission()
         a.artist = String(localized: "示例 · 蓝莓")

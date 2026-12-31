@@ -92,11 +92,12 @@ struct ArtistListView: View {
         let q = search.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return [] }
         let notes = Storage.loadNotes()
-        let contacts = Storage.loadContacts()
         return sort.apply(everybody).filter { p in
             p.name.localizedCaseInsensitiveContains(q)
                 || (notes[p.name] ?? "").localizedCaseInsensitiveContains(q)
-                || (contacts[p.name] ?? "").localizedCaseInsensitiveContains(q)
+                // ⚠️ 2026-12-31：走 Storage.contact（容忍大小写 / 首尾空格）——
+                //    原来 `contacts[p.name]` 要求写法一模一样，差一点就搜不到
+                || (Storage.contact(for: p.name) ?? "").localizedCaseInsensitiveContains(q)
         }
     }
 
@@ -334,7 +335,7 @@ struct ArtistDetailView: View {
             // ⚠️ 2026-12-09 定的规矩（筱樾选的方案 A）：**这里只读、可点复制，不做输入框。**
             //    编辑入口统一留在「编辑条目」那个表单里。两个地方都能改同一份数据，
             //    迟早出现「哪边是新的」这种烂问题。
-            let contact = (Storage.loadContacts()[name] ?? "")
+            let contact = (Storage.contact(for: name) ?? "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             if !contact.isEmpty {
                 Section {
