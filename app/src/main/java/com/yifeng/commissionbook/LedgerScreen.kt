@@ -112,6 +112,8 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import android.content.Intent
+import androidx.compose.runtime.LaunchedEffect
+import java.util.Calendar
 import kotlinx.coroutines.launch
 
 /**
@@ -129,8 +131,6 @@ private fun contactLookup(contacts: Map<String, String>, name: String): String {
         .firstOrNull { it.key.equals(key, ignoreCase = true) && it.value.isNotBlank() }
         ?.value.orEmpty()
 }
-
-import java.util.Calendar
 
 private enum class SortMode(val labelRes: Int) {
     ByDate(R.string.ledger_sort_by_order_date),
