@@ -599,7 +599,21 @@ class AppState(private val context: Context) {
         persist()
     }
 
-    fun contactOf(artist: String): String = contacts[artist.trim()].orEmpty()
+    /**
+     * 查联系方式（2026-12-31 改）：先精确，再忽略大小写。
+     *
+     * ⚠️ 原来是 `contacts[artist.trim()].orEmpty()` —— **只认一模一样的写法**，
+     *    "Sora" 和 "sora" 算两个人，查不到就当没有（看着就是「联系方式不见了」）。
+     *    iOS 那边对应的是 `Storage.contact(for:)`，两边同语义。
+     */
+    fun contactOf(artist: String): String {
+        val key = artist.trim()
+        if (key.isEmpty()) return ""
+        contacts[key]?.takeIf { it.isNotBlank() }?.let { return it }
+        return contacts.entries
+            .firstOrNull { it.key.equals(key, ignoreCase = true) && it.value.isNotBlank() }
+            ?.value.orEmpty()
+    }
 
     /**
      * 改名字（2026-10-08 加，跟 iOS 版同语义）。

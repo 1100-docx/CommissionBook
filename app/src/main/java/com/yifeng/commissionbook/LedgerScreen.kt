@@ -113,6 +113,23 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import android.content.Intent
 import kotlinx.coroutines.launch
+
+/**
+ * 查联系方式：先精确，再忽略大小写 / 首尾空格。
+ *
+ * ⚠️ 2026-12-31 加（跟 iOS 的 `Storage.contact(for:)` 同语义）：以前处处是
+ *    `contacts[name].orEmpty()` —— **只认一模一样的写法**，"Sora" 和 "sora"
+ *    就是两个人；查不到就显示不出来，看着就是「联系方式不见了」。
+ */
+private fun contactLookup(contacts: Map<String, String>, name: String): String {
+    val key = name.trim()
+    if (key.isEmpty()) return ""
+    contacts[key]?.takeIf { it.isNotBlank() }?.let { return it }
+    return contacts.entries
+        .firstOrNull { it.key.equals(key, ignoreCase = true) && it.value.isNotBlank() }
+        ?.value.orEmpty()
+}
+
 import java.util.Calendar
 
 private enum class SortMode(val labelRes: Int) {
@@ -1328,16 +1345,40 @@ fun EditSheet(
     // 整个模式下一单都没有 → 菜单里说「还没有用过的人」，而不是「没找到」（两种情况话不一样）
     val otherNamesEmpty = allNames.isEmpty()
 
-    // 联系方式：跟着名字走（换名字就换成那个人的，没留过就是空）
-    var contactText by remember(typedName) { mutableStateOf(contacts[typedName].orEmpty()) }
+    // 联系方式：跟着名字走 —— 但**不能一刀切重来**。
+    //
+    // ⚠️⚠️ 2026-12-31 修（跟 iOS 版同一个 bug，逸风报的「存了联系方式过一段时间会消失」）：
+    //    原来是 `remember(typedName)` —— typedName 一变这个 state 就重建成「新名字那一份」，
+    //    用户刚填的那串当场被清空（补个空格、删一个字再打回、点候选里同名那一项都会触发），
+    //    而下面那个 DisposableEffect 又因为「两边都是空」直接跳过 → 压根没写进 store。
+    //    ⇒ 现在自己管「名字换人」这件事：先写回上一个人，再决定新名字该显示什么。
+    var contactText by remember { mutableStateOf(contactLookup(contacts, typedName)) }
+    var lastContactName by remember { mutableStateOf(typedName) }
+    LaunchedEffect(typedName) {
+        val oldName = lastContactName
+        if (oldName == typedName) return@LaunchedEffect
+        lastContactName = typedName
+        // 只有「认得的人」才写回 —— 打字打一半的「阿」「阿蓝」不能被当成一个人存进去
+        val oldKnown = allNames.any { it.equals(oldName, ignoreCase = true) } ||
+            contactLookup(contacts, oldName).isNotBlank()
+        if (oldName.isNotEmpty() && oldKnown) onSaveContact(oldName, contactText.trim())
+        val fresh = contactLookup(contacts, typedName)
+        when {
+            // 新名字有记录 → 换成他那份
+            fresh.isNotBlank() -> contactText = fresh
+            // 刚才显示的是别人的 → 清掉（不能留在新名字上）
+            contactLookup(contacts, oldName).isNotBlank() -> contactText = ""
+            // 否则：原本也没记录（= 用户正在给新名字填）→ **保留他刚打的字**
+        }
+    }
     // 名字有留过联系方式、或者刚打了个新名字 → 默认展开，省一次点击
-    val hasContact = contacts[typedName].orEmpty().isNotBlank()
+    val hasContact = contactLookup(contacts, typedName).isNotBlank()
 
     // 退出时兜底写一次（点保存会写、用户点取消/下划关掉也写）——
     // 联系方式是**按人记**的，不该因为「这单没建成」就丢掉
     DisposableEffect(typedName, contactText) {
         onDispose {
-            if (typedName.isNotEmpty() && contactText.trim() != contacts[typedName].orEmpty().trim()) {
+            if (typedName.isNotEmpty() && contactText.trim() != contactLookup(contacts, typedName).trim()) {
                 onSaveContact(typedName, contactText.trim())
             }
         }
@@ -1501,7 +1542,7 @@ fun EditSheet(
                                     .fillMaxWidth()
                                     .clickable {
                                         artist = n
-                                        contactText = contacts[n].orEmpty()
+                                        contactText = contactLookup(contacts, n)
                                         nameMenuOpen = false
                                         contactOpen = true
                                     }
@@ -1516,9 +1557,9 @@ fun EditSheet(
                                 )
                                 Column(Modifier.padding(start = 10.dp)) {
                                     Text(n, fontSize = 15.sp)
-                                    if (contacts[n].orEmpty().isNotBlank()) {
+                                    if (contactLookup(contacts, n).isNotBlank()) {
                                         Text(
-                                            contacts[n].orEmpty(),
+                                            contactLookup(contacts, n),
                                             fontSize = 11.sp,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
